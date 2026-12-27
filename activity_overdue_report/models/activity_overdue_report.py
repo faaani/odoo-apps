@@ -23,7 +23,10 @@ ACCESS_SCAN_LIMIT = 20000
 # so filtering, sorting and grouping all happen in the database.
 #
 # days_overdue / urgency are evaluated by PostgreSQL at query time against the
-# current UTC date, which is what fields.Date.today() returns on the Python side.
+# current date in the assignee's time zone, like Odoo's own activity state.
+#
+# recorded_name is deliberately not an ORM field: it may name a document the user
+# cannot read, so it only reaches users through the res_name field below.
 REPORT_VIEW_SQL = """
     SELECT a.id                                     AS id,
            a.user_id                                AS user_id,
@@ -32,19 +35,24 @@ REPORT_VIEW_SQL = """
            a.res_model                              AS res_model,
            a.res_model_id                           AS res_model_id,
            a.res_id                                 AS res_id,
-           a.res_name                               AS res_name,
+           a.res_name                               AS recorded_name,
            a.date_deadline                          AS date_deadline,
            a.create_uid                             AS creator_id,
            a.create_date                            AS activity_create_date,
            1                                        AS activity_count,
-           GREATEST(0, ((now() AT TIME ZONE 'UTC')::date - a.date_deadline))::integer
+           GREATEST(0, (z.today - a.date_deadline))::integer
                                                     AS days_overdue,
            CASE
-               WHEN a.date_deadline < (now() AT TIME ZONE 'UTC')::date THEN 'overdue'
-               WHEN a.date_deadline = (now() AT TIME ZONE 'UTC')::date THEN 'today'
+               WHEN a.date_deadline < z.today THEN 'overdue'
+               WHEN a.date_deadline = z.today THEN 'today'
                ELSE 'planned'
            END                                      AS urgency
       FROM mail_activity a
+      LEFT JOIN res_users u ON u.id = a.user_id
+      LEFT JOIN res_partner p ON p.id = u.partner_id
+     CROSS JOIN LATERAL (
+           SELECT (now() AT TIME ZONE COALESCE(NULLIF(p.tz, ''), 'UTC'))::date AS today
+           ) z
      WHERE a.date_deadline IS NOT NULL
        AND a.active = TRUE
 """
@@ -90,9 +98,11 @@ class ActivityOverdueReport(models.Model):
     )
     res_name = fields.Char(
         string='Document Name (recorded)', readonly=True,
+        compute='_compute_res_name', search='_search_res_name',
         help='Document name as it was stored on the activity when the activity '
              'was created. It is not refreshed when the document is later '
-             'renamed - the "Document" column always shows the live name.',
+             'renamed - the "Document" column always shows the live name. Empty '
+             'when you are not allowed to read the document.',
     )
     date_deadline = fields.Date(
         string='Due Date', readonly=True,
@@ -100,8 +110,8 @@ class ActivityOverdueReport(models.Model):
     )
     days_overdue = fields.Integer(
         string='Days Overdue', readonly=True, group_operator='avg',
-        help='Whole days between the due date and today (UTC). Zero for '
-             'activities due today or later. Aggregates as an average.',
+        help='Whole days between the due date and today, in the time zone of the '
+             'assignee. Zero for activities due today or later. Aggregates as an average.',
     )
     urgency = fields.Selection(
         [
@@ -173,9 +183,76 @@ class ActivityOverdueReport(models.Model):
                 per_model[report.res_model].append(report)
         return per_model
 
+    def _rows_with_readable_document(self, rows):
+        """Ids of `rows` whose document the current user may read. Unlike row
+        visibility, being the assignee is not enough to learn a record's name."""
+        if self.env.su:
+            return {row[0] for row in rows}
+        wanted = defaultdict(set)
+        for __, res_model, res_id, __ in rows:
+            if res_model and res_id:
+                wanted[res_model].add(res_id)
+        allowed = {
+            res_model: self._readable_record_ids(res_model, res_ids)
+            for res_model, res_ids in wanted.items()
+        }
+        return {row_id for row_id, res_model, res_id, __ in rows
+                if res_id in allowed.get(res_model, ())}
+
+    @api.depends('res_model', 'res_id')
+    @api.depends_context('uid')
+    def _compute_res_name(self):
+        # reading res_model through the ORM applies the row visibility check
+        rows = [(r.id, r.res_model, r.res_id, r.user_id.id) for r in self]
+        readable = self._rows_with_readable_document(rows)
+        names = {}
+        if readable:
+            self.env.cr.execute(
+                'SELECT id, recorded_name FROM "%s" WHERE id IN %%s' % self._table,
+                (tuple(readable),))
+            names = dict(self.env.cr.fetchall())
+        for report in self:
+            report.res_name = names.get(report.id) or False
+
+    def _search_res_name(self, operator, value):
+        """Match the recorded name only where the user may read the document."""
+        negative = operator in ('!=', 'not in', 'not like', 'not ilike',
+                                'not =like', 'not =ilike')
+        if negative:
+            operator = {'!=': '=', 'not in': 'in'}.get(operator, operator[4:])
+        empty = False
+        if operator in ('=', 'in'):
+            values = [value] if operator == '=' else list(value)
+            empty = not all(values)
+            clause, param = 'recorded_name = ANY(%s)', [v for v in values if v]
+        elif operator in ('like', 'ilike'):
+            clause, param = 'recorded_name %s %%s' % operator, '%%%s%%' % value
+        elif operator in ('=like', '=ilike'):
+            clause, param = 'recorded_name %s %%s' % operator[1:], value
+        else:
+            raise UserError(_('This search is not supported on the document name.'))
+        if empty:
+            clause = "(%s OR COALESCE(recorded_name, '') = '')" % clause
+        self._flush_activities()
+        self.env.cr.execute(
+            'SELECT id, res_model, res_id, user_id FROM "%s" WHERE %s ORDER BY id'
+            % (self._table, clause), (param,))
+        rows = self.env.cr.fetchall()
+        if not negative:
+            rows = self._cap_candidate_rows(rows)
+        ids = self._rows_with_readable_document(rows)
+        return [('id', 'not in' if negative else 'in', list(ids))]
+
     @api.depends('res_model', 'res_id', 'res_name')
+    @api.depends_context('uid')
     def _compute_document(self):
         """Resolve display names in bulk: one batch per model, never per row."""
+        # before anything is assigned: a rolled back savepoint drops the cache
+        resolved = {
+            res_model: self._document_names(res_model, [r.res_id for r in reports])
+            for res_model, reports in self._group_by_model().items()
+            if res_model in self.env
+        }
         for report in self:
             report.document_name = report.res_name or ''
             report.document_missing = False
@@ -192,14 +269,14 @@ class ActivityOverdueReport(models.Model):
                     report.document_name = (
                         _('Unavailable document (%s is not installed)') % res_model)
                 continue
-            existing_ids, names = self._document_names(
-                res_model, [report.res_id for report in reports])
+            existing_ids, names = resolved[res_model]
             for report in reports:
                 if report.res_id in existing_ids:
                     report.document_name = (
                         names.get(report.res_id)
                         or report.res_name
-                        or '%s,%s' % (res_model, report.res_id)
+                        or (_('Restricted document (%s, id %s)')
+                            % (res_model, report.res_id))
                     )
                 else:
                     report.document_missing = True
@@ -217,14 +294,15 @@ class ActivityOverdueReport(models.Model):
         would make the form view raise an AccessError as soon as the web client
         resolves the reference, so such a row simply gets no link.
         """
-        for report in self:
-            report.document_ref = False
-        for res_model, reports in self._group_by_model().items():
-            readable_ids = self._readable_record_ids(
+        readable = {
+            res_model: self._readable_record_ids(
                 res_model, {report.res_id for report in reports})
-            for report in reports:
-                if report.res_id in readable_ids:
-                    report.document_ref = '%s,%s' % (res_model, report.res_id)
+            for res_model, reports in self._group_by_model().items()
+        }
+        for report in self:
+            report.document_ref = (
+                '%s,%s' % (report.res_model, report.res_id)
+                if report.res_id in readable.get(report.res_model, ()) else False)
 
     def _document_names(self, res_model, res_ids):
         """Return (ids that still exist, {id: display name}) for one model.
@@ -321,6 +399,9 @@ class ActivityOverdueReport(models.Model):
         Model = self.env[res_model]
         if Model._abstract or Model._transient:
             return set()
+        # asked first: rolling a savepoint back would also drop computed values
+        if not Model.check_access_rights('read', raise_exception=False):
+            return set()
         try:
             with self.env.cr.savepoint():
                 return set(Model.with_context(active_test=False,
@@ -386,9 +467,10 @@ class ActivityOverdueReport(models.Model):
         both build their query through _search() on this Odoo series.
         """
         self._flush_activities()
-        query = super()._search(domain, offset, limit, order, *args, **kwargs)
         if self.env.su or kwargs.get('bypass_access'):
-            return query
+            return super()._search(domain, offset, limit, order, *args, **kwargs)
+        # offset and limit apply to the visible rows, so they are cut afterwards
+        query = super()._search(domain, 0, None, order, *args, **kwargs)
         # One pass: the candidate ids and the columns the check needs come out
         # of the same query, in the order the caller asked for.
         table = self._table
@@ -397,7 +479,10 @@ class ActivityOverdueReport(models.Model):
             '"%s"."res_id"' % table, '"%s"."user_id"' % table,
         ))
         rows = self._cap_candidate_rows(self.env.cr.fetchall())
-        return self.browse(self._visible_ids_from_rows(rows))._as_query(order)
+        ids = self._visible_ids_from_rows(rows)[offset or 0:]
+        if limit:
+            ids = ids[:limit]
+        return self.browse(ids)._as_query(order)
 
     def read(self, fields=None, load='_classic_read'):
         """Second line of defence: a direct read() must not bypass _search()."""

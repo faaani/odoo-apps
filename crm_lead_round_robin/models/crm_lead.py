@@ -32,7 +32,11 @@ class CrmLead(models.Model):
                 team_id = vals['team_id']
             else:
                 team_id = self.env.context.get('default_team_id')
-            if (not vals.get('user_id') and isinstance(team_id, int)
+            # a salesperson handed over as context default is a choice too
+            preset = 'user_id' not in vals and self.env.context.get(
+                'default_user_id')
+            if (not vals.get('user_id') and not preset
+                    and isinstance(team_id, int)
                     and not isinstance(team_id, bool)):
                 # sudo: whether the team rotates is a system-level decision;
                 # the creating user may not be allowed to read the team
@@ -77,9 +81,13 @@ class CrmLead(models.Model):
         for team in teams:
             try:
                 with self.env.cr.savepoint():
+                    # leads of a company no member may work for are left out:
+                    # they would fill the batch for ever
+                    companies = team._rr_candidates().mapped('company_ids')
                     leads = self.search([
                         ('user_id', '=', False),
                         ('team_id', '=', team.id),
+                        ('company_id', 'in', [False] + companies.ids),
                     ], order='id', limit=per_team)
                     if not leads:
                         continue

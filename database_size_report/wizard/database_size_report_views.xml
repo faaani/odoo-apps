@@ -10,9 +10,8 @@
                 <field name="model_name"/>
                 <field name="model_label" optional="hide"/>
                 <field name="row_estimate" sum="Rows (estimate)"/>
-                <field name="table_size"/>
-                <field name="index_size"/>
-                <field name="total_size"/>
+                <field name="table_mb" sum="Table (MB)"/>
+                <field name="index_mb" sum="Indexes (MB)"/>
                 <field name="total_mb" sum="Total (MB)"/>
                 <field name="percentage" widget="progressbar"/>
                 <field name="note" optional="show"/>
@@ -135,9 +134,9 @@
                         to see more of them.
                     </div>
                     <div class="text-muted">
-                        Sizes come straight from PostgreSQL: <strong>Table Size</strong> is the
-                        table itself (including its TOAST overflow storage), <strong>Index
-                        Size</strong> is all of its indexes, and <strong>Total Size</strong>
+                        Sizes come straight from PostgreSQL: <strong>Table (MB)</strong> is the
+                        table itself (including its TOAST overflow storage), <strong>Indexes
+                        (MB)</strong> is all of its indexes, and <strong>Total (MB)</strong>
                         is what the table really costs on disk. <strong>Rows</strong> is
                         PostgreSQL's own estimate, not an exact count, so the report is
                         instant even on a very large database.
@@ -152,9 +151,8 @@
                             <field name="table_name"/>
                             <field name="model_name"/>
                             <field name="row_estimate" sum="Rows (estimate)"/>
-                            <field name="table_size"/>
-                            <field name="index_size"/>
-                            <field name="total_size"/>
+                            <field name="table_mb" sum="Table (MB)"/>
+                            <field name="index_mb" sum="Indexes (MB)"/>
                             <field name="total_mb" sum="Total (MB)"/>
                             <field name="percentage" widget="progressbar"/>
                             <field name="note" optional="show"/>

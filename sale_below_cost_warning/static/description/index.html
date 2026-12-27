@@ -22,7 +22,9 @@
             <li><b>Bypass group:</b> members of "Allow selling below cost" (administrators by default) can always confirm.</li>
             <li><b>Currency aware:</b> the cost is converted from the company currency to the order currency at the order date.</li>
             <li><b>Unit-of-measure aware:</b> a cost per Unit is compared per Dozen when the line sells dozens.</li>
+            <li><b>Tax aware:</b> when your prices include tax, the tax is taken out before the price is compared with the cost.</li>
             <li><b>Optional zero-price flagging:</b> also flag lines with a zero unit price on products that have no cost configured.</li>
+            <li><b>Fine unit prices:</b> prices and costs are compared with the decimals of the "Product Price" accuracy, not only those of the currency.</li>
             <li>Section and note lines are always ignored. Automated portal/online confirmations are never blocked.</li>
             <li>No new models, no extra menus &mdash; one settings block in Sales settings.</li>
         </ul>
@@ -30,16 +32,29 @@
 
     <div style="margin-top: 26px;">
         <h2 style="font-size: 22px; border-bottom: 2px solid #3f51b5; padding-bottom: 6px;">Screenshots</h2>
-        <p style="font-size: 15px; margin: 14px 0 6px 0;"><b>1.</b> Editing a line below cost pops a clear warning naming price and cost:</p>
-        <img src="01-below-cost-warning.png" alt="Below-cost warning while quoting" style="width: 100%; border: 1px solid #d8dce6; border-radius: 6px;"/>
-        <p style="font-size: 15px; margin: 18px 0 6px 0;"><b>2.</b> In Block mode, confirmation stops with the offending lines listed:</p>
-        <img src="02-block-error.png" alt="Blocked confirmation on a below-cost order" style="width: 100%; border: 1px solid #d8dce6; border-radius: 6px;"/>
-        <p style="font-size: 15px; margin: 18px 0 6px 0;"><b>3.</b> One settings block in Sales settings: mode selector and zero-price flagging:</p>
-        <img src="03-settings.png" alt="Below-cost check settings" style="width: 100%; border: 1px solid #d8dce6; border-radius: 6px;"/>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="A chair that costs 80, quoted at 120" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A chair that costs 80, quoted at 120</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="Type a price below cost: a warning appears" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Type a price below cost: a warning appears</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="Press Confirm: in block mode it is refused" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Press Confirm: in block mode it is refused</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Raise the price and it confirms" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Raise the price and it confirms</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="You choose: off, warn only, or block" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">You choose: off, warn only, or block</p>
     </div>
 
-    <div style="margin-top: 26px;">
-        <h2 style="font-size: 22px; border-bottom: 2px solid #3f51b5; padding-bottom: 6px;">Installation</h2>
+    <h2 style="font-size: 22px; border-bottom: 2px solid #3f51b5; padding-bottom: 6px;">Installation</h2>
         <ol style="font-size: 15px; line-height: 1.8;">
             <li>Download the module into your addons directory.</li>
             <li>Update the apps list (developer mode: Apps, then Update Apps List).</li>
@@ -60,7 +75,7 @@
     <div style="margin-top: 26px;">
         <h2 style="font-size: 22px; border-bottom: 2px solid #3f51b5; padding-bottom: 6px;">Usage</h2>
         <ol style="font-size: 15px; line-height: 1.8;">
-            <li>Quote as usual. When a line's unit price after discount falls below the product's standard cost, a warning popup names the line, its price and its cost in the order currency.</li>
+            <li>Quote as usual. When a line's unit price after discount and without tax falls below the product's standard cost, a warning popup names the line, its price and its cost in the order currency.</li>
             <li>In Warn mode the popup is advisory: the order can still be saved and confirmed.</li>
             <li>In Block mode, confirming an order with below-cost lines raises an error listing up to 5 offending lines; raise the price, reduce the discount, or ask a member of the bypass group to confirm.</li>
             <li>Integrations can skip the block explicitly by confirming with the context key <code>check_sale_below_cost=False</code>.</li>

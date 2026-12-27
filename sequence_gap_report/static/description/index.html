@@ -4,31 +4,37 @@
         <p style="margin: 0; font-size: 18px; color: #f5a524;">Why is invoice 00042 missing? Now you can answer.</p>
     </div>
 
-    <p style="font-size: 16px; margin-top: 24px;">Odoo sequences leave holes: a deleted draft, a discarded order, a cancelled entry, and the numbering jumps. Auditors and tax authorities ask about every one of them, and Odoo offers no way to find them. This module adds a read-only wizard that scans any numbered field of any model and lists every missing number, series by series, with the documents that sit just before and just after the hole.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+    <p style="font-size: 16px; margin-top: 24px;">Document numbers can have holes: a deleted draft or order, or a number that was drawn and never used. Auditors and tax authorities ask about them. This module adds a read-only wizard that scans any numbered field of any model and lists every missing number, series by series, with the documents that sit just before and just after the hole.
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Works on any model</strong> &mdash; invoices and journal entries (<code>account.move</code>), sales orders, purchase orders, transfers, or any other numbered document. Nothing to configure, no dependency on Accounting.</li>
-        <li><strong>Understands any format</strong> &mdash; each number is split into its prefix and its trailing digits (<code>INV/2026/00042</code>), so every numbering series is analysed on its own and never mixed with another.</li>
+        <li><strong>Prefixes and suffixes</strong> &mdash; each number is split into its prefix and counter (<code>INV/2026/00042</code>), so series with different prefixes never mix. Suffixes are recognised when they come from an Odoo sequence; other values that do not end in digits are ignored and counted. A cancelled or draft document that still has its number is not a gap.</li>
+        <li><strong>Several companies</strong> &mdash; companies that number on their own are listed apart (journal entries: each journal). One sequence shared by several companies is read as one series.</li>
         <li><strong>Shows the context</strong> &mdash; every gap comes with the document before and the document after it, so the hole can be explained on the spot.</li>
         <li><strong>Zero padding preserved</strong> &mdash; missing numbers are shown exactly as they would have been printed.</li>
-        <li><strong>Fast and predictable</strong> &mdash; a single read of one column (up to 200,000 numbered documents per scan), gap detection in memory, a cap on the number of reported gaps, and a clear message when the report is truncated.</li>
-        <li><strong>Honest about its limits</strong> &mdash; only documents you are allowed to read are counted, and the summary says so, because numbers hidden by access rights look exactly like gaps.</li>
-        <li><strong>Strictly read-only</strong> &mdash; nothing is ever created, modified or renumbered, and your access rights still apply.</li>
+        <li><strong>Fast and predictable</strong> &mdash; reads the number column (up to 200,000 numbered documents per scan), finds the gaps in memory, caps the number of reported gaps, and says so when the report is truncated.</li>
+        <li><strong>Respects access rights</strong> &mdash; documents you may not read are not named, and their numbers are not reported as gaps. A series in which you can read no document is left out.</li>
+        <li><strong>Strictly read-only</strong> &mdash; nothing is ever created, modified or renumbered.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f5a524; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-wizard.png" alt="01-wizard" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick the model and the numbered field &mdash; invoices and journal entries by default &mdash; and press Scan for Gaps.</p>
+        <img src="screen-1.png" alt="Invoices are picked already. Press Scan" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Invoices are picked already. Press Scan</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-gaps.png" alt="02-gaps" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every missing number, grouped by numbering series, with the documents on both sides of the hole and a one-line summary of the scan.</p>
+        <img src="screen-2.png" alt="Every missing number is listed" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every missing number is listed</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-list.png" alt="03-list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open the full list to sort, filter, group and export the gaps for the auditor's file.</p>
+        <img src="screen-3.png" alt="With the invoices before and after each hole" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">With the invoices before and after each hole</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Open the full list to sort or export it" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open the full list to sort or export it</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f5a524; padding-bottom: 6px;">Installation</h2>
@@ -55,7 +61,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #f5a524; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0).</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

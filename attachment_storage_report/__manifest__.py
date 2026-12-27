@@ -2,7 +2,7 @@
 # Part of attachment_storage_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Attachment Storage Report',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.1',
     'summary': 'See which models, users and files are eating your database and filestore space.',
     'description': """
 When an Odoo database or filestore starts filling the disk, there is no screen
@@ -24,8 +24,8 @@ individual files and remove them only after an explicit confirmation, and it
 refuses files that are the value of a binary field so a logo or a photo can
 never be erased by mistake.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

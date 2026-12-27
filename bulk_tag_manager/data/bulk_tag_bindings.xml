@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Contacts are in every database, so their binding is a plain data
-         record. Every other model is bound by the scan below. -->
+         record. Every other model is bound from Python, see the end. -->
     <record id="action_bulk_tag_res_partner" model="ir.actions.act_window">
         <field name="name">Add / Remove Tags</field>
         <field name="res_model">bulk.tag.wizard</field>
@@ -11,8 +11,6 @@
         <field name="binding_view_types">list</field>
     </record>
 
-    <!-- Runs on install AND on every upgrade of this module: that is how a
-         model from an app installed later (CRM, Sales, Project, ...) gets the
-         Action-menu entry. -->
-    <function model="bulk.tag.wizard" name="_sync_action_bindings"/>
+    <!-- Every other model is bound in BulkTagWizard._register_hook, once all
+         models are loaded. -->
 </odoo>

@@ -4,26 +4,39 @@
         <p style="margin: 0; font-size: 18px; color: #f0a830;">Reclaim the filestore space deleted records left behind.</p>
     </div>
 
-    <p style="font-size: 16px; margin-top: 24px;">Deleting a record does not always remove the files attached to it. After data imports, module uninstalls and failed jobs, attachments are left pointing at a record that is gone &mdash; or at a model that no longer exists in the database at all. Nothing ever cleans them up, and they keep consuming filestore space forever. This module scans for them, groups them by model, and shows exactly how much space they waste.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+    <p style="font-size: 16px; margin-top: 24px;">Deleting a record does not always remove the files attached to it. After data imports, module uninstalls and failed jobs, attachments are left pointing at a record that is gone &mdash; or at a model that no longer exists in the database at all. Nothing ever cleans them up, and they keep consuming filestore space forever. This module scans for them, groups them by model, and shows the size of those files.
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Report only</strong> &mdash; the scan never changes anything. Opening it is always safe.</li>
-        <li><strong>Two kinds of orphan</strong> &mdash; attachments whose model is no longer in the registry (an uninstalled module, a removed model) and attachments whose record was deleted.</li>
-        <li><strong>Reclaimable space</strong> &mdash; per model and in total, so you know what a cleanup is worth before running it.</li>
+        <li><strong>Two kinds of orphan</strong> &mdash; attachments whose record was deleted, and attachments whose model was removed from the database (those are not ticked until you tick them). An app that is installed but not loaded is left alone.</li>
+        <li><strong>Reclaimable space</strong> &mdash; the size of the files per model and in total. Identical files are stored once, so the disk space freed can be smaller; Odoo frees it at its next daily clean-up.</li>
         <li><strong>Deliberate cleanup</strong> &mdash; a confirmation box plus a confirmation dialog, reserved for Settings administrators, deleting exactly what was listed and nothing else.</li>
         <li><strong>Pick and choose</strong> &mdash; untick any model group you would rather keep.</li>
-        <li><strong>Fast on large databases</strong> &mdash; one grouped query lists the models, one existence check per model finds the dead records. Attachments are never read one by one.</li>
+        <li><strong>Checks what is still used</strong> &mdash; one query per model finds the dead records; if it finds any, the text in the database is searched for links to those files. On a large database that search takes a while.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-scan-results.png" alt="01-scan-results" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The scan groups orphaned attachments by model, states why each group is orphaned and how much space it would give back. Nothing is deleted until you say so.</p>
+        <img src="screen-1.png" alt="Files whose record was deleted, per model" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Files whose record was deleted, per model</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-clean-scan.png" alt="02-clean-scan" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">After the cleanup &mdash; and on a healthy database &mdash; the scan simply reports that there is nothing to do, and how many attachments it inspected.</p>
+        <img src="screen-2.png" alt="Files that are still in use are never listed" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Files that are still in use are never listed</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="Tick the confirmation box" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the confirmation box</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Then delete the selected files" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Then delete the selected files</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="A new scan finds nothing left" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A new scan finds nothing left</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -54,13 +67,16 @@
         <li><strong>Files with no model at all</strong> &mdash; documents users uploaded on their own, which belong to nobody but them.</li>
         <li><strong>Web assets and module data</strong> &mdash; <code>ir.ui.view</code>, <code>ir.asset</code>, <code>ir.actions.report</code> and <code>ir.module.module</code>, which Odoo owns and regenerates by itself.</li>
         <li><strong>Binary field storage</strong> &mdash; any attachment with <code>res_field</code> set holds the value of a field on a live record; deleting it would blank that field.</li>
-        <li><strong>Uploads in progress</strong> &mdash; attachments not linked to a record yet.</li>
+        <li><strong>Uploads in progress and recent files</strong> &mdash; attachments not linked to a record yet, and anything added or changed in the last 7 days.</li>
+        <li><strong>Public, link-shared and web files</strong> &mdash; public attachments, attachments with an access token or a URL.</li>
+        <li><strong>Files still in use</strong> &mdash; linked from another record (messages, templates, any many2one or many2many), shown inside a page, email or note, or chosen in a setting or default value.</li>
+        <li><strong>Apps that are not loaded</strong> &mdash; an app that is installed but whose code is missing or failed to load keeps all its files.</li>
         <li><strong>Archived or invisible records</strong> &mdash; existence is checked directly against the table, ignoring record rules and the active flag, so a record that is merely hidden from you is never mistaken for a deleted one.</li>
     </ul>
-    <p style="font-size: 15px;">The cleanup re-applies every one of these exclusions to the selected lines immediately before deleting, so nothing outside the reported set can be removed.</p>
+    <p style="font-size: 15px;">The cleanup scans again immediately before deleting, so a file that was linked or used after the report stays. Links written only in your own code, or outside Odoo, cannot be detected: back up before deleting.</p>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0).</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

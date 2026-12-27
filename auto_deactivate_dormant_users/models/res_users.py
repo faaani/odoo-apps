@@ -12,6 +12,7 @@ PARAM_ENABLED = 'auto_deactivate_dormant_users.enabled'
 PARAM_DAYS = 'auto_deactivate_dormant_users.days'
 PARAM_INCLUDE_NEVER_LOGGED = 'auto_deactivate_dormant_users.include_never_logged'
 PARAM_NOTIFY_ADMINS = 'auto_deactivate_dormant_users.notify_admins'
+PARAM_TRACKING_SINCE = 'auto_deactivate_dormant_users.tracking_since'
 MIN_DAYS = 7
 DEFAULT_DAYS = 90
 
@@ -37,11 +38,30 @@ class ResUsers(models.Model):
         copy=False,
         help='When the dormant-user cron archived this account.',
     )
+    dormancy_last_seen = fields.Datetime(
+        string='Last Seen',
+        readonly=True,
+        copy=False,
+        help='Last day on which this user opened Odoo. A session can stay open '
+             'for months without a new login.',
+    )
+    dormancy_reactivated_date = fields.Datetime(
+        string='Reactivated On',
+        readonly=True,
+        copy=False,
+        help='Last time this account was re-activated or became an internal user. '
+             'The dormancy period is counted again from this day.',
+    )
 
     def write(self, vals):
-        # Re-activating a user clears the dormancy audit flags so the next
-        # dormancy period is counted from fresh activity, not the old one.
+        # Re-activating a user clears the dormancy audit flags and starts a new
+        # dormancy period: the old logins would get them archived the same night.
+        # The same holds for a portal user who becomes an internal user.
+        outside = self.sudo().filtered(lambda u: not u.active or u.share)
         res = super(ResUsers, self).write(vals)
+        back = outside.filtered(lambda u: u.active and not u.share)
+        if back:
+            super(ResUsers, back).write({'dormancy_reactivated_date': fields.Datetime.now()})
         if vals.get('active'):
             flagged = self.filtered('deactivated_by_dormancy')
             if flagged:
@@ -65,6 +85,54 @@ class ResUsers(models.Model):
             'notify_admins': icp.get_param(PARAM_NOTIFY_ADMINS, 'True') == 'True',
         }
 
+    def _dormancy_stamp_seen(self):
+        """Remember that this user opened Odoo, at most once per day.
+
+        SKIP LOCKED: a page load never waits for this, and never fails on it.
+        """
+        self.ensure_one()
+        now = fields.Datetime.now()
+        self.env.cr.execute("""
+            UPDATE res_users SET dormancy_last_seen = %s
+             WHERE id IN (SELECT id FROM res_users
+                           WHERE id = %s
+                             AND (dormancy_last_seen IS NULL OR dormancy_last_seen < %s)
+                             FOR NO KEY UPDATE SKIP LOCKED)
+        """, (now, self.id, now - timedelta(days=1)))
+
+    @api.model
+    def _dormancy_last_presences(self):
+        """{user id: last time Odoo saw the user online}"""
+        for model in ('mail.presence', 'bus.presence'):
+            if model in self.env:
+                table = self.env[model]._table
+                self.env.cr.execute(
+                    'SELECT user_id, MAX(last_presence) FROM "%s" '
+                    'WHERE user_id IS NOT NULL GROUP BY user_id' % table)
+                return dict(self.env.cr.fetchall())
+        return {}
+
+    @api.model
+    def _dormancy_is_tracking_ready(self):
+        """Wait one session lifetime before the first run.
+
+        Somebody who works in Odoo opens it at least once in that time, or has
+        to log in again. Both are noticed, so nobody is archived because the
+        module did not look at activity before.
+        """
+        icp = self.env['ir.config_parameter'].sudo()
+        now = fields.Datetime.now()
+        since = icp.get_param(PARAM_TRACKING_SINCE)
+        if not since:
+            icp.set_param(PARAM_TRACKING_SINCE, fields.Datetime.to_string(now))
+            return False
+        try:
+            seconds = int(icp.get_param('sessions.max_inactivity_seconds') or 0)
+        except (TypeError, ValueError):
+            seconds = 0
+        wait = max(timedelta(days=MIN_DAYS), timedelta(seconds=seconds))
+        return fields.Datetime.to_datetime(since) + wait <= now
+
     @api.model
     def _dormancy_candidates(self, config):
         """Active internal users past the dormancy threshold, guards applied.
@@ -72,6 +140,9 @@ class ResUsers(models.Model):
         login_date is a related (non-stored) field over log_ids, so latest-login
         comparison is done in Python: a search domain on the related path would
         match ANY old login row, not the latest one.
+
+        The latest login alone is not enough: people who open Odoo every week
+        never have to log in again.
         """
         threshold = fields.Datetime.now() - timedelta(days=config['days'])
         admin_user = self.env.ref('base.user_admin', raise_if_not_found=False)
@@ -81,17 +152,21 @@ class ResUsers(models.Model):
             ('dormancy_exempt', '=', False),
             ('id', '!=', SUPERUSER_ID),
         ])
+        presences = self._dormancy_last_presences()
         candidates = self.browse()
         for user in users:
             if admin_user and user.id == admin_user.id:
                 continue
             if user.has_group('base.group_system'):
                 continue
-            last_seen = user.login_date
+            moments = [user.login_date, user.dormancy_last_seen, presences.get(user.id)]
+            last_seen = max([moment for moment in moments if moment], default=False)
             if not last_seen:
                 if not config['include_never_logged']:
                     continue
                 last_seen = user.create_date
+            if user.dormancy_reactivated_date:
+                last_seen = max(last_seen, user.dormancy_reactivated_date)
             if last_seen and last_seen < threshold:
                 candidates |= user
         return candidates
@@ -101,6 +176,9 @@ class ResUsers(models.Model):
         """Archive dormant users. Returns the list of archived logins."""
         config = self._dormancy_get_config()
         if not config['enabled']:
+            return []
+        if not self._dormancy_is_tracking_ready():
+            _logger.info('Dormant users: still learning who is active, nothing archived.')
             return []
         candidates = self._dormancy_candidates(config)
         archived = []

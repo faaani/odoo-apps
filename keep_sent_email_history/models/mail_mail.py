@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of keep_sent_email_history. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 import logging
+import re
 from datetime import timedelta
 
 from odoo import api, fields, models
@@ -17,6 +18,10 @@ CREDENTIAL_MODELS = ('res.users', 'portal.wizard.user')
 # Defensive net: any body containing a signup/reset token URL is credential
 # mail regardless of which model it was rendered for.
 TOKEN_URL_MARKERS = ('/web/signup', '/web/reset_password')
+# The "View" button of ordinary mails (quotations, invoices) to a customer without
+# an account carries a login token too. Those mails are kept, but the token is
+# removed from the stored copy as soon as the mail has been sent.
+SIGNUP_TOKEN_RE = re.compile(r'(auth_signup_token=)(?!removed)[^&"\'\s<>]+')
 
 
 class MailMail(models.Model):
@@ -57,6 +62,24 @@ class MailMail(models.Model):
         body = '%s %s' % (vals.get('body_html') or '', vals.get('body') or '')
         return any(marker in body for marker in TOKEN_URL_MARKERS)
 
+    def _keep_history_remove_tokens(self):
+        """Remove login tokens from the stored copy of kept mails."""
+        for mail in self.filtered('kept_by_history'):
+            for name in ('body_html', 'body'):
+                text = str(mail[name] or '')
+                clean = SIGNUP_TOKEN_RE.sub(r'\1removed', text)
+                if clean != text:
+                    super(MailMail, mail).write({name: clean})
+
+    def _keep_history_hide_from_chatter(self):
+        """Messages that only exist for their mail are readable by the author
+        and administrators, not by everyone who can read the record."""
+        # the field is called "notification" on the oldest versions
+        flags = [f for f in ('is_notification', 'notification') if f in self._fields]
+        messages = self.filtered(
+            lambda m: not any(m[f] for f in flags)).mapped('mail_message_id')
+        messages.sudo().write({'message_type': 'user_notification'})
+
     @api.model_create_multi
     def create(self, vals_list):
         config = self._keep_history_config()
@@ -65,6 +88,11 @@ class MailMail(models.Model):
                 if vals.get('auto_delete') and not self._keep_history_skip(vals):
                     vals['auto_delete'] = False
                     vals['kept_by_history'] = True
+                    # Odoo would have deleted this message together with the
+                    # mail, so it must not appear in the record's chatter.
+                    if not (vals.get('mail_message_id') or vals.get('is_notification')
+                            or vals.get('notification')):
+                        vals['message_type'] = 'user_notification'
         return super(MailMail, self).create(vals_list)
 
     def write(self, vals):
@@ -78,9 +106,13 @@ class MailMail(models.Model):
             if keep:
                 super(MailMail, keep).write(
                     dict(vals, auto_delete=False, kept_by_history=True))
+                keep._keep_history_hide_from_chatter()
             skipped = self - keep
             return super(MailMail, skipped).write(vals) if skipped else True
-        return super(MailMail, self).write(vals)
+        res = super(MailMail, self).write(vals)
+        if vals.get('state') == 'sent':
+            self._keep_history_remove_tokens()
+        return res
 
     @api.model
     def _cron_purge_kept_emails(self, batch=5000, max_batches=20):

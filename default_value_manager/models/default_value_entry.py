@@ -218,16 +218,19 @@ class DefaultValueEntry(models.Model):
             _logger.debug('default_value_manager: cannot check %s ids', comodel, exc_info=True)
             return None, {}
         names = {}
-        try:
-            with self.env.cr.savepoint():
-                for record in model.with_context(
-                        active_test=False, prefetch_fields=False).browse(sorted(existing)):
-                    names[record.id] = record.display_name
-        except Exception:  # pylint: disable=broad-except
-            # access error, or a display name that breaks on half-deleted data:
-            # neither must kill the list
-            _logger.debug('default_value_manager: cannot read %s names', comodel, exc_info=True)
-            names = {}
+        for target_id in sorted(existing):
+            # one by one: a record the user may not read must not take the
+            # names of the others with it
+            try:
+                with self.env.cr.savepoint():
+                    record = model.with_context(
+                        active_test=False, prefetch_fields=False).browse(target_id)
+                    names[target_id] = record.display_name
+            except Exception:  # pylint: disable=broad-except
+                # access error, or a display name that breaks on half-deleted
+                # data: neither must kill the list
+                _logger.debug('default_value_manager: cannot read the name of %s %s',
+                              comodel, target_id, exc_info=True)
         return existing, names
 
     @api.model
@@ -372,7 +375,8 @@ class DefaultValueEntry(models.Model):
             raise UserError(_('"Status" can only be searched with =, !=, in or not in.'))
         values = self._search_values(value)
         known = {'ok', 'orphan_model', 'orphan_field', 'missing_target', 'invalid_value'}
-        unknown = values - known
+        # Odoo 20 may add False ("not set"), which no entry has
+        unknown = values - known - {False}
         if unknown:
             raise UserError(_('Unknown default value status: %s',
                               ', '.join(sorted(map(str, unknown)))))

@@ -22,7 +22,8 @@ Data quality rots quietly: leads nobody touched in a year, contacts last edited 
 ## Configuration
 1. No configuration is needed.
 2. The menu Settings &rarr; Stale Records Report is shown to Administration / Settings users.
-3. The report itself may be used by any internal user, because it can never show more than that user is already allowed to see. To give it to a data-quality team, point a menu or action of your own at the `stale.records.wizard` model — no code change needed.
+3. To run a report a user must be able to read Odoo's list of models. Ordinary internal users cannot, so in practice the report is for Settings administrators.
+4. A result locks its criteria: press *Change Criteria* to edit them.
 
 ## Usage
 1. Go to Settings &rarr; Stale Records Report.
@@ -42,9 +43,9 @@ Data quality rots quietly: leads nobody touched in a year, contacts last edited 
 - **The extra filter is a literal domain.** Expressions such as `uid` or `context_today()` are not evaluated.
 
 ## Notes
-Identical behaviour on every supported series (14.0 – 19.0). No developer mode required.
+Identical behaviour on every supported series (14.0 – 20.0). No developer mode required.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

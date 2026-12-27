@@ -5,19 +5,32 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Odoo lets anyone attach anything, of any size &mdash; executables, scripts and half-gigabyte videos land in your database and every backup you take. This module adds the upload policy Odoo does not ship: a blocked file-type list and a maximum size, enforced wherever users attach files, including the chatter and Discuss.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Covers the real upload paths</strong> &mdash; chatter, Discuss and form attachments, not just direct RPC.</li>
         <li><strong>No back doors</strong> &mdash; renaming a file or swapping its contents afterwards is checked too.</li>
-        <li><strong>Never breaks Odoo</strong> &mdash; reports, web assets, imports and scheduled jobs are always allowed.</li>
+        <li><strong>Never breaks Odoo</strong> &mdash; web assets and the jobs Odoo runs itself are always allowed.</li>
         <li><strong>Clear message</strong> &mdash; users are told which type is blocked, or how large the file may be.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-settings.png" alt="01-settings" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Settings &rarr; General Settings &rarr; Attachments: choose the blocked file types and the maximum size. Reports, assets and imports are never affected.</p>
+        <img src="screen-1.png" alt="Choose the file types and the maximum size" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose the file types and the maximum size</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="A blocked type, with a dot added at the end" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A blocked type, with a dot added at the end</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="It is refused, and the message says why" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">It is refused, and the message says why</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="A 12 MB video is over the 10 MB limit" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A 12 MB video is over the 10 MB limit</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -41,7 +54,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">A report that a user saves on a record follows the same limits. Names ending in a dot or a space (file.exe.) are checked like any other.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

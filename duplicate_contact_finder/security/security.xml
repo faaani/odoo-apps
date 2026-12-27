@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- a scan holds names and emails as its author may read them -->
+    <record id="rule_duplicate_contact_finder_own" model="ir.rule">
+        <field name="name">Duplicate scan: own scans only</field>
+        <field name="model_id" ref="model_duplicate_contact_finder"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+    <!-- a scan holds names and emails as its author may read them -->
+    <record id="rule_duplicate_contact_group_own" model="ir.rule">
+        <field name="name">Duplicate group: own scans only</field>
+        <field name="model_id" ref="model_duplicate_contact_group"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+    <!-- a scan holds names and emails as its author may read them -->
+    <record id="rule_duplicate_contact_member_own" model="ir.rule">
+        <field name="name">Duplicate contact: own scans only</field>
+        <field name="model_id" ref="model_duplicate_contact_member"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+</odoo>

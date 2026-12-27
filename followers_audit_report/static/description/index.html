@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Follower subscriptions pile up quietly on every model in Odoo, and there is no single place to look at them. This module adds two <strong>read-only reports</strong> over <code>mail.followers</code>: <em>who follows the most records, and on which document types</em>, and <em>which records have an unusual number of followers</em>.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Followers by Person</strong> &mdash; one line per contact and document type, with the number of records followed on that type and the total across all types.</li>
@@ -15,26 +15,27 @@
         <li><strong>Filter and group by document type</strong> &mdash; see how the subscriptions split between contacts, users, channels or any other model.</li>
         <li><strong>Drill into the real records</strong> &mdash; one click opens the followed records, or the single record, in its own standard view.</li>
         <li><strong>Pairs with unsubscribing, never replaces it</strong> &mdash; the reports link you to the record, where Odoo&rsquo;s standard chatter <em>Followers</em> button removes a follower. This module deletes nothing.</li>
-        <li><strong>Aggregated, ranked and limited by the database</strong> &mdash; <code>read_group</code> over <code>mail.followers</code> with the ranking and the LIMIT pushed into SQL, so a database with millions of follower rows never builds millions of rows in memory just to show the top of them. Partner names, model labels and record names are resolved in bulk; there is no per-record loop.</li>
+        <li><strong>Aggregated, ranked and limited by the database</strong> &mdash; <code>read_group</code> over <code>mail.followers</code> with the ranking and the LIMIT pushed into SQL, so a database with millions of follower rows never builds millions of rows in memory just to show the top of them. Partner names, model labels and record names are resolved in bulk; record access is checked in batches, not one record at a time.</li>
         <li><strong>Administrator only</strong> &mdash; restricted to the Administration / Settings group (<code>base.group_system</code>), because follower data spans every model in the database.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f7b731; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-followers-by-person.png" alt="Followers by Person report" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Followers by Person: the heaviest followers first, with the number of records they follow per document type and in total.</p>
+        <img src="screen-1.png" alt="Who follows the most records?" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Who follows the most records?</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-filters.png" alt="Filters and group-by options" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters: internal users, contacts, at least 5 / 25 / 100 records, heavy followers &mdash; and grouping by follower, document type or follower type.</p>
+        <img src="screen-2.png" alt="Group by follower: one line per person" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Group by follower: one line per person</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-grouped-by-follower.png" alt="Grouped by follower" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Grouped by follower: one row per person, with the total number of subscriptions summed for you.</p>
+        <img src="screen-3.png" alt="Which records notify the most people?" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Which records notify the most people?</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-records-by-follower-count.png" alt="Records by Follower Count report" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Records by Follower Count: the documents that notify the most people, with a one-click link to the record itself.</p>
+        <img src="screen-4.png" alt="Open the record and manage its followers" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open the record and manage its followers</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f7b731; padding-bottom: 6px;">Installation</h2>
@@ -67,11 +68,11 @@
         <li>Each report is a <strong>snapshot</strong>, rebuilt every time you open the menu. It is not a live view and it is not stored.</li>
         <li>Follower rows can outlive the record they point at, or point at a model whose module was uninstalled. Those lines are reported honestly with <em>Record Exists</em> unticked and cannot be opened &mdash; they are shown, not cleaned up.</li>
         <li><em>Internal User</em> means the contact owns a non-portal user account (archived accounts included). Portal and public users are reported as contacts.</li>
-        <li>Counts come from the follower rows, which carry no access rules of their own. A record your own rights hide from you is therefore still counted &mdash; but it is shown as <em>Document #id</em>, flagged with <em>Record Exists</em> unticked, and cannot be opened from the report. Only the count is visible, never the content.</li>
+        <li>Both reports contain only records and contacts that you yourself may read. A record hidden from you by access rights or record rules is left out completely: not counted, not listed, not exported.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f7b731; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 19.0). Follower rows without a partner (the channel followers that existed in 14.0) are excluded, since they do not notify a person.</p>
+    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 20.0). Follower rows without a partner (the channel followers that existed in 14.0) are excluded, since they do not notify a person.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

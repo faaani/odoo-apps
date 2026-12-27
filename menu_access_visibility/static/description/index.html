@@ -5,20 +5,24 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Hiding a menu from a group today means turning on developer mode, opening <em>Settings / Technical / User Interface / Menu Items</em>, finding the item and editing a Groups field with no idea who could see it before, or who can see it now. This module replaces that with <strong>one screen</strong>: every back end menu item, the groups on it, a plain sentence answering &ldquo;who sees this menu?&rdquo;, inline editing, a bulk add/remove wizard, and a preview of any user&rsquo;s menu.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>The whole menu tree on one page</strong> &mdash; every item under its own parent, with its full path, so you never have to expand anything to find what you are looking for.</li>
         <li><strong>Groups editable in the list</strong> &mdash; click the Groups cell, add or remove a group, save. No developer mode, no Technical menu.</li>
         <li><strong>A plain answer per item</strong> &mdash; &ldquo;Members of Sales / Administrator&rdquo;, &ldquo;Everyone (no group on this item) + the parent menu Reporting needs Sales / Administrator + read access on sale.report&rdquo;. The full reasoning is on the item&rsquo;s form.</li>
         <li><strong>Inherited restrictions made visible</strong> &mdash; a <em>Restricted By</em> column that says whether the limit comes from the item, from a parent menu, or from both. This is the part the standard Menu Items form does not show at all.</li>
-        <li><strong>Bulk add / remove</strong> &mdash; select several items, <em>Actions &rarr; Add / Remove Groups</em>, optionally down the whole sub-tree. Before you apply, it tells you how many items will really change and how many will be left with no group at all.</li>
+        <li><strong>Bulk add / remove</strong> &mdash; select several items, <em>Actions &rarr; Add / Remove Groups</em>, optionally down the whole sub-tree. Before you apply, it tells you how many items will really change and how many will be left with no group at all. It also warns you when an item is open to everybody today and only your groups would still see it.</li>
         <li><strong>Preview a user menu</strong> &mdash; pick a user, get the items they really see, and for everything else the reason: &ldquo;limited to Sales / Administrator and the user is in none of them&rdquo;, &ldquo;no read access on account.move&rdquo;, &ldquo;the parent menu Accounting is hidden from this user&rdquo;.</li>
         <li><strong>The caches are cleared for you</strong> &mdash; menu visibility is answered from a cache keyed on the user&rsquo;s groups. Change the groups without clearing it and the change looks like it did nothing until the server restarts. This module clears it after every change, including the change written from the group side (<code>res.groups</code> &rarr; Access Menu).</li>
         <li><strong>Filters that answer real questions</strong> &mdash; restricted to groups, no group at all, applications, items that open an action, folders; search by group or by parent menu; group by parent menu.</li>
         <li><strong>Administrator only</strong> &mdash; every screen, every model and every field this module adds is restricted to <em>Administration / Settings</em> (<code>base.group_system</code>), the group Odoo itself requires to write a menu item. A user outside that group cannot even read back the answers.</li>
     </ul>
 
+<div style="border:2px solid #b45309; border-radius:6px; padding:12px 16px; margin:16px 0;">
+  <p style="margin:0 0 6px 0;"><strong>Hiding a menu is not security.</strong> The user keeps every access right and can still reach the records through links, search, other screens or the API. To protect data, change access rights or record rules.</p>
+  <p style="margin:0;">Administrators cannot lock themselves out: a group that would take Settings, Users &amp; Companies, Users or the two screens of this module away from them is refused.</p>
+</div>
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">How &ldquo;who sees this menu&rdquo; is worked out</h2>
     <p style="font-size: 15px; line-height: 1.7;">Odoo hides a back end menu item for three different reasons, and this screen reports all three, because only the first one is visible in the standard form:</p>
     <ol style="font-size: 15px; line-height: 1.7;">
@@ -30,25 +34,26 @@
     <p style="font-size: 15px; line-height: 1.7;">The <strong>preview</strong> does not re-implement any of this: it calls <code>ir.ui.menu._visible_menu_ids()</code> evaluated as the chosen user &mdash; Odoo&rsquo;s own routine &mdash; and then applies the parent-chain rule the web client applies when it builds the menu tree. That is why the preview and the real menu agree.</p>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-menu-list.png" alt="The menu visibility list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every back end menu item in tree order: its full path, the groups on it (editable right there), where the restriction comes from, and a plain answer to who sees it.</p>
+        <img src="screen-1.png" alt="Every menu item and who sees it" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every menu item and who sees it</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-item-form.png" alt="One menu item explained" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One item in full: it carries no group of its own, but its parent <em>Reporting</em> is limited to Sales / Administrator, and its action opens <code>sale.report</code>, which only Sales / User can read. Three reasons, all named.</p>
+        <img src="screen-2.png" alt="Change many at once. You are warned first" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Change many at once. You are warned first</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-preview.png" alt="Preview a user menu" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Preview a user menu: 39 items drawn out of 377, and a reason on every hidden line. &ldquo;Items that pass their own checks&rdquo; minus &ldquo;items the user sees&rdquo; is exactly the set kept out by a hidden parent.</p>
+        <img src="screen-3.png" alt="Now only the Warehouse Team has them" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Now only the Warehouse Team has them</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-bulk-groups.png" alt="Add or remove groups in bulk" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Select several items and add or remove a group across all of them, optionally down the whole sub-tree. The count of what will really change is shown before you apply.</p>
+        <img src="screen-4.png" alt="Pick a user and check their menu" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick a user and check their menu</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-restricted-filter.png" alt="Filters and group by" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters: restricted to groups, no group at all, applications, items that open an action, folders &mdash; plus group by parent menu.</p>
+        <img src="screen-5.png" alt="Each hidden item says why" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Each hidden item says why</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -87,7 +92,7 @@
         <li>Items are listed <strong>under their parent</strong>, but sibling items come out in database order rather than in the sequence order the real menu bar uses. Add the optional <em>Sequence</em> column and sort on it if that matters to you.</li>
         <li>The <strong>Menu Path</strong> column stops at six levels and ends in <code>...</code> beyond that &mdash; it uses Odoo&rsquo;s own path builder, which has that limit. No real menu tree is that deep.</li>
         <li>If this screen ever cannot read a menu&rsquo;s action, it says so on the line instead of reporting the item as a folder. It never turns &ldquo;I could not check&rdquo; into &ldquo;there is nothing to check&rdquo;.</li>
-        <li>On <strong>Odoo 19.0</strong> the field is called <code>group_ids</code> instead of <code>groups_id</code>; the module reads the name from the registry, so it behaves identically on all six series.</li>
+        <li>On <strong>Odoo 19.0 and 20.0</strong> the field is called <code>group_ids</code> instead of <code>groups_id</code>; the module reads the name from the registry, so it behaves identically on all seven series.</li>
     </ul>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">

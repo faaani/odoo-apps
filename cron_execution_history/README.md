@@ -5,7 +5,7 @@ trace is the server log — if you still have it. This module records **every ru
 of every scheduled action**: when it started, how long it took, whether it
 succeeded, and the exact error when it did not.
 
-Free and open source (LGPL-3). Odoo 14.0 through 19.0.
+Free and open source (LGPL-3). Odoo 14.0 through 20.0.
 
 ## What it does
 
@@ -23,7 +23,9 @@ Free and open source (LGPL-3). Odoo 14.0 through 19.0.
   grouped by action, result, error type or day.
 - A link back to the scheduled action from every run, and a "Recorded Runs"
   counter with a direct link on the scheduled action form.
-- Runs started with the **Run Manually** button are recorded too.
+- Runs started with the **Run Manually** button are recorded too. A click that
+  Odoo refuses because the job is already running is not a run and is not
+  recorded.
 - Retention setting with a daily cleanup, so the history cannot grow forever.
 - Administrator only (Administration / Settings group), and read-only: history
   rows cannot be created, edited or deleted from the interface — they leave only
@@ -82,11 +84,12 @@ Free and open source (LGPL-3). Odoo 14.0 through 19.0.
   next run. It deletes **nothing but this module's own history rows** — no
   scheduled action, log or business record is ever touched.
 - Odoo 14.0 – 17.0 handle a job exception inside the per-job hook themselves;
-  18.0 and 19.0 let it propagate. The module records the failure on every series
+  18.0 and later let it propagate. The module records the failure on every series
   and never changes which of the two happens.
 - From Odoo 18.0 a long job may be executed as several batches. The history
   records the **whole job as one run**, with Odoo's own verdict on it, not one
-  row per batch.
+  row per batch. A batch that raises after saving part of the work is not
+  always a failure to Odoo, and such a run can show as successful.
 - Error messages and tracebacks are stored verbatim and may contain data from
   the failing job (an integrity error quotes the offending values, a user error
   quotes record names). The history is readable by the Settings group only.

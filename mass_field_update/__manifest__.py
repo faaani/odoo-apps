@@ -2,7 +2,7 @@
 # Part of mass_field_update. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Update a Field on Many Records',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.1',
     'summary': 'Set the same value on one field of many records at once, with a preview, a confirmation and a per-record report.',
     'description': """
 Changing one field on three hundred records means three hundred clicks, or an
@@ -11,6 +11,7 @@ export/import round trip that touches columns you never meant to touch.
 This module adds an "Update a Field" action to the list view: select the
 records, pick the field, type the value with an input that matches its type,
 see how many records will actually change, confirm, and apply.
+Dates and times are confirmed in your own time zone.
 
 The guards are the point.
 
@@ -19,7 +20,8 @@ The guards are the point.
   a computed one Odoo does not let you edit.
 * The field is validated again against the model and against your access
   rights at apply time, so a forged field name is refused.
-* Records you may not write are skipped and counted. Nothing is ever written
+* Records you may not write are left out of the announced count, then skipped
+  and named. Nothing is ever written
   with elevated privileges.
 * Every record is written in its own savepoint, so one failure does not roll
   back the batch.
@@ -29,8 +31,8 @@ The guards are the point.
 
 Reserved to users with Settings access. Up to 10 000 records per run.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Productivity',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

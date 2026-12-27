@@ -17,52 +17,40 @@
         </p>
         <ul style="padding-left: 22px;">
             <li><b>Read-only, invisible or required</b> &mdash; per field, per user group.</li>
-            <li><b>Server-enforced read-only</b> &mdash; read-only rules are also enforced
-                server-side on create and write, so a restricted user's direct API writes are
-                refused as well.</li>
+            <li><b>Server-enforced read-only</b> &mdash; API writes, creates and imports by a restricted
+                user are refused too.</li>
             <li><b>Works on any model</b> &mdash; standard or custom, including models added by
                 other apps.</li>
             <li><b>Empty groups = everyone</b> &mdash; leave the group list empty to apply a rule
                 to all users.</li>
-            <li><b>Administrators stay safe</b> &mdash; rules never apply to system administrators
-                unless a rule explicitly opts in, so an admin can always repair data.</li>
+            <li><b>Administrators stay safe</b> &mdash; rules never apply to system administrators unless a rule explicitly opts in, and the rules themselves can never be restricted, so a wrong rule can always be removed.</li>
+            <li><b>No slower reading</b> &mdash; reading records runs no extra database query once the rules are cached.</li>
             <li><b>Zero setup cost</b> &mdash; depends on <code>base</code> only, no new mandatory
-                workflow, uninstall and every form is back to normal.</li>
+                workflow, uninstall and every screen is back to normal.</li>
         </ul>
     </div>
 
     <div style="padding: 12px;">
         <h2 style="color: #4C3D9E; font-size: 22px;">Screenshots</h2>
-        <div style="text-align: center; margin-bottom: 22px;">
-            <img src="01-rules-list.png" alt="Rules list" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-            <p style="color: #666; font-size: 14px; margin-top: 6px;">
-                All rules in one list: model, field, user groups and the three restriction flags.
-            </p>
-        </div>
-        <div style="text-align: center; margin-bottom: 22px;">
-            <img src="02-rule-form.png" alt="Rule form" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-            <p style="color: #666; font-size: 14px; margin-top: 6px;">
-                One rule: hide the website link from internal users &mdash; and, because this one
-                opts in, even from administrators.
-            </p>
-        </div>
-        <div style="text-align: center; margin-bottom: 22px;">
-            <img src="03-partner-before.png" alt="Partner form before" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-            <p style="color: #666; font-size: 14px; margin-top: 6px;">
-                Before: the contact form as Odoo ships it &mdash; Website visible, Phone editable.
-            </p>
-        </div>
-        <div style="text-align: center; margin-bottom: 22px;">
-            <img src="04-partner-after.png" alt="Partner form after" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-            <p style="color: #666; font-size: 14px; margin-top: 6px;">
-                After two rules: the Website line is gone and Phone is locked &mdash; the same write
-                is also refused server-side.
-            </p>
-        </div>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Every column is open" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every column is open</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="Add rules: lock Phone, hide Email" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Add rules: lock Phone, hide Email</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="The Email column is gone from the list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The Email column is gone from the list</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="The form too: no Email, Phone cannot be edited" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The form too: no Email, Phone cannot be edited</p>
     </div>
 
-    <div style="padding: 12px;">
-        <h2 style="color: #4C3D9E; font-size: 22px;">Installation</h2>
+    <h2 style="color: #4C3D9E; font-size: 22px;">Installation</h2>
         <ol style="padding-left: 22px;">
             <li>Install the module from the Apps menu.</li>
             <li>No other module is required; it only depends on <code>base</code>.</li>
@@ -80,28 +68,24 @@
 
         <h2 style="color: #4C3D9E; font-size: 22px;">Usage</h2>
         <ol style="padding-left: 22px;">
-            <li>A user in one of the rule's groups opens the form: the field shows up read-only,
+            <li>A user in one of the rule's groups opens a form, list or kanban: the field shows up read-only,
                 hidden or required, exactly as configured.</li>
             <li>If a restricted user tries to write a read-only field through the API, the server
                 refuses with a clear message naming the field and the rule.</li>
-            <li>Archive a rule to suspend it, delete it to remove it &mdash; the change applies
-                immediately.</li>
+            <li>Archive a rule to suspend it, delete it to remove it &mdash; the server applies it at once,
+                screens after the user reloads the page.</li>
         </ol>
 
         <h2 style="color: #4C3D9E; font-size: 22px;">Honest limitations</h2>
         <ul style="padding-left: 22px;">
-            <li>Rules apply to <b>form views only</b> &mdash; list, kanban and other views are not
-                stamped (a read-only rule still blocks list-view edits server-side).</li>
-            <li><b>Invisible hides the field on form views only</b> &mdash; the value remains
-                readable via API calls, exports, list/kanban views and embedded subviews. It is a
-                UI convenience, not an access control.</li>
-            <li><b>Read-only is not enforced on system/sudo flows</b> &mdash; writes performed by
-                Odoo itself or through sudo (for example a user editing their own preferences)
-                are not blocked.</li>
-            <li><b>Required is enforced by the form only</b>, not server-side, in this version.</li>
-            <li>System administrators are exempt by default &mdash; on purpose, so they can always
-                fix data. Each rule can opt in to cover them.</li>
-            <li>No conditional rules (e.g. "only when state is draft") in this version.</li>
+            <li><b>Read-only is protected</b> &mdash; against editing on forms, lists and kanban cards, and on the server against API writes and creates, import, Duplicate with another value, default values passed or saved by the user, translating the field, and writing the attachment behind a file or image field. Duplicate still copies the value of the original.</li>
+            <li><b>Read-only does not stop</b> &mdash; writes that Odoo makes through sudo (for example a user editing their own preferences), or a change made from the other side of a relation (editing a contact's parent changes the parent's contact list).</li>
+            <li><b>Read-only can stop buttons and automatic values</b> &mdash; the server refuses any change made in the restricted user's name, so a read-only status also blocks the button that changes it, and a number the app fills in itself (a sequence, for example) can block creating the record. Do not lock such fields.</li>
+            <li><b>Invisible does not protect data</b> &mdash; the value can still be read through the API, export, search, filters, group by, reports and the message history.</li>
+            <li><b>Views covered</b> &mdash; form, list and kanban, including lists and forms inside another form. Search, pivot, graph, calendar and activity views are not changed. A kanban card that prints a value as plain text, not as a field, still shows it.</li>
+            <li><b>Required</b> &mdash; is checked by forms and editable lists only, not by the server.</li>
+            <li><b>Reload after a change</b> &mdash; Odoo keeps screens in the browser, so after a rule changes a user may need to reload the page, sometimes twice.</li>
+            <li><b>No conditions</b> such as "only when state is draft", and no rules on wizards in this version.</li>
         </ul>
     </div>
 

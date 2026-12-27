@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">External IDs (<code>ir.model.data</code>) drive imports, data files and <code>env.ref()</code>, but looking one up means switching on developer mode and reading a raw list that shows a model name and a numeric id &mdash; never the record behind it. This module adds an <strong>administrator screen</strong> that resolves the record, shows its name, and flags the references that no longer point anywhere.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Search the way you think</strong> &mdash; by module, by model, by identifier, by the full <code>module.name</code>, or by the <em>display name of the record</em> the external ID points to.</li>
@@ -24,25 +24,26 @@
     </div>
 
     <h2 style="border-bottom: 2px solid #f0ad2c; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-external-ids.png" alt="External ID list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every external ID with the record it points to, its status and its source. The screenshots are taken on the series they belong to, so this is what your version looks like.</p>
+        <img src="screen-1.png" alt="Each external ID shows its record" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Each external ID shows its record</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-broken-references.png" alt="Broken references" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Broken references: the external ID survived but its record is gone. Only these lines offer the delete button.</p>
+        <img src="screen-2.png" alt="Find an ID by the name of the record" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Find an ID by the name of the record</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-imports.png" alt="Import and export external IDs" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">What the spreadsheet importer and exporter left behind, grouped by model &mdash; live and broken side by side.</p>
+        <img src="screen-3.png" alt="Broken references are shown in red" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Broken references are shown in red</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-broken-detail.png" alt="Broken external ID detail" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">A broken entry explains itself and offers the confirmed deletion; a live entry shows <em>Open Record</em> instead.</p>
+        <img src="screen-4.png" alt="Deleting a broken one asks you first" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Deleting a broken one asks you first</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-filters.png" alt="Filters and group by" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters: broken references, working references, model not installed, module data files versus imports and exports, non updatable, created today.</p>
+        <img src="screen-5.png" alt="A live ID has no delete button" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A live ID has no delete button</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0ad2c; padding-bottom: 6px;">Installation</h2>
@@ -73,7 +74,7 @@
     <ul style="font-size: 15px; line-height: 1.7;">
         <li>Deleting a record through the Odoo interface already removes its external ID, so broken references come from cascade deletes, from direct SQL, from failed uninstalls or from partially restored databases &mdash; not from ordinary day-to-day work.</li>
         <li>The status is computed live from the database, so a very large <code>ir.model.data</code> table makes the <em>Broken References</em> filter take a moment: it runs one query per model, not one per external ID.</li>
-        <li>Searching by <em>Record Name</em> asks each model in turn &mdash; at most 1000 models, keeping at most 200 matches in each &mdash; so it is slower than the other search fields and can miss matches beyond those caps on huge tables. Every other search is a plain indexed query.</li>
+        <li>Searching by <em>Record Name</em> asks each model in turn &mdash; at most 1000 models, keeping at most 200 matches in each &mdash; so it is slower than the other search fields and can miss matches beyond those caps on huge tables. &ldquo;Does not contain&rdquo; and &ldquo;is not equal to&rdquo; read every match. Every other search is a single database query.</li>
         <li>Entries whose model is not installed cannot be verified, so they are never called broken and never deleted.</li>
         <li>The one-click copy button is on the form view in every supported series, and also inside the list on Odoo 16.0 and above; on 14.0 and 15.0 the clipboard widget of that era does not render properly inside a list, so the list shows the plain identifier there.</li>
         <li>Nothing else is ever written: no record is created, renamed, archived or deleted by this module, and live external IDs are never removed.</li>

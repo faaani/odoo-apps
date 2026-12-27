@@ -18,8 +18,8 @@ mail queue is delivered with those addresses added.
 - No duplicates: an address already among the recipients is never added twice
   (case-insensitive).
 - Zero overhead when the settings are empty.
-- Never blocks your mail: a bad configuration is logged and the email is sent
-  unchanged.
+- Never blocks your mail: unusable addresses are skipped, a refused copy does
+  not stop the email, and a refused recipient still shows as failed.
 - Security-aware: password reset and signup/invitation emails are never
   copied, so live login tokens cannot leak to the copy mailbox.
 
@@ -57,14 +57,17 @@ mail queue is delivered with those addresses added.
 - BCC visibility depends on the receiving mail server; the copy is delivered
   as a separate envelope recipient.
 - Emails sent before the module was configured are not retro-copied.
-- The settings of the company of the user who created the email apply, also
-  when the mail is flushed later by the queue cron; only mail sent outside
-  Odoo's mail records falls back to the sending environment's company.
-- Odoo sends one SMTP message per recipient batch, so the copy address
-  receives one copy per outgoing SMTP message - an email with several
-  recipients can arrive at the copy mailbox more than once.
+- The settings of the company of the document apply (for example the company
+  of the invoice); without one, the company Odoo noted on the message, then
+  that of the user who created the email.
+- One email in Odoo's queue gives one copy, however many recipients it has. A
+  chatter message that notifies different kinds of recipients creates several
+  queue emails, so several copies.
 - Password reset and signup/invitation emails are deliberately excluded from
-  copying.
+  copying. A document email whose button
+  lets a customer without login create an account is copied without that link's
+  token: the customer gets the working link, the copy mailbox does not.
+- Mailbox names with non-English letters (before the @) are ignored.
 - The added addresses are applied at transmission time and are not stored on
   the email record in Odoo.
 

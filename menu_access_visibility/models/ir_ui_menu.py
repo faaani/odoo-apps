@@ -4,6 +4,7 @@ import logging
 from collections import defaultdict
 
 from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -28,6 +29,46 @@ VISIBILITY_SELECTION = [
 # A menu tree is small (a full Odoo install is around 700 items), but a
 # preview must never turn into an unbounded query either.
 MAX_PREVIEW_LINES = 3000
+
+# The way to Settings, to the user form and to this module's own screens. A
+# group on one of these that administrators do not hold would lock them out of
+# the very place where it could be undone.
+ADMIN_MENUS = (
+    'base.menu_administration',
+    'base.menu_users',
+    'base.menu_action_res_users',
+    'menu_access_visibility.menu_menu_access_visibility',
+    'menu_access_visibility.menu_menu_visibility_preview',
+)
+
+
+def check_admin_menus(self, menu_ids=None):
+    """Refuse groups that would take an administrator menu away from them.
+
+    Module installs and updates are left alone: they are not somebody clicking
+    on this screen, and refusing there would break another module's install.
+    """
+    env = self.env  # _() finds the language through ``self``
+    if env.context.get('install_mode'):
+        return
+    admin = env.ref('base.group_system').sudo()
+    implied = 'all_implied_ids' if 'all_implied_ids' in admin._fields \
+        else 'trans_implied_ids'
+    held = admin | admin[implied]
+    # "Technical Features" only counts in developer mode
+    technical = env.ref('base.group_no_one', raise_if_not_found=False)
+    if technical:
+        held -= technical.sudo()
+    for xmlid in ADMIN_MENUS:
+        menu = env.ref(xmlid, raise_if_not_found=False)
+        if not menu or (menu_ids is not None and menu.id not in menu_ids):
+            continue
+        groups = menu.sudo()[menu_groups_field(menu)]
+        if groups and not (groups & held):
+            raise ValidationError(_(
+                'Administrators would lose the menu "%s". Leave it without a '
+                'group, or keep Administration / Settings among its groups.',
+                menu.sudo().complete_name))
 
 
 def menu_groups_field(model):
@@ -67,13 +108,36 @@ def clear_menu_caches(env):
     when the transaction commits, through the registry signalling Odoo already
     uses for this.
     """
+    transaction = getattr(env, 'transaction', None)
     registry = env.registry
-    if hasattr(registry, 'clear_cache'):  # 17.0+
+    if hasattr(transaction, 'invalidate_ormcache'):  # 20.0+
+        transaction.invalidate_ormcache()
+    elif hasattr(registry, 'clear_cache'):  # 17.0 - 19.0
         registry.clear_cache()
     elif hasattr(registry, 'clear_caches'):  # 14.0 - 16.0
         registry.clear_caches()
     else:  # pragma: no cover - no supported series lands here
         env['ir.ui.menu'].clear_caches()
+
+
+def as_user(model, user):
+    """``model`` seen by ``user``, with that user's own companies.
+
+    The operator's ``allowed_company_ids`` would otherwise travel along, and a
+    user who does not belong to one of them cannot be evaluated at all.
+    """
+    companies = user.company_id | user.company_ids
+    return model.with_user(user).with_context(
+        allowed_company_ids=companies.ids)
+
+
+def can_read(env, model_name, user):
+    """Whether ``user`` holds read access on ``model_name``."""
+    model = as_user(env[model_name], user)
+    if 'ir.access' in env:  # 20.0+, ir.model.access is gone
+        return model.has_access('read')
+    return env['ir.model.access'].with_user(user).check(
+        model_name, 'read', False)
 
 
 def visible_menu_ids(env, user):
@@ -84,7 +148,7 @@ def visible_menu_ids(env, user):
     else's preview. Asking ``_visible_menu_ids(False)`` pins the answer to what
     that user sees with developer mode off.
     """
-    menu = env['ir.ui.menu'].with_user(user)
+    menu = as_user(env['ir.ui.menu'], user)
     return set(menu._visible_menu_ids(False))
 
 
@@ -251,16 +315,23 @@ class IrUiMenu(models.Model):
     def _mav_model_read_groups(self, model_names):
         """{model: (group names granted read, granted to everybody)}.
 
-        One search over ``ir.model.access`` for the whole batch. Archived
+        One search over the access lines for the whole batch. Archived
         access lines are left out, exactly as Odoo's own check does.
         """
         result = {name: (set(), False) for name in model_names}
         if not model_names:
             return result
-        rows = self.env['ir.model.access'].search_read(
-            [('model_id.model', 'in', list(model_names)),
-             ('perm_read', '=', True)],
-            ['model_id', 'group_id'])
+        domain = [('model_id.model', 'in', list(model_names))]
+        if 'ir.access' in self.env:
+            # 20.0: one model for rights and rules. A line with a group grants;
+            # a line without one only restricts, it gives nobody anything.
+            access_model = 'ir.access'
+            domain += [('for_read', '=', True), ('group_id', '!=', False)]
+        else:
+            access_model = 'ir.model.access'
+            domain += [('perm_read', '=', True)]
+        rows = self.env[access_model].search_read(
+            domain, ['model_id', 'group_id'])
         # model_id is read as (id, "model.name (Label)") - resolve it properly
         model_by_id = {
             model.id: model.model
@@ -485,6 +556,7 @@ class IrUiMenu(models.Model):
         """
         result = super().write(values)
         if menu_groups_field(self) in values:
+            check_admin_menus(self, set(self.ids))
             clear_menu_caches(self.env)
         return result
 
@@ -502,6 +574,7 @@ class ResGroups(models.Model):
         """
         groups = super().create(vals_list)
         if any('menu_access' in values for values in vals_list):
+            check_admin_menus(self)
             clear_menu_caches(self.env)
         return groups
 
@@ -515,5 +588,6 @@ class ResGroups(models.Model):
         """
         result = super().write(vals)
         if 'menu_access' in vals:
+            check_admin_menus(self)
             clear_menu_caches(self.env)
         return result

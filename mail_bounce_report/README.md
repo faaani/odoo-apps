@@ -24,7 +24,7 @@ filter and no total — so a mailing list decays invisibly.
   test against a threshold you set in Settings (default **10**).
 * The date of the most recent message to that contact that is recorded as bounced, and how
   many such messages survive.
-* Whether the address is on the **active** email blacklist, and when it was put there —
+* Whether the address is on the **active** email blacklist, and when that entry was created —
   with a button that opens the blacklist entry.
 * Filters for bounced at all, at or above threshold, below threshold, blacklisted, not
   blacklisted, with or without an address, active or archived contacts.
@@ -60,11 +60,9 @@ an administrator cannot write through it.
 * Contacts with no email address are listed if they carry a bounce counter (an address can
   be cleared after the fact) and are flagged accordingly. They can never match a blacklist
   entry.
-* The report mirrors Odoo's own record rules on contacts — the multi-company rule on every
-  series, plus the private-address rules on 14.0–16.0, where employees' home addresses are
-  walled off from internal users outside the *Access to Private Addresses* group. It will
-  never show a contact that the standard Contacts list would hide from that user.
-* Only bounces recorded against a **contact record** are counted. On 19.0 Odoo can also
+* The record rules you have on contacts apply to the report too, including rules added by
+  other apps or by hand: a contact hidden from you in *Contacts* is not listed here either.
+* Only bounces recorded against a **contact record** are counted. From 19.0 Odoo can also
   record a bounce against a bare address with no contact behind it (mass mailing); those are
   not counted in *Bounced Messages* or *Last Bounced Message*. The *Bounces* counter itself is
   unaffected, because Odoo maintains it per contact.
@@ -112,6 +110,6 @@ an administrator cannot write through it.
 ## Support
 
 * Email: f.ashraf.dev1@gmail.com
-* Source and issues: https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf
+* Source and issues: https://apps.odoo.com/apps/modules/browse?author=Adminwell
 
-Author: Farhan Ashraf · Licence: LGPL-3 · Supported: Odoo 14.0, 15.0, 16.0, 17.0, 18.0, 19.0
+Author: Adminwell · Licence: LGPL-3 · Supported: Odoo 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0

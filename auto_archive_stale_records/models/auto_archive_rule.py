@@ -3,9 +3,11 @@
 import logging
 from datetime import timedelta
 
+from dateutil.relativedelta import relativedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools.safe_eval import safe_eval
+from odoo.tools.safe_eval import datetime, safe_eval
 
 _logger = logging.getLogger(__name__)
 
@@ -196,7 +198,12 @@ class AutoArchiveRule(models.Model):
         self.ensure_one()
         raw = (self.filter_domain or '').strip() or '[]'
         try:
-            domain = safe_eval(raw)
+            # The names the filter editor uses for dates such as "today".
+            domain = safe_eval(raw, {
+                'datetime': datetime,
+                'relativedelta': relativedelta,
+                'context_today': lambda: fields.Date.context_today(self),
+            })
         except Exception as error:  # noqa: BLE001 - any eval problem is a bad domain
             raise ValidationError(_(
                 'The additional filter of rule "%(rule)s" is not a valid '
@@ -269,19 +276,26 @@ class AutoArchiveRule(models.Model):
     # ------------------------------------------------------------------
     # Running
     # ------------------------------------------------------------------
+    @api.model
+    def _count_archived(self, records):
+        """A model may refuse some records without raising: do not count them."""
+        return len(records) - len(records.exists().filtered('active'))
+
     def _run_rule(self):
         """Archive this rule's records. Returns how many were archived."""
         self.ensure_one()
-        records = self._target_records()
+        # action_archive() is what the Archive menu calls: models add their own
+        # checks and follow-ups there. They must not see active_test=False.
+        records = self._target_records().with_context(active_test=True)
         archived = 0
         skipped = 0
         if records:
             try:
-                # Happy path: one statement for the whole batch, still inside a
-                # savepoint so a failure cannot poison the rest of the run.
+                # Happy path: the whole batch at once, still inside a savepoint
+                # so a failure cannot poison the rest of the run.
                 with self.env.cr.savepoint():
-                    records.write({'active': False})
-                archived = len(records)
+                    records.action_archive()
+                    archived = self._count_archived(records)
             except Exception:  # noqa: BLE001 - fall back to isolate the bad ones
                 _logger.info(
                     'auto_archive_stale_records: rule %r could not archive its batch '
@@ -292,7 +306,8 @@ class AutoArchiveRule(models.Model):
                         # constraint, an override or an access rule is logged
                         # and skipped, it never aborts the rest of the run.
                         with self.env.cr.savepoint():
-                            record.write({'active': False})
+                            record.action_archive()
+                            done = self._count_archived(record)
                     except Exception as error:  # noqa: BLE001 - skip, don't stop
                         skipped += 1
                         # A record refused by a constraint is a routine outcome
@@ -304,7 +319,7 @@ class AutoArchiveRule(models.Model):
                         _logger.debug('auto_archive_stale_records: skipped record detail',
                                       exc_info=True)
                     else:
-                        archived += 1
+                        archived += done
         if skipped:
             _logger.warning('auto_archive_stale_records: rule %r skipped %s record(s).',
                             self.name, skipped)
@@ -355,9 +370,15 @@ class AutoArchiveRule(models.Model):
                 'Nothing to archive: no %s record is older than %s days and '
                 'matches the filter.'
             ) % (self.model_id.name, self._effective_inactivity_days()))
+        # The run covers every company; the list only shows what this user sees.
+        name = _('Preview: %s') % self.name
+        visible = self.env[self.model_name].search_count([('id', 'in', records.ids)])
+        if visible < len(records):
+            name = _('%(name)s (you see %(visible)s of %(total)s, the others are hidden '
+                     'from you)') % {'name': name, 'visible': visible, 'total': len(records)}
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Preview: %s') % self.name,
+            'name': name,
             'res_model': self.model_name,
             'view_mode': 'tree,form',
             'domain': [('id', 'in', records.ids)],

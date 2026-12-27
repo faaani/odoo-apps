@@ -1,12 +1,14 @@
 # Sequence Gap Report
 
-Odoo sequences leave holes: a deleted draft, a discarded order, a cancelled entry, and the numbering jumps. Auditors and tax authorities ask about every one of them, and Odoo offers no way to find them. This module adds a read-only wizard that scans any numbered field of any model and lists every missing number, series by series, with the documents that sit just before and just after the hole.
+Document numbers can have holes: a deleted draft or order, or a number that was drawn and never used. Auditors and tax authorities ask about them. This module adds a read-only wizard that scans any numbered field of any model and lists every missing number, series by series, with the documents that sit just before and just after the hole.
 
 - Works on any model: `account.move`, `sale.order`, `purchase.order`, `stock.picking`, or anything else. Depends on `base` only.
-- Understands any format: each value is split into a prefix and its trailing digits, so series never mix.
+- Splits each number into a prefix and its counter, so series with different prefixes (a year, a month, a journal) never mix. Suffixes are recognised when they come from an Odoo sequence; other values that do not end in digits are ignored and counted.
+- A cancelled or draft document that still has its number is not a gap.
+- Companies that number on their own are listed apart (journal entries: each journal). One sequence shared by several companies is read as one series.
 - Shows the document before and after every gap, and preserves zero padding in the missing numbers.
-- One single read of one column (up to 200,000 numbered documents per scan), a cap on the number of reported gaps, and a clear message when the report is truncated.
-- Honest about its limits: only documents you are allowed to read are counted, and the summary says so, because numbers hidden by access rights look like gaps.
+- Reads the number column (up to 200,000 numbered documents per scan), with a cap on the number of reported gaps and a clear message when the report is truncated.
+- Documents you may not read are not named, and their numbers are not reported as gaps. A series in which you can read no document is left out.
 - Strictly read-only: nothing is created, modified or renumbered.
 
 ## Installation
@@ -27,9 +29,9 @@ Odoo sequences leave holes: a deleted draft, a discarded order, a cancelled entr
 5. Click Open Full List to sort, group or export the result; click New Scan to check another model.
 
 ## Notes
-Identical behavior on every supported series (14.0 – 19.0).
+Identical behavior on every supported series (14.0 – 20.0).
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

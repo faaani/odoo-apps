@@ -16,7 +16,7 @@ Before an upgrade or an audit somebody always asks the same three questions: wha
 The report reads the module manifest, so the rules are stated in full:
 - Author `Odoo S.A.` (also `Odoo`, `Odoo SA`, `Odoo PS`, `OpenERP`) means Odoo core — or Enterprise when the licence is OPL-1 or OEEL-1.
 - An author mentioning `Odoo Community Association` or `(OCA)` means OCA.
-- Everything else is other third party; an empty author is reported as author not declared — a bucket that only ever fills on Odoo 19, because up to Odoo 18 Odoo itself substitutes "Odoo S.A." for a missing author. A module co-authored by Odoo and a partner ("Odoo S.A., Vauxoo") is counted as third party on purpose: an inventory that exists to find third-party code should over-report, not under-report.
+- Everything else is other third party; an empty author is reported as author not declared — a bucket that only ever fills on Odoo 19 and later, because up to Odoo 18 Odoo itself substitutes "Odoo S.A." for a missing author. A module co-authored by Odoo and a partner ("Odoo S.A., Vauxoo") is counted as third party on purpose: an inventory that exists to find third-party code should over-report, not under-report.
 - **Third Party** is ticked for everything not published by Odoo S.A., OCA modules included.
 - **Non-standard Licence** is ticked for every module whose licence is not LGPL-3 — stronger copyleft (GPL, AGPL), proprietary (OPL-1, OEEL-1, other), or no licence at all. Odoo Enterprise modules are OEEL-1 and appear here by design.
 - **Installed But Not Part Of Any App** means: not an application itself, not auto-installed as a link module, and no installed module lists it as a dependency.

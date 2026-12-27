@@ -31,11 +31,13 @@ Optionally it also compares each file's size with the size recorded in the datab
 ## What this module never does
 It never deletes an attachment on its own. The scan itself never reads, writes or deletes a file — with checksum verification off it does not open a single one, and with it on it only reads. A missing file is usually recoverable: restoring the filestore brings it straight back, and a scan that had deleted the database rows would have thrown that recovery away.
 
-The optional cleanup exists for the case where the files are gone for good. It only removes rows you ticked, after an explicit confirmation; it refuses any row whose file is still on disk; it re-checks the disk immediately before deleting, so a restore that happened since the report can never be undone by a stale list; it refuses rows that are the value of a binary field on a record (a logo, a photo, a stored report); and it deletes with your own access rights rather than as superuser. Failures on one row do not abort the rest.
+The optional cleanup exists for the case where the files are gone for good. It only removes rows you ticked, after an explicit confirmation; it refuses any row whose file is still on disk, or that Odoo can still read (a storage add-on); it deletes nothing while the filestore looks unavailable (folder missing or empty, or none of a sample of other files in it), and the scan shows a warning then; it re-checks the disk immediately before deleting, so a restore that happened since the report can never be undone by a stale list; it refuses rows that are the value of a binary field on a record (a logo, a photo, a stored report); and it deletes with your own access rights rather than as superuser. Failures on one row do not abort the rest.
 
 Even the cleanup removes no file content: deleting an attachment makes Odoo core enqueue its (already missing) filestore entry for the standard garbage collector, which writes a zero-byte marker under `filestore/checklist/`. Core's collector skips any file still referenced by another attachment, so a de-duplicated file shared by several attachments is safe.
 
 ## Limitations
+Attachments whose record or model no longer exists are examined and listed too. Deleting such a row can be refused by your own access rights; the message then says so.
+
 Only attachments backed by the filestore can be checked on disk. Attachments stored inside the database (`db_datas`) and link/URL attachments hold no file, so they are counted separately and excluded from the disk check — they appear in the summary so the numbers always add up.
 
 The scan resolves paths through Odoo's own `ir.attachment._full_path()`, so it follows a custom filestore location; if a third-party module stores attachment content somewhere else entirely (S3 and similar), that content is outside what this module can verify.
@@ -49,9 +51,9 @@ The attachment table is read a page at a time (`Batch Size`, default 500) and fi
 
 With `Verify Checksums` on, the scan reads every byte of the filestore inside a single web request. On a very large filestore combine it with `Stop After` so the scan cannot outlast the server's request timeout and lose its result.
 
-Identical features and identical results on every supported series (14.0 – 19.0). The number of pages reported is a property of the ORM's paging on each series and is not comparable between them.
+Identical features and identical results on every supported series (14.0 – 20.0). The number of pages reported is a property of the ORM's paging on each series and is not comparable between them.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

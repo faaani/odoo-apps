@@ -148,3 +148,27 @@ msgstr ""
 #: model:ir.model.fields,help:auto_deactivate_dormant_users.field_res_users__dormancy_deactivation_date
 msgid "When the dormant-user cron archived this account."
 msgstr ""
+
+#. module: auto_deactivate_dormant_users
+#: model:ir.model.fields,field_description:auto_deactivate_dormant_users.field_res_users__dormancy_last_seen:0
+msgid ""
+"Last day on which this user opened Odoo. A session can stay open for months "
+"without a new login."
+msgstr ""
+
+#. module: auto_deactivate_dormant_users
+#: model:ir.model.fields,field_description:auto_deactivate_dormant_users.field_res_users__dormancy_last_seen:0
+msgid "Last Seen"
+msgstr ""
+
+#. module: auto_deactivate_dormant_users
+#: model:ir.model.fields,field_description:auto_deactivate_dormant_users.field_res_users__dormancy_reactivated_date
+msgid "Reactivated On"
+msgstr ""
+
+#. module: auto_deactivate_dormant_users
+#: model:ir.model.fields,help:auto_deactivate_dormant_users.field_res_users__dormancy_reactivated_date
+msgid ""
+"Last time this account was re-activated or became an internal user. The "
+"dormancy period is counted again from this day."
+msgstr ""

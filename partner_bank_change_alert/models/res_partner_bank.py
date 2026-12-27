@@ -11,11 +11,16 @@ _logger = logging.getLogger(__name__)
 
 PARAM_ENABLED = 'partner_bank_change_alert.enabled'
 PARAM_GROUP_ID = 'partner_bank_change_alert.group_id'
-# Fields whose change justifies an alert. allow_out_payment (the "Send Money"
-# trust switch, base on 16.0+) is the most fraud-critical of them and is
-# audited wherever the field exists on this series.
-SENSITIVE_FIELDS = ('acc_number', 'partner_id', 'bank_id', 'acc_holder_name',
-                    'allow_out_payment')
+# A write of one of these may change where money goes. Not every series has
+# every field, and Odoo 20 renamed some of them. The sanitized number is
+# listed because Odoo accepts a write on it as a write of the account number.
+TRIGGER_FIELDS = (
+    'acc_number', 'account_number',
+    'sanitized_acc_number', 'sanitized_account_number',
+    'acc_holder_name', 'holder_name',
+    'partner_id', 'bank_id', 'bank_name', 'bank_bic', 'clearing_number',
+    'aba_routing', 'allow_out_payment', 'active',
+)
 
 
 class ResPartnerBank(models.Model):
@@ -85,14 +90,110 @@ class ResPartnerBank(models.Model):
         # escape it like every other interpolated value
         return '****%s' % html_escape(compact[-4:])
 
-    def _bank_alert_describe(self):
+    def _bank_alert_values(self):
+        """What an alert compares and shows, under one name on every series."""
         self.ensure_one()
-        parts = [self._bank_alert_mask(self.acc_number)]
-        if self.bank_id:
-            parts.append(_('bank: %s') % html_escape(self.bank_id.name or ''))
-        if self.acc_holder_name:
-            parts.append(_('holder: %s') % html_escape(self.acc_holder_name))
+
+        def value(*names):
+            for name in names:
+                if name in self._fields:
+                    return self[name]
+            return False
+
+        bank = value('bank_id')
+        return {
+            'number': value('account_number', 'acc_number'),
+            'holder': value('holder_name', 'acc_holder_name'),
+            # Odoo 20 has no bank record anymore, only a bank name
+            'bank_id': bank.id if bank else False,
+            'bank': bank.name if bank else value('bank_name'),
+            'bic': value('bank_bic'),
+            'clearing': value('clearing_number'),
+            'routing': value('aba_routing'),
+            'trusted': value('allow_out_payment'),
+            'active': self.active if 'active' in self._fields else True,
+            'partner': self.partner_id,
+            'company': self.company_id,
+        }
+
+    def _bank_alert_snapshot(self):
+        return {record.id: record._bank_alert_values() for record in self.sudo()}
+
+    @api.model
+    def _bank_alert_describe(self, values):
+        parts = [self._bank_alert_mask(values['number'])]
+        if values['bank']:
+            parts.append(_('bank: %s') % html_escape(values['bank']))
+        if values['holder']:
+            parts.append(_('holder: %s') % html_escape(values['holder']))
         return ', '.join(parts)
+
+    @api.model
+    def _bank_alert_changes(self, old, new):
+        def text(value):
+            return html_escape(value) if value else _('(none)')
+
+        changes = []
+        if old['number'] != new['number']:
+            changes.append(_('account number %(old)s -> %(new)s') % {
+                'old': self._bank_alert_mask(old['number']),
+                'new': self._bank_alert_mask(new['number']),
+            })
+        if (old['bank_id'], old['bank']) != (new['bank_id'], new['bank']):
+            changes.append(_('bank %(old)s -> %(new)s') % {
+                'old': text(old['bank']), 'new': text(new['bank'])})
+        for key, label in (('bic', _('BIC')),
+                           ('clearing', _('clearing number')),
+                           ('routing', _('routing number'))):
+            if old[key] != new[key]:
+                changes.append('%s %s -> %s' % (
+                    label, text(old[key]), text(new[key])))
+        if old['holder'] != new['holder']:
+            changes.append(_('account holder %(old)s -> %(new)s') % {
+                'old': text(old['holder']), 'new': text(new['holder'])})
+        if old['trusted'] != new['trusted']:
+            changes.append(
+                _('marked trusted for outgoing payments (Send Money)')
+                if new['trusted'] else
+                _('marked untrusted for outgoing payments (Send Money)'))
+        if old['active'] != new['active']:
+            changes.append(_('unarchived') if new['active'] else _('archived'))
+        if old['partner'] != new['partner']:
+            changes.append(_('moved from partner %(old)s to %(new)s') % {
+                'old': html_escape(old['partner'].display_name or ''),
+                'new': html_escape(new['partner'].display_name or ''),
+            })
+        return changes
+
+    @api.model
+    def _bank_alert_report(self, before, group):
+        """Alert on every difference between ``before`` (see
+        ``_bank_alert_snapshot``) and the accounts as they are now."""
+        records = self.sudo().browse(list(before))
+        existing = records.exists()
+        for record in records:
+            old = before[record.id]
+            if record not in existing:
+                body = _('Bank account removed: %(details)s (%(stamp)s)') % {
+                    'details': self._bank_alert_describe(old),
+                    'stamp': self._bank_alert_stamp(),
+                }
+                self._bank_alert_safe_post(old['partner'], body, group,
+                                           companies=old['company'])
+                continue
+            new = record._bank_alert_values()
+            changes = self._bank_alert_changes(old, new)
+            if not changes:
+                continue  # e.g. the same value written again
+            body = _('Bank account modified (%(masked)s): %(changes)s (%(stamp)s)') % {
+                'masked': self._bank_alert_mask(new['number']),
+                'changes': '; '.join(changes),
+                'stamp': self._bank_alert_stamp(),
+            }
+            # a repointed account is a red flag for BOTH partners involved
+            self._bank_alert_safe_post(
+                new['partner'] | old['partner'], body, group,
+                companies=old['company'] | new['company'])
 
     @api.model
     def _bank_alert_stamp(self):
@@ -102,7 +203,7 @@ class ResPartnerBank(models.Model):
         }
 
     @api.model
-    def _bank_alert_notify_partner_ids(self, group, company=None):
+    def _bank_alert_notify_partner_ids(self, group, companies=None):
         if not group:
             return []
         # 19.0: user_ids holds only the EXPLICIT members; all_user_ids
@@ -114,13 +215,30 @@ class ResPartnerBank(models.Model):
             users = group.users
         else:
             users = group.user_ids
-        if company:
+        # portal users may be members of a group, but bank details are none
+        # of their business
+        users = users.filtered(lambda u: not u.share)
+        if companies:
             # never leak (even masked) bank details across companies: only
-            # members allowed into the record's company are notified
-            users = users.filtered(lambda u: company in u.company_ids)
+            # members allowed into all the record's companies are notified
+            users = users.filtered(lambda u: not (companies - u.company_ids))
         return users.partner_id.ids
 
-    def _bank_alert_safe_post(self, partners, body, group, company=None):
+    @api.model
+    def _bank_alert_sender(self):
+        """Odoo refuses to post a message for an author without an email
+        address, which would lose the alert: fall back to another sender."""
+        user = self.env.user
+        if user.email:
+            return {}
+        return {
+            'author_id': user.partner_id.id,
+            'email_from': (self.env.company.sudo().partner_id.email_formatted
+                           if self.env.company.sudo().email else
+                           'bank-alert@localhost'),
+        }
+
+    def _bank_alert_safe_post(self, partners, body, group, companies=None):
         """Post ``body`` on every partner chatter, never raising.
 
         An anti-fraud audit must not block the business flow, but a silent
@@ -128,7 +246,10 @@ class ResPartnerBank(models.Model):
         level and rolled back to its own savepoint so the bank operation
         itself always goes through.
         """
-        for partner in partners:
+        notified = False
+        # sudo: the alert must not depend on what the author of the change may
+        # do on the contact; the author stays the same
+        for partner in partners.sudo():
             if not partner or not partner.exists():
                 continue
             try:
@@ -137,9 +258,12 @@ class ResPartnerBank(models.Model):
                         body=Markup(body),
                         message_type='notification',
                         subtype_xmlid='mail.mt_note',
-                        partner_ids=self._bank_alert_notify_partner_ids(
-                            group, company=company),
-                    )
+                        # one change, one notification, even on two chatters
+                        partner_ids=[] if notified else
+                        self._bank_alert_notify_partner_ids(
+                            group, companies=companies),
+                        **self._bank_alert_sender())
+                notified = True
             except Exception:
                 _logger.error(
                     'partner_bank_change_alert: could not post the bank '
@@ -154,91 +278,35 @@ class ResPartnerBank(models.Model):
         records = super(ResPartnerBank, self).create(vals_list)
         config = self._bank_alert_config()
         if config['enabled']:
-            for record in records:
+            for record in records.sudo():
+                values = record._bank_alert_values()
                 body = _('Bank account added: %(details)s (%(stamp)s)') % {
-                    'details': record._bank_alert_describe(),
+                    'details': self._bank_alert_describe(values),
                     'stamp': self._bank_alert_stamp(),
                 }
-                record._bank_alert_safe_post(
-                    record.partner_id, body, config['group'],
-                    company=record.company_id)
+                self._bank_alert_safe_post(
+                    values['partner'], body, config['group'],
+                    companies=values['company'])
         return records
 
     def write(self, vals):
-        if not any(f in vals for f in SENSITIVE_FIELDS):
+        if not any(f in vals for f in TRIGGER_FIELDS):
             return super(ResPartnerBank, self).write(vals)
         config = self._bank_alert_config()
         if not config['enabled']:
             return super(ResPartnerBank, self).write(vals)
-        has_trust_flag = 'allow_out_payment' in self._fields
-        previous = {
-            record.id: {
-                'acc_number': record.acc_number,
-                'partner': record.partner_id,
-                'bank': record.bank_id,
-                'holder': record.acc_holder_name,
-                'trusted': record.allow_out_payment if has_trust_flag else None,
-            }
-            for record in self
-        }
+        before = self._bank_alert_snapshot()
         result = super(ResPartnerBank, self).write(vals)
-        for record in self:
-            old = previous[record.id]
-            changes = []
-            if old['acc_number'] != record.acc_number:
-                changes.append(_('account number %(old)s -> %(new)s') % {
-                    'old': self._bank_alert_mask(old['acc_number']),
-                    'new': self._bank_alert_mask(record.acc_number),
-                })
-            if old['bank'] != record.bank_id:
-                changes.append(_('bank %(old)s -> %(new)s') % {
-                    'old': html_escape(old['bank'].name) if old['bank'] else _('(none)'),
-                    'new': html_escape(record.bank_id.name) if record.bank_id else _('(none)'),
-                })
-            if old['holder'] != record.acc_holder_name:
-                changes.append(_('account holder %(old)s -> %(new)s') % {
-                    'old': html_escape(old['holder'] or _('(none)')),
-                    'new': html_escape(record.acc_holder_name or _('(none)')),
-                })
-            if has_trust_flag and old['trusted'] != record.allow_out_payment:
-                changes.append(
-                    _('marked trusted for outgoing payments (Send Money)')
-                    if record.allow_out_payment else
-                    _('marked untrusted for outgoing payments (Send Money)'))
-            moved = old['partner'] != record.partner_id
-            if moved:
-                changes.append(_('moved from partner %(old)s to %(new)s') % {
-                    'old': html_escape(old['partner'].display_name or ''),
-                    'new': html_escape(record.partner_id.display_name or ''),
-                })
-            if not changes:
-                continue  # e.g. the same value written again
-            body = _('Bank account modified (%(masked)s): %(changes)s (%(stamp)s)') % {
-                'masked': self._bank_alert_mask(record.acc_number),
-                'changes': '; '.join(changes),
-                'stamp': self._bank_alert_stamp(),
-            }
-            # a repointed account is a red flag for BOTH partners involved
-            targets = (old['partner'] | record.partner_id) if moved \
-                else record.partner_id
-            record._bank_alert_safe_post(targets, body, config['group'],
-                                         company=record.company_id)
+        self._bank_alert_report(before, config['group'])
         return result
 
     def unlink(self):
         config = self._bank_alert_config()
-        pending = []
-        if config['enabled']:
-            pending = [(record.partner_id, record._bank_alert_describe(),
-                        record.company_id)
-                       for record in self]
+        before = self._bank_alert_snapshot() if config['enabled'] else {}
         result = super(ResPartnerBank, self).unlink()
-        # post only after the unlink actually succeeded
-        for partner, details, company in pending:
-            body = _('Bank account removed: %(details)s (%(stamp)s)') % {
-                'details': details,
-                'stamp': self._bank_alert_stamp(),
-            }
-            self._bank_alert_safe_post(partner, body, config['group'],
-                                       company=company)
+        # Since Odoo 19 "delete" only archives, which write() has reported:
+        # report here what is really gone, and only once it is
+        gone = set(before) - set(self.sudo().browse(list(before)).exists().ids)
+        self._bank_alert_report(
+            {key: before[key] for key in gone}, config['group'])
         return result

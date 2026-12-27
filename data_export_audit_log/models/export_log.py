@@ -10,6 +10,7 @@ _logger = logging.getLogger(__name__)
 PARAM_RETENTION_DAYS = 'data_export_audit_log.retention_days'
 DEFAULT_RETENTION_DAYS = 180
 PURGE_BATCH_SIZE = 10000
+PENDING_KEY = 'data_export_audit_log.pending'
 
 
 class ExportLog(models.Model):
@@ -52,9 +53,36 @@ class ExportLog(models.Model):
              '(truncated when very long).')
 
     @api.model
+    def _audit_queue(self, model_name, count, field_list):
+        """Accumulate an export; the row is written just before the commit.
+
+        The pending data lives in cr.precommit.data, which a rollback empties
+        together with the callbacks. An export that is rolled back (e.g. a
+        request retried after a concurrent update) must not leave anything
+        behind that stops the next one from registering its callback.
+        """
+        cr = self.env.cr
+        if getattr(cr, 'readonly', False):
+            # 18.0+ readonly cursor: nothing can be written here
+            _logger.warning(
+                "data_export_audit_log: export of %s (%d records) by uid %s "
+                "not logged (readonly cursor)", model_name, count, self.env.uid)
+            return
+        pending = cr.precommit.data.get(PENDING_KEY)
+        if pending is None:
+            pending = cr.precommit.data[PENDING_KEY] = {}
+            # Registered OUTSIDE any savepoint: a flushing savepoint runs
+            # precommit hooks on entry. If that happens mid-export, the rows
+            # written so far are correct and the next chunk re-registers.
+            cr.precommit.add(lambda: self._audit_flush_pending(cr))
+        entry = pending.setdefault(
+            (self.env.uid, model_name), {'count': 0, 'fields': field_list})
+        entry['count'] += count
+
+    @api.model
     def _audit_flush_pending(self, cr):
         """Precommit hook: write one log row per (user, model) accumulated
-        on this cursor by the export hook (see models/base.py).
+        on this cursor by the export hooks (see _audit_queue).
 
         Each row gets its own savepoint with flush=False plus an explicit
         flush of the new record only: any failure - constraint, DB error,
@@ -62,7 +90,7 @@ class ExportLog(models.Model):
         transaction, and a flushing savepoint here would re-run precommit
         hooks on 14.0/15.0.
         """
-        pending = cr.__dict__.pop('_export_audit_pending', None)
+        pending = cr.precommit.data.pop(PENDING_KEY, None)
         if not pending:
             return
         for (uid, model_name), entry in pending.items():

@@ -2,7 +2,7 @@
 # Part of cron_execution_history. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Scheduled Action History',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.1',
     'summary': 'Log every scheduled action run: start time, duration, success or failure and the error message, with retention and a daily cleanup.',
     'description': """
 Odoo keeps no history of its scheduled actions. Did last night's job run at all?
@@ -29,8 +29,8 @@ daily cleanup keep it bounded. Set the retention to 0 to keep everything.
 Recording of successful runs can be switched off to keep failures only, and the
 whole feature can be switched off from Settings.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

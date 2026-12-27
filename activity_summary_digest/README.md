@@ -4,6 +4,8 @@ Odoo activities only nag you inside Odoo. Close the tab and the reminder is gone
 
 This module sends every user who opted in one email each morning, listing the activities **assigned to them** that are **due today or already overdue**, grouped by document type (Contact, Task, Sales Order, ...), with overdue lines marked in red and every line linking straight to the record in Odoo.
 
+On 19.0 and 20.0, activities that are not on any document are listed too, under "Other activities".
+
 Users who have nothing due are not emailed at all — there is no "you have 0 activities" message.
 
 ## Installation
@@ -49,7 +51,7 @@ Portal, public and share users are never emailed, and neither are users without 
 
 **The layout is fixed.** The email body is generated in Python, not from a `mail.template`, so restyling it means overriding `_activity_digest_mail_values()` rather than editing a template in the UI. Sent digests are auto-deleted like other Odoo notification mails, so there is no permanent archive of them.
 
-**Odoo 15.0 and 16.0 only:** core itself hides an activity from its own assignee when that user does not hold write access on the underlying document (`_mail_post_access`). Such activities are invisible in Odoo's own activity views on those series too, and they are therefore also absent from the digest. Odoo 14.0 and 17.0–19.0 do not have that restriction.
+**Odoo 15.0 and 16.0 only:** core itself hides an activity from its own assignee when that user does not hold write access on the underlying document (`_mail_post_access`). Such activities are invisible in Odoo's own activity views on those series too, and they are therefore also absent from the digest. Odoo 14.0 and 17.0–20.0 do not have that restriction.
 
 "Due today" is computed from the recipient's **Timezone** in Preferences; a user who left it empty is treated as UTC, and an unknown timezone falls back to UTC with a warning in the log.
 
@@ -58,11 +60,11 @@ Each recipient is processed inside its own savepoint, so one broken user (bad em
 
 An activity whose record was deleted in the meantime — or which the recipient may no longer read — is skipped instead of raising, and the digest is only sent if at least one line survived.
 
-Record links use the modern `/odoo/<model>/<id>` URL on 18.0 and 19.0 and the classic `/web#id=...` hash before that, so they open correctly on every supported series.
+Record links use the modern `/odoo/<model>/<id>` URL on 18.0 to 20.0 and the classic `/web#id=...` hash before that, so they open correctly on every supported series.
 
 The scheduled action runs as OdooBot, repeats indefinitely, and does not catch up on missed runs — a server that was down overnight sends the next digest at the next scheduled time rather than several at once.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

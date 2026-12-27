@@ -16,6 +16,10 @@
                     <div class="oe_title">
                         <h1>Check Attachment Files</h1>
                     </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not filestore_warning">
+                        <field name="filestore_warning" nolabel="1"/>
+                    </div>
                     <div class="alert alert-info" role="alert">
                         <field name="scan_note" nolabel="1"/>
                     </div>

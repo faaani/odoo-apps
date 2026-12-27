@@ -24,25 +24,33 @@
         <li><b>Warning banner:</b> a fixed red &quot;SANDBOX MODE&quot; banner is rendered server-side on every backend page &mdash; no JavaScript, no assets, pure inline CSS.</li>
         <li><b>Exact restore:</b> switching the toggle off puts back the exact prior flags &mdash; a cron that was already disabled before stays disabled.</li>
         <li><b>Safe by design:</b> enabling twice never overwrites the original snapshot; records deleted meanwhile are skipped; records created while sandboxed are left untouched.</li>
+        <li><b>Emails are really blocked:</b> also when no mail server is active and Odoo would use the one of its configuration file.</li>
+        <li><b>Stays safe after a cleanup:</b> when Odoo's own neutralize ran in the meantime, switching Sandbox Mode off does not switch the real servers and jobs on again.</li>
         <li><b>Admin only:</b> everything is restricted to the Administration / Settings group, including direct RPC calls.</li>
         <li><b>Clean uninstall:</b> uninstalling the module while Sandbox Mode is active automatically restores the saved state and removes the stored parameters &mdash; nothing is left neutralized behind.</li>
     </ul>
 
     <h2 style="font-size: 22px; border-bottom: 2px solid #dc3545; padding-bottom: 6px;">Screenshots</h2>
-
-    <div style="margin: 18px 0; text-align: center;">
-        <img src="01-settings-off.png" alt="Sandbox Mode toggle in General Settings" style="max-width: 100%; border: 1px solid #ddd; box-shadow: 0 2px 6px rgba(0,0,0,0.1);"/>
-        <p style="font-size: 14px; color: #666; margin-top: 8px;">The Sandbox Mode toggle in General Settings, off by default.</p>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="A restored copy: its jobs are still switched on" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A restored copy: its jobs are still switched on</p>
     </div>
-
-    <div style="margin: 18px 0; text-align: center;">
-        <img src="02-banner.png" alt="Warning banner on every backend page" style="max-width: 100%; border: 1px solid #ddd; box-shadow: 0 2px 6px rgba(0,0,0,0.1);"/>
-        <p style="font-size: 14px; color: #666; margin-top: 8px;">While sandboxed, every backend page carries the fixed red SANDBOX MODE banner.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="Turn on Sandbox Mode and save" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Turn on Sandbox Mode and save</p>
     </div>
-
-    <div style="margin: 18px 0; text-align: center;">
-        <img src="03-settings-on.png" alt="Sandbox Mode enabled" style="max-width: 100%; border: 1px solid #ddd; box-shadow: 0 2px 6px rgba(0,0,0,0.1);"/>
-        <p style="font-size: 14px; color: #666; margin-top: 8px;">Sandbox Mode enabled: the toggle is on and the warning banner is visible.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="All jobs are off, and a red banner warns you" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">All jobs are off, and a red banner warns you</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Done testing? Switch it off and save" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Done testing? Switch it off and save</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="As before: the job that was off stays off" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">As before: the job that was off stays off</p>
     </div>
 
     <h2 style="font-size: 22px; border-bottom: 2px solid #dc3545; padding-bottom: 6px;">Installation</h2>
@@ -63,14 +71,15 @@
     <h2 style="font-size: 22px; border-bottom: 2px solid #dc3545; padding-bottom: 6px;">Usage</h2>
     <ol style="font-size: 15px; line-height: 1.8;">
         <li>After restoring a production copy, turn <b>Sandbox Mode</b> on and save. All mail servers and scheduled actions are snapshotted and deactivated, and the red banner appears.</li>
-        <li>Test freely: no real emails leave through configured mail servers, no scheduled action fires.</li>
+        <li>Test freely: no email leaves Odoo, and the scheduled actions are off.</li>
         <li>To leave sandbox, turn the toggle off and save. The exact previous active flags are restored and the banner disappears.</li>
     </ol>
 
     <h2 style="font-size: 22px; border-bottom: 2px solid #dc3545; padding-bottom: 6px;">Honest limitations</h2>
     <ul style="font-size: 15px; line-height: 1.7;">
         <li>It deactivates <b>all</b> scheduled actions, with no exceptions &mdash; including Odoo's own maintenance crons, for as long as sandbox mode is on.</li>
-        <li>It cannot block mail sent through a local <code>sendmail</code> binary when no outgoing mail server record is used.</li>
+        <li>Emails created in Sandbox Mode are not sent. Those Odoo tries to send at once are marked as failed. Those still waiting in the queue are sent when you switch it off, so cancel them first.</li>
+        <li>Something you do while sandboxed can switch a scheduled action on, for example saving an automation rule. Saving the General Settings does not.</li>
         <li>It does not neutralize payment providers, webhooks or any other outbound integration &mdash; only mail servers and scheduled actions.</li>
         <li>The banner appears in the backend web client; it is not shown on website/portal pages.</li>
     </ul>

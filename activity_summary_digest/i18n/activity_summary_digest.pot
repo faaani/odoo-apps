@@ -180,3 +180,8 @@ msgstr ""
 #, python-format
 msgid "Your activities for %s"
 msgstr ""
+
+#. module: activity_summary_digest
+#, python-format
+msgid "Other activities"
+msgstr ""

@@ -8,6 +8,8 @@ from .models.res_config_settings import (
     NEUTRALIZE_MODELS,
     PARAM_ACTIVE,
     PARAM_SNAPSHOT,
+    PARAM_WAS_NEUTRALIZED,
+    _forget,
 )
 
 _logger = logging.getLogger(__name__)
@@ -24,6 +26,9 @@ def _restore_snapshot(env):
         snapshot = json.loads(icp.get_param(PARAM_SNAPSHOT) or '[]')
     except ValueError:
         snapshot = []
+    neutralized = str(icp.get_param('database.is_neutralized') or '').lower() in ('true', '1')
+    if neutralized and icp.get_param(PARAM_WAS_NEUTRALIZED) != '1':
+        snapshot = []  # cleaned for testing in the meantime: leave everything off
     for entry in snapshot:
         try:
             model, record_id, was_active = entry
@@ -35,8 +40,7 @@ def _restore_snapshot(env):
             active_test=False).browse(record_id).exists()
         if record and bool(record.active) != bool(was_active):
             record.write({'active': bool(was_active)})
-    icp.set_param(PARAM_SNAPSHOT, False)
-    icp.set_param(PARAM_ACTIVE, False)
+    _forget(env)
 
 
 def uninstall_hook(*args):

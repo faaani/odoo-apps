@@ -46,3 +46,10 @@ msgid ""
 " scheduled action, and show a warning banner. Switching it back off restores"
 " the exact previous state."
 msgstr ""
+
+#. module: database_neutralize_toggle
+#: code:addons/database_neutralize_toggle/models/ir_mail_server.py:0
+msgid ""
+"Emails are blocked, because Sandbox Mode is on. An administrator can switch "
+"it off in the General Settings."
+msgstr ""
