@@ -8,7 +8,7 @@ This module adds an administrator screen that lists the failed messages with the
 subject, recipient, age and the exact error the mail server returned, and acts on them in
 bulk.
 
-Free and open source (LGPL-3), Odoo 14.0 through 19.0.
+Free and open source (LGPL-3), Odoo 14.0 through 20.0.
 
 ## Features
 
@@ -92,10 +92,13 @@ Only messages in Delivery Failed state are listed and modified. Nothing is ever 
   stopped there so you can run it again. A selection larger than 1000 is cut to the first
   1000, and the screen says how many were left out.
 - *Send immediately* delivers at most 50 messages per run inside the request; the rest are
-  re-queued for the standard mail cron. Messages are sent one at a time — that costs one
-  connection to your mail server each, but it means a message the server has already
-  accepted can never be rolled back and sent twice. For large batches, leave the option
-  unticked and let the mail cron deliver them in a single connection.
+  re-queued for the standard mail cron. Messages are sent one at a time and each result is
+  saved at once, so if a run is interrupted, what was delivered stays *Sent* and what was
+  not reached stays *Delivery Failed*. Only the message being sent at that very moment
+  cannot be known. This costs one connection to your mail server per message; for large
+  batches, leave the option unticked and let the mail cron deliver them.
+- A message to several recipients that failed part way through is *Delivery Failed* as a
+  whole. Retrying it, here as with the standard button, sends it to all of them again.
 - A message flagged "auto-delete" (most notification emails) is deleted by Odoo as soon as
   it has been processed, so this screen cannot report whether it was delivered. Those are
   counted separately as *Removed From Queue*; the outcome is on the document the message
@@ -107,8 +110,8 @@ Only messages in Delivery Failed state are listed and modified. Nothing is ever 
 
 ## Version notes
 
-Identical behaviour on every supported series (14.0 - 19.0); only the view markup differs
-internally (`attrs` up to 16.0, `list` instead of `tree` on 18.0 and 19.0).
+Identical behaviour on every supported series (14.0 - 20.0); only the view markup differs
+internally (`attrs` up to 16.0, `list` instead of `tree` from 18.0).
 
 ## Support
 

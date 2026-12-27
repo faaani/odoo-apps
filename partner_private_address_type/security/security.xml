@@ -12,30 +12,13 @@
     </record>
 
     <data noupdate="1">
-        <!-- Group rules on the same model are OR-ed: regular internal users
-             only match this rule and never see private addresses ... -->
-        <record id="rule_res_partner_hide_private" model="ir.rule">
-            <field name="name">res.partner: hide private addresses from regular internal users</field>
+        <!-- A rule without groups only takes away. A rule for all employees would
+             be OR-ed with every other group rule on contacts, so a company's own
+             rule ("only their own contacts") would stop working. -->
+        <record id="rule_res_partner_private_restricted" model="ir.rule">
+            <field name="name">res.partner: private addresses only for their group</field>
             <field name="model_id" ref="base.model_res_partner"/>
-            <field name="domain_force">['|', ('type', '!=', 'private'), ('type', '=', False)]</field>
-            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
-        </record>
-        <!-- ... while members of the group also match this one, so the union
-             adds the private ones back for them (still subject to global rules
-             such as the multi-company rule). -->
-        <record id="rule_res_partner_see_private" model="ir.rule">
-            <field name="name">res.partner: private address group sees all address types</field>
-            <field name="model_id" ref="base.model_res_partner"/>
-            <field name="domain_force">[('type', '=', 'private')]</field>
-            <field name="groups" eval="[(4, ref('group_private_address'))]"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
+            <field name="domain_force">[(1, '=', 1)] if user.share or user.has_group('partner_private_address_type.group_private_address') else ['|', ('type', '!=', 'private'), ('type', '=', False)]</field>
         </record>
     </data>
 </odoo>

@@ -8,7 +8,7 @@ why the invoice never arrived.
 This module watches the outgoing mail queue and emails the Settings
 administrators a summary — subjects, recipients and the first error returned by
 the mail server — as soon as too many messages have been stuck for too long.
-Free, LGPL-3, supported on Odoo 14.0 – 19.0.
+Free, LGPL-3, supported on Odoo 14.0 – 20.0.
 
 ## Installation
 1. Install the module from **Apps** (search "Failed Email Alerts").
@@ -33,12 +33,14 @@ Free, LGPL-3, supported on Odoo 14.0 – 19.0.
 - The alert is **force-sent in-process** rather than queued: the mail queue is
   exactly what cannot be trusted at that moment.
 - At most one alert is sent per 24 hours, however broken the mail server is.
+- If the alert itself cannot be sent, it is tried again at the next check.
+- A mail scheduled for later is counted from its send date, not its creation date.
 - Alert messages are flagged (`Queue Alert Notice`) and never counted as
   evidence themselves, so a failing alert cannot feed itself.
 - Full queue: **Settings → Technical → Email → Emails**.
 
 ## Notes per version
-Identical behavior on all supported series (14.0 – 19.0); only settings-view
+Identical behavior on all supported series (14.0 – 20.0); only settings-view
 markup and the `ir.cron` fields differ internally.
 
 ## Support

@@ -81,7 +81,7 @@ msgstr ""
 
 #. module: followers_audit_report
 #: model_terms:ir.ui.view,arch_db:followers_audit_report.view_followers_audit_record_search
-msgid "Deleted Or Unreadable Records"
+msgid "Deleted Records"
 msgstr ""
 
 #. module: followers_audit_report
@@ -243,9 +243,7 @@ msgstr ""
 
 #. module: followers_audit_report
 #: model:ir.model.fields,help:followers_audit_report.field_followers_audit_record__follower_count
-msgid ""
-"Number of contacts subscribed to this record. Counted from the follower rows"
-" themselves, so records you may not read are counted too."
+msgid "Number of contacts subscribed to this record."
 msgstr ""
 
 #. module: followers_audit_report
@@ -419,10 +417,7 @@ msgstr ""
 
 #. module: followers_audit_report
 #: model:ir.model.fields,help:followers_audit_report.field_followers_audit_record__record_available
-msgid ""
-"Unticked when the follower rows outlived the record they point at, or when "
-"your access rights do not let you read it. Those rows are reported, never "
-"deleted."
+msgid "Unticked when the follower rows outlived the record they point at. Those rows are reported, never deleted."
 msgstr ""
 
 #. module: followers_audit_report
@@ -434,4 +429,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/followers_audit_report/models/followers_audit.py:0
 msgid "top %s"
+msgstr ""
+
+#. module: followers_audit_report
+#, python-format
+msgid "Your access rights do not let you read this contact."
 msgstr ""

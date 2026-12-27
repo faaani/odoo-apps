@@ -5,6 +5,7 @@ from odoo import fields, models
 from .auth_login_attempt import (
     PARAM_ALERT, PARAM_ENABLED, PARAM_LOCK_MINUTES,
     PARAM_MAX_ATTEMPTS, PARAM_RETENTION_DAYS,
+    LOCK_MINUTES_LIMIT, MAX_ATTEMPTS_LIMIT, RETENTION_DAYS_LIMIT,
 )
 
 
@@ -49,6 +50,6 @@ class ResConfigSettings(models.TransientModel):
         icp.set_param(PARAM_ALERT, str(bool(self.lockout_alert)))
         # a threshold of zero would lock every account out on sight, and a zero
         # duration or retention makes no sense either
-        icp.set_param(PARAM_MAX_ATTEMPTS, str(max(self.lockout_max_attempts, 1)))
-        icp.set_param(PARAM_LOCK_MINUTES, str(max(self.lockout_minutes, 1)))
-        icp.set_param(PARAM_RETENTION_DAYS, str(max(self.lockout_retention_days, 1)))
+        icp.set_param(PARAM_MAX_ATTEMPTS, str(min(max(self.lockout_max_attempts, 1), MAX_ATTEMPTS_LIMIT)))
+        icp.set_param(PARAM_LOCK_MINUTES, str(min(max(self.lockout_minutes, 1), LOCK_MINUTES_LIMIT)))
+        icp.set_param(PARAM_RETENTION_DAYS, str(min(max(self.lockout_retention_days, 1), RETENTION_DAYS_LIMIT)))

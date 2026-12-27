@@ -2,10 +2,10 @@
 # Part of mail_blacklist_bulk_import. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Bulk Import Email Blacklist',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'summary': 'Blacklist or un-blacklist hundreds of email addresses at once from pasted text or a CSV/TXT file.',
     'description': """
-Odoo's Email Blacklist is a one-address-at-a-time screen. After a bounce
+Odoo's Email Blacklist takes one new address per form. After a bounce
 report, a complaint list or a GDPR erasure request, an administrator is left
 pasting addresses one by one.
 
@@ -28,8 +28,8 @@ Blacklisting uses Odoo's own mail.blacklist helpers, so the standard chatter
 entry is logged on each blacklist record. One bad line can never abort the run:
 each address is processed in its own savepoint.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Marketing/Email Marketing',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

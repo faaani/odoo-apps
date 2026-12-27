@@ -5,29 +5,38 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">When a salesperson or a project member leaves, every record they own has to be reassigned by hand, one form at a time. This module adds a <strong>Reassign Owner</strong> action: select the records &mdash; or simply pick <em>all records of user X</em> &mdash; choose the new owner, and apply.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Works on any model</strong> &mdash; the responsible field is detected automatically (<code>user_id</code>, <code>user_ids</code> or <code>activity_user_id</code>, whichever the model stores and lets you edit); a model without one gives a clear message instead of an obscure error.</li>
-        <li><strong>Two ways to select</strong> &mdash; the records you ticked, or every record still owned by the person who is leaving, archived records included, with a live counter.</li>
-        <li><strong>Respects access rights</strong> &mdash; the reassignment runs as you, never with elevated privileges; records you may not write are reported as skipped, not silently ignored.</li>
+        <li><strong>Two ways to select</strong> &mdash; the records you ticked, or every record still owned by the person who is leaving (an archived user too), archived records included, with a live counter.</li>
+        <li><strong>Respects access rights</strong> &mdash; the reassignment runs as you, never with elevated privileges; records you may not write are reported as skipped, not silently ignored. A record the new owner may not read (another company, no access) is left unchanged and named.</li>
         <li><strong>Never aborts halfway</strong> &mdash; every record is written in its own savepoint, so one failure does not roll back the rest.</li>
-        <li><strong>Capped at 10000 records per run</strong> &mdash; a bigger job processes the first 10000 inside the worker time limit, reports exactly how many records are left, and a repeat run continues where it stopped.</li>
+        <li><strong>Capped at 10000 records per run</strong> &mdash; a bigger job processes the first 10000 inside the worker time limit, reports exactly how many records are left, and a repeat run goes on with the records still to hand over.</li>
         <li><strong>Traceable</strong> &mdash; a note is logged in the chatter of each record that changed, and a summary reports reassigned / already assigned / skipped / failed.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-actions-menu.png" alt="Reassign Owner in the Actions menu" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the records, then choose Actions &rarr; Reassign Owner.</p>
+        <img src="screen-1.png" alt="Sara left. Tick a contact, then Reassign Owner" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Sara left. Tick a contact, then Reassign Owner</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-wizard.png" alt="The reassignment wizard" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The wizard names the responsible field it detected and how many records it will touch. Pick the new owner and apply.</p>
+        <img src="screen-2.png" alt="Take all records of Sara and see the count" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Take all records of Sara and see the count</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-all-records-of-user.png" alt="Reassigning every record of one user" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Switch to "All records of a user" to hand over everything a leaver still owns, without selecting anything by hand.</p>
+        <img src="screen-3.png" alt="Choose the new owner and reassign" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose the new owner and reassign</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="One contact stays: Maria may not read it" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One contact stays: Maria may not read it</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Each moved contact gets a note" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Each moved contact gets a note</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Installation</h2>
@@ -52,7 +61,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0). On a many2many responsible field the new owner is added and the previous owner removed, so the remaining collaborators are kept.</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0). On a many2many responsible field the new owner is added and the previous owner removed, so the remaining collaborators are kept.</p>
     <p style="font-size: 15px;">At most 10000 records are reassigned per run. When more records match, the wizard warns before you apply and the summary says how many records are left &mdash; run the action again until nothing remains.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">

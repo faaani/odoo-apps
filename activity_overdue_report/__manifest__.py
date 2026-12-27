@@ -2,7 +2,7 @@
 # Part of activity_overdue_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Overdue Activities Report',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'summary': 'Cross-model report of open activities: who is late, on which document, and by how many days.',
     'description': """
 Odoo shows each user their own late activities in the systray, and each document
@@ -30,8 +30,8 @@ The report is a database view over open activities only. Activities that were
 marked done or cancelled never appear. Nothing is written: no activity and no
 document is modified.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Productivity',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

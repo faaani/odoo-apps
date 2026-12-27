@@ -110,6 +110,8 @@
                see it. Edit the Groups cell to restrict or open an item, or pick
                several rows and use the Action menu to add or remove a group in
                one go.</p>
+            <p>Hiding a menu is not security: access rights stay as they
+               are.</p>
         </field>
     </record>
 

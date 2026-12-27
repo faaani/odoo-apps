@@ -7,7 +7,7 @@ means switching on developer mode and reading a raw list that shows a model name
 id — never the record behind it. This module adds an administrator screen that resolves the
 record, shows its name, and flags the references that no longer point anywhere.
 
-Free and open source (LGPL-3), Odoo 14.0 through 19.0.
+Free and open source (LGPL-3), Odoo 14.0 through 20.0.
 
 ## Features
 
@@ -77,7 +77,8 @@ model is not installed, since nothing can be verified about those.
   *Broken References* filter take a moment: it runs one query per model, not one per external ID.
 - Searching by *Record Name* asks each model in turn — at most 1000 models, keeping at most 200
   matches in each — so it is slower than the other search fields and can miss matches beyond
-  those caps on huge tables. Every other search is a plain indexed query.
+  those caps on huge tables. "Does not contain" and "is not equal to"
+  read every match. Every other search is a single database query.
 - Entries whose model is not installed cannot be verified, so they are never called broken and
   never deleted.
 - The one-click copy button is on the form view in every supported series, and also inside the

@@ -167,3 +167,8 @@ msgstr ""
 #: code:addons/activity_summary_digest/models/res_users.py:0
 msgid "Your activities for %s"
 msgstr ""
+
+#. module: activity_summary_digest
+#, python-format
+msgid "Other activities"
+msgstr ""

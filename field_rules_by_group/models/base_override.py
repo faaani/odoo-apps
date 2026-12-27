@@ -6,6 +6,10 @@ from odoo import _, api, models, SUPERUSER_ID
 from odoo.exceptions import AccessError
 
 FLAGS = ('readonly', 'invisible', 'required')
+LISTS = ('tree', 'list')
+VIEWS = LISTS + ('form', 'kanban')
+# marks the create() calls made by copy(); an object, so no RPC can forge it
+COPYING = object()
 
 
 class Base(models.AbstractModel):
@@ -17,7 +21,9 @@ class Base(models.AbstractModel):
         Returns a (possibly empty) tuple of plain dicts. Must stay cheap for
         the common case of a model without rules: one ormcached lookup, no
         query. Superuser, sudo() flows and (by default) system administrators
-        are exempt so that system automation and data repair always work.
+        are exempt so that system automation and data repair always work. The
+        rules themselves are never restricted, so a wrong rule can always be
+        removed.
         """
         env = self.env
         if self._abstract or self._transient or self._name == 'field.group.rule':
@@ -29,14 +35,8 @@ class Base(models.AbstractModel):
         rules = env['field.group.rule']._get_rules(self._name)
         if not rules:
             return ()
-        user = env.user
-        is_admin = user.has_group('base.group_system')
-        if 'all_group_ids' in user._fields:
-            # 19.0: groups_id was renamed group_ids and no longer contains
-            # the implied groups; all_group_ids does.
-            user_groups = set(user.all_group_ids.ids)
-        else:
-            user_groups = set(user.groups_id.ids)
+        is_admin = env.user.has_group('base.group_system')
+        user_groups = set(env['field.group.rule']._get_user_group_ids(env.uid))
         matching = []
         for rule in rules:
             if is_admin and not rule['apply_to_admin']:
@@ -46,86 +46,163 @@ class Base(models.AbstractModel):
             matching.append(rule)
         return tuple(matching)
 
-    @api.model
-    def _field_group_rules_stamp(self, arch, rules):
-        """Stamp readonly/invisible/required on the matching form fields.
+    def _field_group_rules_readonly(self):
+        """{field name: rule name} of the fields this user may not write."""
+        return {r['field']: r['name']
+                for r in self._field_group_rules() if r['readonly']}
 
-        Returns the patched arch string, or None when nothing matched.
-        """
+    # -- views ---------------------------------------------------------------
+
+    def _field_group_rules_flags(self):
         flags_by_field = {}
-        for rule in rules:
+        for rule in self._field_group_rules():
             merged = flags_by_field.setdefault(
                 rule['field'], dict.fromkeys(FLAGS, False))
             for flag in FLAGS:
                 merged[flag] = merged[flag] or rule[flag]
-        doc = etree.fromstring(arch)
-        changed = False
-        for node in doc.iter('field'):
-            flags = flags_by_field.get(node.get('name'))
-            if not flags:
-                continue
-            # fields nested under another <field> belong to an embedded
-            # sub-view of a different model: never stamp those
-            parent = node.getparent()
-            while parent is not None and parent.tag != 'field':
-                parent = parent.getparent()
-            if parent is not None:
-                continue
-            if flags['invisible'] and flags['required']:
+        for flags in flags_by_field.values():
+            if flags['invisible']:
                 # two separate rules merged into an unfillable field:
                 # invisible wins, otherwise the form could never be saved
-                flags = dict(flags, required=False)
-            for flag in FLAGS:
-                if flags[flag]:
-                    node.set(flag, '1')
-                    changed = True
-        return etree.tostring(doc, encoding='unicode') if changed else None
+                flags['required'] = False
+        return flags_by_field
+
+    def _field_group_rules_set(self, node, flags, view_type):
+        attributes = []
+        if flags['invisible']:
+            # in a list the whole column goes, not only the cell contents
+            attributes.append(
+                ('column_invisible' if view_type in LISTS else 'invisible', '1'))
+        if flags['readonly'] and node.tag == 'field':
+            attributes.append(('readonly', '1'))
+            # force_save would send the value anyway and the save would fail
+            node.attrib.pop('force_save', None)
+        if flags['required'] and node.tag == 'field' and view_type != 'kanban':
+            attributes.append(('required', '1'))
+        for name, value in attributes:
+            node.set(name, value)
+        return bool(attributes)
+
+    def _field_group_rules_stamp(self, node, view_type):
+        """Apply this model's rules below ``node``, and the rules of the
+        related models to the views embedded in their fields.
+        Returns True when something changed.
+        """
+        flags_by_field = self._field_group_rules_flags()
+        changed = False
+        todo = [(child, view_type) for child in node]
+        while todo:
+            child, kind = todo.pop()
+            if not isinstance(child.tag, str):
+                continue  # comment
+            if child.tag in VIEWS:
+                kind = child.tag
+            name = child.get('name')
+            if child.tag == 'label':
+                name = child.get('for')
+            if child.tag in ('field', 'label') and name in flags_by_field:
+                changed |= self._field_group_rules_set(
+                    child, flags_by_field[name], kind)
+            if child.tag in ('field', 'groupby') and len(child):
+                field = self._fields.get(child.get('name'))
+                if field is not None and field.relational:
+                    changed |= self.env[field.comodel_name] \
+                        ._field_group_rules_stamp(child, kind)
+                    continue
+            todo.extend((sub, kind) for sub in child)
+        return changed
+
+    def _field_group_rules_patch_arch(self, arch):
+        """The patched arch string, or None when no rule touches it."""
+        doc = etree.fromstring(arch)
+        if doc.tag not in VIEWS or not self._field_group_rules_stamp(doc, doc.tag):
+            return None
+        return etree.tostring(doc, encoding='unicode')
 
     @api.model
     def get_view(self, view_id=None, view_type='form', **options):
         res = super(Base, self).get_view(view_id, view_type, **options)
-        if view_type != 'form':
+        if self.env.su or 'field.group.rule' not in self.env:
             return res
-        rules = self._field_group_rules()
-        if not rules:
+        ruled = self.env['field.group.rule']._get_ruled_models()
+        if not ruled.intersection(res.get('models') or [self._name]):
             return res
-        arch = self._field_group_rules_stamp(res['arch'], rules)
+        arch = self._field_group_rules_patch_arch(res['arch'])
         if arch is not None:
-            res = dict(res)  # never mutate a dict super might share
-            res['arch'] = arch
+            res = dict(res, arch=arch)  # never mutate a dict super might share
         return res
 
-    def _field_group_rules_check_vals(self, vals_list):
+    # -- writing -------------------------------------------------------------
+
+    def _field_group_rules_is_default(self, field_name, value):
+        """True if a new record would get this value anyway (or is empty)."""
+        field = self._fields.get(field_name)
+        if field is None:
+            return False
+        if field.type in ('one2many', 'many2many'):
+            return not value or all(
+                command[0] == 5 or (command[0] == 6 and not command[2])
+                for command in value)
+        default = self.default_get([field_name]).get(field_name)
+        if not default:
+            return not value
+        return value == default
+
+    def _field_group_rules_check_vals(self, vals_list, creating=False):
         """Server-side enforcement of read-only rules (RPC-proof).
 
-        Invisible and required are form-level concerns and are deliberately
+        Invisible and required are view-level concerns and are deliberately
         not enforced here (documented limitation).
         """
-        rules = self._field_group_rules()
-        if not rules:
-            return
-        readonly_rules = {r['field']: r for r in rules if r['readonly']}
-        if not readonly_rules:
+        readonly = self._field_group_rules_readonly()
+        if not readonly:
             return
         for vals in vals_list:
             if not isinstance(vals, dict):
                 continue
-            for field_name in vals:
-                rule = readonly_rules.get(field_name)
-                if rule:
-                    raise AccessError(_(
-                        'The field "%(field)s" on %(model)s is read-only for '
-                        'you (field rule: %(rule)s). Ask an administrator to '
-                        'change it or to adjust the rule.'
-                    ) % {'field': field_name,
-                         'model': self._description or self._name,
-                         'rule': rule['name']})
+            for field_name, value in vals.items():
+                if field_name not in readonly:
+                    continue
+                if creating and self._field_group_rules_is_default(field_name, value):
+                    continue
+                raise AccessError(_(
+                    'The field "%(field)s" on %(model)s is read-only for '
+                    'you (field rule: %(rule)s). Ask an administrator to '
+                    'change it or to adjust the rule.'
+                ) % {'field': field_name,
+                     'model': self._description or self._name,
+                     'rule': readonly[field_name]})
+
+    def _field_group_rules_without_defaults(self):
+        """Drop ``default_<field>`` context keys of read-only fields: they
+        would set the value without it ever being passed to create().
+        """
+        keys = {'default_%s' % name
+                for name in self._field_group_rules_readonly()}
+        if not keys.intersection(self.env.context):
+            return self
+        return self.with_context({
+            key: value for key, value in self.env.context.items()
+            if key not in keys})
 
     @api.model_create_multi
     def create(self, vals_list):
-        self._field_group_rules_check_vals(vals_list)
+        if self.env.context.get('field_rules_copy') is not COPYING:
+            self = self._field_group_rules_without_defaults()
+            self._field_group_rules_check_vals(vals_list, creating=True)
         return super(Base, self).create(vals_list)
 
     def write(self, vals):
         self._field_group_rules_check_vals([vals])
         return super(Base, self).write(vals)
+
+    def copy(self, default=None):
+        """Duplicating takes the values over from the original, which is
+        allowed; choosing another value for a read-only field is not.
+        """
+        if not self._field_group_rules_readonly():
+            return super(Base, self).copy(default)
+        self._field_group_rules_check_vals([default or {}])
+        records = self._field_group_rules_without_defaults().with_context(
+            field_rules_copy=COPYING)
+        return super(Base, records).copy(default).with_context(self.env.context)

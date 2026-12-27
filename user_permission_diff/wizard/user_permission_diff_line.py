@@ -28,13 +28,13 @@ class UserPermissionDiffLine(models.TransientModel):
         string='Side', required=True, index=True)
     source_a = fields.Selection(
         SOURCE_SELECTION, string='User A', required=True,
-        help='Assigned: the group is ticked on the user form.\n'
+        help='Assigned: given to the user directly.\n'
              'Implied: the user is a member because another of their groups '
              'implies this one.\n'
              'Not a member: the user does not have this group at all.')
     source_b = fields.Selection(
         SOURCE_SELECTION, string='User B', required=True,
-        help='Assigned: the group is ticked on the user form.\n'
+        help='Assigned: given to the user directly.\n'
              'Implied: the user is a member because another of their groups '
              'implies this one.\n'
              'Not a member: the user does not have this group at all.')

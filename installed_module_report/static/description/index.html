@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Before an upgrade or an audit somebody always asks the same three questions: what is actually installed on this database, how much of it is third party, and what breaks if we remove this one? The Apps screen answers none of them well. This module adds a <strong>read-only report</strong> over the module list with the version, author, licence, origin and dependencies of every installed module.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Every installed module in one list</strong> &mdash; technical name, module name, installed version, author, licence, category and status. Modules that are not installed never appear.</li>
@@ -23,44 +23,33 @@
     <ul style="font-size: 15px; line-height: 1.7;">
         <li>An author of <strong>Odoo S.A.</strong> (also <em>Odoo</em>, <em>Odoo SA</em>, <em>Odoo PS</em>, <em>OpenERP</em>) means <strong>Odoo core</strong> &mdash; or <strong>Enterprise</strong> when the licence is OPL-1 or OEEL-1.</li>
         <li>An author mentioning <strong>Odoo Community Association</strong> or <strong>(OCA)</strong> means <strong>OCA</strong>.</li>
-        <li>Everything else is <strong>other third party</strong>, and an empty author is reported as <strong>author not declared</strong> &mdash; a bucket that only ever fills on Odoo 19, because up to Odoo 18 Odoo itself substitutes &ldquo;Odoo S.A.&rdquo; for a missing author. A module co-authored by Odoo and a partner (&ldquo;Odoo S.A., Vauxoo&rdquo;) is deliberately counted as third party: an inventory that exists to find third-party code should over-report, not under-report.</li>
+        <li>Everything else is <strong>other third party</strong>, and an empty author is reported as <strong>author not declared</strong> &mdash; a bucket that only ever fills on Odoo 19 and later, because up to Odoo 18 Odoo itself substitutes &ldquo;Odoo S.A.&rdquo; for a missing author. A module co-authored by Odoo and a partner (&ldquo;Odoo S.A., Vauxoo&rdquo;) is deliberately counted as third party: an inventory that exists to find third-party code should over-report, not under-report.</li>
         <li><strong>Third Party</strong> is ticked for everything not published by Odoo S.A., which includes OCA modules.</li>
         <li><strong>Non-standard Licence</strong> is ticked for every module whose licence is not LGPL-3, the licence Odoo Community itself ships under &mdash; stronger copyleft (GPL, AGPL), proprietary (OPL-1, OEEL-1, other), or no licence at all. Odoo Enterprise modules are OEEL-1 and appear here by design.</li>
         <li><strong>Installed But Not Part Of Any App</strong> means the module is not an application itself, was not auto-installed as a link module, and no installed module lists it as a dependency.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-installed-modules.png" alt="Installed modules list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every installed module with version, author, licence, origin, approximate install date and both dependency counts.</p>
+        <img src="screen-1.png" alt="Every installed module in one list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every installed module in one list</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-filters.png" alt="Filters and group by" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The ready-made filters and groupings, from third-party only to modules queued for upgrade or removal.</p>
+        <img src="screen-2.png" alt="Only the code Odoo did not publish" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Only the code Odoo did not publish</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-third-party-only.png" alt="Third party only" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Third party only: everything on this database that Odoo S.A. did not publish, OCA included.</p>
+        <img src="screen-3.png" alt="See which installed modules need this one" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See which installed modules need this one</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-non-standard-licence.png" alt="Non-standard licence filter" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Non-standard licence: everything that is not LGPL-3 &mdash; here a single OEEL-1 module on an otherwise LGPL-3 database.</p>
+        <img src="screen-4.png" alt="Third-party modules nothing else needs" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Third-party modules nothing else needs</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-not-part-of-any-app.png" alt="Not part of any app" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Installed but not part of any app: not an application, not auto-installed, and nothing depends on it.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="06-group-by-origin.png" alt="Grouped by origin" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Grouped by origin &mdash; how much of this database is core, Enterprise, OCA or other third party.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="07-dependencies.png" alt="Dependencies of a module" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One module in detail, with its direct dependencies. The classification rules are repeated at the bottom of the form.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="08-required-by.png" alt="Modules that require this one" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The other direction: the installed modules that would break if this one went away.</p>
+        <img src="screen-5.png" alt="How much is core, OCA or third party" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">How much is core, OCA or third party</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>

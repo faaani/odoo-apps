@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # Part of field_help_editor. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
+import logging
+
 from odoo import api, fields, models
+
+_logger = logging.getLogger(__name__)
 
 
 class FieldHelpCustomization(models.Model):
@@ -82,3 +86,52 @@ class FieldHelpCustomization(models.Model):
     @api.model
     def _fhe_for_fields(self, field_ids, lang):
         return self.search([('field_id', 'in', list(field_ids)), ('lang', '=', lang)])
+
+    def _register_hook(self):
+        super()._register_hook()
+        # Odoo also calls hooks when it rebuilds models on a running server,
+        # possibly halfway through a save: only act while modules are loading
+        if not self.env.registry.ready:
+            self.sudo()._fhe_reapply_after_update()
+
+    @api.model
+    def _fhe_reapply_after_update(self):
+        """Updating the module that owns a field writes its built-in texts
+        again. Runs once all modules are loaded and puts the changes back."""
+        codes = [code for code, name in self.env['res.lang'].get_installed()]
+        rows = self.search([('lang', 'in', codes)])
+        # read everything before writing: one language can fall back on another
+        current = {}
+        for row in rows:
+            field = row.field_id.with_context(lang=row.lang)
+            current[row.id] = {'description': field.field_description, 'help': field.help}
+        applied = False
+        for row in rows:
+            english = row.field_id._fhe_english_customization()
+            values, stale = {}, {}
+            for key, column in (('description', 'field_description'), ('help', 'help')):
+                now = current[row.id][key]
+                custom, original = row['custom_' + key], row['original_' + key]
+                if (now or '') == (custom or ''):
+                    continue
+                if (custom or '') == (original or ''):
+                    # never changed by the administrator: follow what ships now
+                    stale['original_' + key] = stale['custom_' + key] = now
+                    continue
+                values[column] = custom
+                if not (english and (now or '') == (english['custom_' + key] or '')):
+                    # the module ships a new text: that is what Reset restores
+                    stale['original_' + key] = now or (False if key == 'help' else original)
+            try:
+                with self.env.cr.savepoint():
+                    if stale:
+                        row.write(stale)
+                    if values:
+                        row.field_id._fhe_apply_values(values, row.lang)
+                        applied = True
+            except Exception:
+                _logger.warning(
+                    "Could not re-apply the label of %s.%s (%s)",
+                    row.model_name, row.field_name, row.lang, exc_info=True)
+        if applied:
+            rows.mapped('field_id')._fhe_clear_caches()

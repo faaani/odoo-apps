@@ -2,7 +2,7 @@
 # Part of sale_line_description_delivery. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Sale Line Description on Delivery',
-    'version': '18.0.1.0.1',
+    'version': '18.0.1.0.2',
     'summary': 'Show the description typed on the sale order line on the transfer and the delivery slip - not just the product name.',
     'description': """
 The description you type on a sale order line never reaches the warehouse:
@@ -13,8 +13,8 @@ notes, customer references.
 
 No configuration. Install and every new confirmed order does the right thing.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Inventory/Inventory',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

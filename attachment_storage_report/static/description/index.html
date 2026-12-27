@@ -4,8 +4,8 @@
         <p style="margin: 0; font-size: 18px; color: #f0a830;">What is really eating your database and filestore.</p>
     </div>
 
-    <p style="font-size: 16px; margin-top: 24px;">When a database or filestore starts filling the disk, Odoo has no screen that answers the only question that matters: <strong>what is actually taking the space?</strong> This module adds a read-only storage report for administrators &mdash; attachments grouped by model and by uploading user, split between filestore and database, plus a list of the largest files and a minimum-size filter so the thousands of tiny records stop hiding the real offenders.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+    <p style="font-size: 16px; margin-top: 24px;">When a database or filestore starts filling the disk, Odoo has no screen that answers the only question that matters: <strong>what is actually taking the space?</strong> This module adds a read-only storage report for administrators &mdash; attachments grouped by model and by uploading user, split between filestore (identical files counted once, as on disk) and database, plus a list of the largest files and a minimum-size filter so the thousands of tiny records stop hiding the real offenders.
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>By model</strong> &mdash; see at a glance whether contacts, products or stored report PDFs own your disk.</li>
@@ -20,17 +20,26 @@
     <p style="font-size: 14px; color: #555; background: #f6f6f6; border-left: 4px solid #12304d; padding: 12px 16px;">The report aggregates the attachment table directly in SQL. It therefore reports on every attachment in the selected companies, including documents the administrator would not be able to open individually &mdash; which is why it is restricted to the Settings group. In multi-company databases only the companies selected in the company switcher are counted.</p>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-by-model.png" alt="Attachment storage grouped by model" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Storage grouped by model, with each model's share of the total and a shortcut to its attachments.</p>
+        <img src="screen-1.png" alt="Totals, and which records hold the most" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Totals, and which records hold the most</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-by-user.png" alt="Attachment storage grouped by user" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The same totals grouped by the user who uploaded the files.</p>
+        <img src="screen-2.png" alt="See who uploaded it" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See who uploaded it</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-largest.png" alt="Largest attachments with an optional cleanup" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The largest files, where they are stored, and an opt-in tick box for the confirmed cleanup.</p>
+        <img src="screen-3.png" alt="Tick a big file you no longer need" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick a big file you no longer need</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Nothing is deleted until you confirm" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Nothing is deleted until you confirm</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Only that file is removed" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Only that file is removed</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -57,7 +66,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0).</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

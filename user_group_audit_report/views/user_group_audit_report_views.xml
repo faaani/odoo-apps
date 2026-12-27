@@ -12,6 +12,7 @@
                 <field name="login"/>
                 <field name="user_type"/>
                 <field name="group_ids" widget="many2many_tags" optional="show"/>
+                <field name="all_group_ids" widget="many2many_tags" optional="hide"/>
                 <field name="effective_group_count"/>
                 <field name="has_system_access"/>
                 <field name="access_level" optional="show"/>
@@ -62,6 +63,9 @@
                     <group string="Assigned Groups">
                         <field name="group_ids" nolabel="1" widget="many2many_tags"/>
                     </group>
+                    <group string="All Groups (assigned and inherited)">
+                        <field name="all_group_ids" nolabel="1" widget="many2many_tags"/>
+                    </group>
                 </sheet>
             </form>
         </field>
@@ -75,7 +79,7 @@
                 <field name="user_name" string="User"
                        filter_domain="['|', ('user_name', 'ilike', self), ('login', 'ilike', self)]"/>
                 <field name="login"/>
-                <field name="group_ids" string="Group"/>
+                <field name="all_group_ids" string="Group"/>
                 <field name="company_id"/>
                 <filter string="Has System Access" name="filter_system_access"
                         domain="[('has_system_access', '=', True)]"/>
@@ -107,7 +111,7 @@
                         domain="[('implied_group_count', '&gt;', 0)]"/>
                 <group expand="0" string="Group By">
                     <filter string="Group" name="group_group"
-                            context="{'group_by': 'group_ids'}"/>
+                            context="{'group_by': 'all_group_ids'}"/>
                     <filter string="Access Level" name="group_access_level"
                             context="{'group_by': 'access_level'}"/>
                     <filter string="User Type" name="group_user_type"

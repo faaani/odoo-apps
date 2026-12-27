@@ -21,8 +21,9 @@ MAX_ADDRESSES = 1000
 MAX_INPUT_BYTES = 1024 * 1024
 # Longest address accepted (RFC 5321 path limit).
 MAX_EMAIL_LENGTH = 254
-# Addresses may be separated by newlines, commas, semicolons or tabs.
-SEPARATOR_RE = re.compile(r'[\r\n;,\t]+')
+# Addresses may be separated by newlines, commas, semicolons or tabs, but not
+# inside a quoted display name: "Doe, John" <john@example.com> is one address.
+TOKEN_RE = re.compile(r'(?:"[^"\r\n]*"(?=[ \t]*<)|[^\r\n;,\t])+')
 # Applied to the *normalized* address: local@labels.tld, no whitespace, and a
 # dotted domain (so user@localhost is rejected rather than silently accepted).
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$')
@@ -31,6 +32,10 @@ HEADER_LABELS = {
     'address', 'e-mail', 'e-mail address', 'email', 'email address', 'emails',
     'mail', 'recipient',
 }
+# A first CSV row naming one of these columns, with no '@' or dot in it, is a
+# header. Any other first row is data: if it is wrong it has to be reported.
+HEADER_WORD_RE = re.compile(
+    r'(?<![a-z])(e-?mails?|mails?|address(es)?|recipients?)(?![a-z])', re.I)
 
 
 class MailBlacklistBulkImport(models.TransientModel):
@@ -90,7 +95,10 @@ class MailBlacklistBulkImport(models.TransientModel):
         """Decode the uploaded file, tolerating the usual export encodings."""
         self.ensure_one()
         try:
-            content = base64.b64decode(self.data_file or b'')
+            # Odoo 20 hands over the bytes themselves; older versions base64.
+            data = self.data_file
+            content = data.content if hasattr(data, 'content') \
+                else base64.b64decode(data or b'')
         except (TypeError, ValueError) as err:
             raise UserError(_('The uploaded file could not be read: %s') % err)
         self._check_input_size(len(content))
@@ -117,7 +125,7 @@ class MailBlacklistBulkImport(models.TransientModel):
     def _tokens_from_text(self, text):
         """Split pasted text into candidate addresses, in input order."""
         tokens = []
-        for chunk in SEPARATOR_RE.split(text or ''):
+        for chunk in TOKEN_RE.findall(text or ''):
             chunk = chunk.strip()
             if not chunk:
                 continue
@@ -136,21 +144,28 @@ class MailBlacklistBulkImport(models.TransientModel):
             dialect = csv.Sniffer().sniff(text[:4096], delimiters=',;\t')
         except csv.Error:
             dialect = csv.excel
-        rows = []
         try:
-            for row in csv.reader(io.StringIO(text), dialect):
-                cells = [cell.strip() for cell in row if cell and cell.strip()]
-                if cells:
-                    rows.append(cells)
+            try:
+                parsed = list(csv.reader(
+                    io.StringIO(text), dialect, strict=True))
+            except csv.Error:
+                # A stray quote would swallow every line below it into one
+                # cell: read line by line, so only the bad line is affected.
+                parsed = [row for line in text.splitlines()
+                          for row in csv.reader([line], dialect)]
         except csv.Error as err:
-            # csv.reader raises while iterating (NUL bytes, a field over its
-            # size limit): turn that into a message, never a traceback.
+            # NUL bytes, a field over the size limit: turn that into a
+            # message, never a traceback.
             raise UserError(_(
                 'The CSV file could not be read (%s). Save it as UTF-8 CSV, '
                 'or paste the addresses instead.') % err)
-        # A header row carries no address at all while the rows below do.
-        if len(rows) > 1 and not any('@' in cell for cell in rows[0]) \
-                and any('@' in cell for cell in rows[1]):
+        rows = []
+        for row in parsed:
+            cells = [cell.strip() for cell in row if cell and cell.strip()]
+            if cells:
+                rows.append(cells)
+        if rows and not any('@' in c or '.' in c for c in rows[0]) \
+                and any(HEADER_WORD_RE.search(c) for c in rows[0]):
             rows = rows[1:]
         tokens = []
         for cells in rows:

@@ -69,7 +69,7 @@
                         domain="[('never_logged', '=', False)]"/>
                 <separator/>
                 <filter string="Active (last 30 days)" name="active_30"
-                        domain="[('never_logged', '=', False), ('days_since_login', '&lt;=', 30)]"/>
+                        domain="[('never_logged', '=', False), ('days_since_login', '&lt;', 30)]"/>
                 <filter string="Dormant 30+ Days" name="dormant_30"
                         domain="[('never_logged', '=', False), ('days_since_login', '&gt;=', 30)]"/>
                 <filter string="Dormant 60+ Days" name="dormant_60"

@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 18.0\n"
+"Project-Id-Version: Odoo Server 18.0+e-20261217\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-30 19:13+0000\n"
-"PO-Revision-Date: 2026-07-30 19:13+0000\n"
+"POT-Creation-Date: 2026-12-27 15:20+0000\n"
+"PO-Revision-Date: 2026-12-27 15:20+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -19,32 +19,37 @@ msgstr ""
 #. odoo-python
 #: code:addons/duplicate_attachment_cleaner/wizard/duplicate_attachment_scan.py:0
 msgid ""
-"%(removed)s duplicate copy(ies) removed from %(groups)s group(s), %(freed)s "
-"of redundant data. One copy of every file was kept."
+"%(removed)s extra copy(ies) removed from %(groups)s group(s), %(freed)s of "
+"redundant data. One copy stays on every record."
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
 #. odoo-python
 #: code:addons/duplicate_attachment_cleaner/wizard/duplicate_attachment_scan.py:0
 msgid ""
-"%s group(s) changed during the clean-up and were left alone; run the scan "
-"again."
+"%s copy(ies) were kept because the file contents could not be confirmed as "
+"identical."
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
 #. odoo-python
 #: code:addons/duplicate_attachment_cleaner/wizard/duplicate_attachment_scan.py:0
-msgid "%s group(s) were left alone for lack of access rights."
+msgid ""
+"%s set(s) of copies changed during the clean-up and were left alone; run the"
+" scan again."
+msgstr ""
+
+#. module: duplicate_attachment_cleaner
+#. odoo-python
+#: code:addons/duplicate_attachment_cleaner/wizard/duplicate_attachment_scan.py:0
+msgid "%s set(s) of copies were left alone: Odoo did not allow the deletion."
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
 #: model_terms:ir.ui.view,arch_db:duplicate_attachment_cleaner.duplicate_attachment_scan_view_form
 msgid ""
-"<strong>Anywhere in the database:</strong> only one copy of each file survives for\n"
-"                        the whole database. Records whose own copy is removed keep no link to the file, and\n"
-"                        a link built on an attachment id (an image pasted into an email template, a website\n"
-"                        page or a description) breaks when that copy goes. Prefer\n"
-"                        <em>Same record only</em> unless you know these copies are interchangeable."
+"<strong>Anywhere in the database:</strong> identical files on different records\n"
+"                        are listed together. Clean-up still keeps one copy on every record."
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
@@ -52,7 +57,11 @@ msgstr ""
 msgid ""
 "<strong>Scanning never deletes anything.</strong> Attachments are grouped by the\n"
 "                        checksum Odoo already stores; the list below is a report. Clean-up is a separate,\n"
-"                        confirmed step that keeps the <strong>oldest</strong> copy of every group.\n"
+"                        confirmed step that keeps <strong>one copy on every record</strong> that has the file.\n"
+"                        <br/>\n"
+"                        A copy also stays when it is used by a message, a field, a template or a\n"
+"                        link, is public or shared, is not on a record, or has another name,\n"
+"                        description or company. <em>Remove</em> shows how many copies can go.\n"
 "                        <br/>\n"
 "                        Never reported and never deleted: attachments of the framework models\n"
 "                        <code>ir.ui.view</code>, <code>ir.asset</code>, <code>ir.actions.report</code> and\n"
@@ -112,11 +121,6 @@ msgstr ""
 #. module: duplicate_attachment_cleaner
 #: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__copy_count
 msgid "Copies"
-msgstr ""
-
-#. module: duplicate_attachment_cleaner
-#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_clean__keep_count
-msgid "Copies Kept"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
@@ -182,6 +186,16 @@ msgid "Duplicate Groups"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
+#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_scan__redundant_count
+msgid "Extra Copies Found"
+msgstr ""
+
+#. module: duplicate_attachment_cleaner
+#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_clean__keep_count
+msgid "Extra Copies Kept"
+msgstr ""
+
+#. module: duplicate_attachment_cleaner
 #: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__file_name
 msgid "File"
 msgstr ""
@@ -241,6 +255,11 @@ msgid "Ignore Files Smaller Than (KB)"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
+#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__keep_date
+msgid "Kept Copy Date"
+msgstr ""
+
+#. module: duplicate_attachment_cleaner
 #: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_scan__cleanup_message
 msgid "Last Clean-up"
 msgstr ""
@@ -289,11 +308,6 @@ msgid "Not scanned yet"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
-#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__keep_date
-msgid "Oldest Copy"
-msgstr ""
-
-#. module: duplicate_attachment_cleaner
 #. odoo-python
 #: code:addons/duplicate_attachment_cleaner/wizard/duplicate_attachment_scan.py:0
 msgid "Only Settings administrators may delete duplicate attachments."
@@ -311,18 +325,13 @@ msgid "Redundant Bytes"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
-#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_scan__redundant_count
-msgid "Redundant Copies"
-msgstr ""
-
-#. module: duplicate_attachment_cleaner
 #: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__wasted_display
 msgid "Redundant Space"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
-#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_clean__freed_display
-msgid "Redundant Space (estimate)"
+#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__removable_count
+msgid "Remove"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
@@ -345,8 +354,9 @@ msgstr ""
 #: model:ir.model.fields,help:duplicate_attachment_cleaner.field_duplicate_attachment_clean__scope
 #: model:ir.model.fields,help:duplicate_attachment_cleaner.field_duplicate_attachment_scan__scope
 msgid ""
-"Same record only: the same file attached several times to the same record. Removing the extra copies leaves every record with its file.\n"
-"Anywhere in the database: identical files wherever they are. Only one copy survives for the whole database, so the other records lose their link to the file."
+"Same record only: groups the same file attached several times to the same record.\n"
+"Anywhere in the database: also shows identical files on different records.\n"
+"With both, clean-up keeps one copy on every record that has the file."
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
@@ -371,6 +381,11 @@ msgid "Scanned"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
+#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_group__scope
+msgid "Scanned As"
+msgstr ""
+
+#. module: duplicate_attachment_cleaner
 #: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_scan__scan_date
 msgid "Scanned On"
 msgstr ""
@@ -382,7 +397,12 @@ msgstr ""
 
 #. module: duplicate_attachment_cleaner
 #: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_scan__wasted_display
-msgid "Space In Redundant Copies"
+msgid "Space In Extra Copies"
+msgstr ""
+
+#. module: duplicate_attachment_cleaner
+#: model:ir.model.fields,field_description:duplicate_attachment_cleaner.field_duplicate_attachment_clean__freed_display
+msgid "Space To Free (estimate)"
 msgstr ""
 
 #. module: duplicate_attachment_cleaner
@@ -393,17 +413,10 @@ msgstr ""
 #. module: duplicate_attachment_cleaner
 #: model_terms:ir.ui.view,arch_db:duplicate_attachment_cleaner.duplicate_attachment_clean_view_form
 msgid ""
-"This deletes attachment records permanently. <strong>One copy of every group is\n"
-"                    kept</strong> — the oldest one — and only the extra copies are removed.\n"
-"                    The figures below come from the last scan; the copies to delete are recomputed\n"
-"                    from the database at that moment."
-msgstr ""
-
-#. module: duplicate_attachment_cleaner
-#: model_terms:ir.ui.view,arch_db:duplicate_attachment_cleaner.duplicate_attachment_clean_view_form
-msgid ""
-"This scan looked for identical files <strong>anywhere in the database</strong>:\n"
-"                    records whose own copy is removed keep no link to the file."
+"This deletes attachment records permanently. <strong>One copy stays on every\n"
+"                    record</strong>, and so does every copy that is used somewhere.\n"
+"                    The figures below come from the last scan; the copies to delete are\n"
+"                    checked again at that moment."
 msgstr ""
 
 #. module: duplicate_attachment_cleaner

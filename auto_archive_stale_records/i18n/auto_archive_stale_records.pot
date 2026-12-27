@@ -364,3 +364,8 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:auto_archive_stale_records.auto_archive_rule_view_form
 msgid "e.g. Leads untouched for a year"
 msgstr ""
+
+#. module: auto_archive_stale_records
+#. odoo-python
+msgid "%(name)s (you see %(visible)s of %(total)s, the others are hidden from you)"
+msgstr ""

@@ -177,6 +177,18 @@ msgstr ""
 #. module: activity_overdue_report
 #. odoo-python
 #: code:addons/activity_overdue_report/models/activity_overdue_report.py:0
+msgid "Restricted document (%s, id %s)"
+msgstr ""
+
+#. module: activity_overdue_report
+#. odoo-python
+#: code:addons/activity_overdue_report/models/activity_overdue_report.py:0
+msgid "This search is not supported on the document name."
+msgstr ""
+
+#. module: activity_overdue_report
+#. odoo-python
+#: code:addons/activity_overdue_report/models/activity_overdue_report.py:0
 msgid "No linked document"
 msgstr ""
 

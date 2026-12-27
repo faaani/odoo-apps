@@ -2,7 +2,7 @@
 # Part of installed_module_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Installed Modules Report',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'summary': 'Read-only inventory of installed modules: version, author, licence, '
                'core / OCA / third-party classification, dependencies and reverse dependencies.',
     'description': """
@@ -37,8 +37,8 @@ How the classification works, and where it can be wrong, is written on the
 report itself and on the store listing - it reads the manifest, and a manifest
 can lie.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

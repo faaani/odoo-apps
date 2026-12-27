@@ -30,9 +30,9 @@ Odoo shows a "Latest authentication" date on the user form and nothing else, so 
 5. Select all and use Export to produce a spreadsheet for your licence or security review.
 
 ## Notes
-"Dormant" means the account logged in once and then went quiet; accounts that were never used have their own filter and their own status, so the two counts never overlap. The report never shows a user that the standard Users list would hide: it ships the same multi-company record rule Odoo applies to users. The OdooBot / superuser system account is excluded from the report. Identical behavior on every supported series (14.0 – 19.0).
+"Last Login" is the last sign-in Odoo records. Somebody who stays signed in, or a script that keeps calling the API with a key, adds no new record, so check such accounts before closing them. "Dormant" means the account logged in once and then went quiet; accounts that were never used have their own filter and their own status, so the two counts never overlap. The report never shows a user that the standard Users list would hide: it ships the same multi-company record rule Odoo applies to users. The OdooBot / superuser system account is excluded from the report. Identical behavior on every supported series (14.0 – 20.0).
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

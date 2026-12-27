@@ -3,9 +3,10 @@
 Odoo downloads files one at a time. Collecting the signed contracts of thirty customers means opening thirty forms and clicking thirty times. This module adds a **Download Attachments** entry to the Action menu: tick the records, check how many files and how many megabytes that represents, and download them all as a single ZIP.
 
 - The dialog shows the number of files, the total size and the configured limit before anything is built.
-- Every file is stored as `<record name>/<file name>`, so two records with the same `contract.pdf` both survive; two identical names on one record become `contract.pdf` and `contract (2).pdf`.
-- The archive holds the same set of files Odoo itself would let that user download — attachments of records they may not read are left out instead of breaking the download. No attachment or record is ever read with elevated rights.
+- Every file is stored as `<record name>/<file name>`, so two records with the same `contract.pdf` both survive (records that share a name get their id on the folder); two identical names on one record become `contract.pdf` and `contract (2).pdf`.
+- Files of records the user may not read are left out instead of breaking the download. No attachment or record is ever read with elevated rights.
 - A selection over the configured total (200 MB by default) is refused with a clear message, and so is a selection of more than 5000 records.
+- A file marked public on a record the user cannot open is left out too.
 - A file whose stored blob is missing from the filestore is skipped and logged, never handed over as an empty document.
 - The ZIP is served by a dedicated `auth='user'` controller that resolves the attachments again server-side, so ids coming from the browser can never widen the archive.
 - Read-only: no attachment or record is ever modified, moved or deleted.
@@ -18,7 +19,7 @@ Odoo downloads files one at a time. Collecting the signed contracts of thirty cu
 ## Configuration
 1. Go to Settings > General Settings > Attachments and set **Bulk Download Limit (MB)**. The default is 200 MB; 0 removes the limit.
 2. The action is available on Contacts immediately after installation.
-3. To offer it on another model, open Settings > Technical > Actions > Window Actions (developer mode), find *Download Attachments* and set that model in its bindings.
+3. To offer it on another model too (developer mode): open Settings > Technical > Actions > Window Actions, open *Download Attachments*, duplicate it and set **Binding Model** on the copy.
 4. Every internal user (Employee) may use the action; each user still only ever receives the files they are allowed to read.
 
 ## Usage
@@ -34,9 +35,9 @@ Odoo downloads files one at a time. Collecting the signed contracts of thirty cu
 - A single download covers at most 5000 selected records.
 
 ## Notes
-Identical behavior on every supported series (14.0 – 19.0).
+Identical behavior on every supported series (14.0 – 20.0).
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

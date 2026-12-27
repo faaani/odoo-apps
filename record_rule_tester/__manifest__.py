@@ -2,7 +2,7 @@
 # Part of record_rule_tester. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Record Rule Tester',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'summary': 'Pick a user and a model and see which record rules apply, how many records they can reach, and why one record is hidden.',
     'description': """
 "Why can't this user see that order?" is normally answered by opening
@@ -24,10 +24,9 @@ What you get
 * **Per operation**: whether an access control line grants read / write /
   create / delete on the model at all, how many record rules apply, and how
   many records the user can actually reach.
-* **A verdict on one record**: type a record id and get "can read" or "cannot
-  read" - and when it is "cannot read", the rules that exclude it, taken from
-  ``ir.rule._get_failing()``, the very routine Odoo uses to name rules in its
-  own error messages.
+* **A verdict on one record**: type a record id and see for read, write and
+  delete whether the user may do it and which rules refuse it, named by the same
+  routine Odoo uses in its own error messages.
 * **A comparison figure**: the same count taken for you, the administrator
   running the test, so a restricted user's number is immediately meaningful.
 
@@ -44,16 +43,14 @@ Honest limitations
   rules. Create has no count at all - create rules validate the values of a new
   record, they do not filter existing ones - and the screen says so instead of
   showing a meaningless zero.
-* Rules that Odoo inherits from a parent model through ``_inherits`` (say
-  ``product.product`` reaching ``product.template``) are applied by the server
-  but are not listed here; a note tells you to run the test on the parent model.
+* For models built on a parent model (``_inherits``) the parent rules are
+  listed too, with the parent model named.
 * Counts are taken with every company the tested user is allowed to access
   enabled, and with archived records included. The companies used are shown.
 * Field-level access (``groups=`` on a field) and menu visibility are not
   covered - this is about record rules and model access.
-* Testing the superuser reports what an ordinary user with the same groups
-  would see: in real operation the superuser bypasses rules entirely, and a
-  note says so.
+* The superuser bypasses every access right and rule, so testing it is not a
+  restriction test, and a note says so.
 
 Read-only and admin-only
 ------------------------
@@ -63,8 +60,8 @@ The tester only ever runs searches. It never writes to ``ir.rule`` or
 to is reported as "no access" rather than raising. Every screen and every model
 is restricted to Settings / Administration users.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

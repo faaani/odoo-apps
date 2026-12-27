@@ -4,6 +4,7 @@ import io
 import logging
 import re
 import zipfile
+from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, MissingError, UserError
@@ -86,19 +87,31 @@ class AttachmentBulkDownloadWizard(models.TransientModel):
         return [int(i) for i in (self.res_ids or '').split(',') if i.strip().isdigit()]
 
     @api.model
+    def _abd_readable_ids(self, model, res_ids):
+        """The ids of the selection whose record the current user may read."""
+        records = self.env[model].with_context(active_test=False)
+        if records._abstract:
+            return []
+        try:
+            return records.search([('id', 'in', list(res_ids))]).ids
+        except AccessError:
+            return []
+
+    @api.model
     def _abd_find_attachments(self, model, res_ids):
         """Attachments of the selection that the current user may read.
 
-        ir.attachment.search() applies the access rules of the *linked* record,
-        so attachments hanging on records the user cannot read never come back
-        from this call. It also excludes attachments that back a binary field
+        The records are checked first: Odoo itself lets everybody read a file
+        marked public, even on a record they cannot open. ir.attachment.search()
+        then applies the access rules of the attachment. It also excludes attachments that back a binary field
         (res_field set), exactly like the standard Attachments list does.
         """
         if not model or not res_ids or model not in self.env:
             return self.env['ir.attachment']
+        res_ids = self._abd_readable_ids(model, res_ids)
         return self.env['ir.attachment'].search([
             ('res_model', '=', model),
-            ('res_id', 'in', list(res_ids)),
+            ('res_id', 'in', res_ids),
             ('type', '=', 'binary'),
         ], order='res_id, id')
 
@@ -150,7 +163,25 @@ class AttachmentBulkDownloadWizard(models.TransientModel):
         # leading/trailing dots and spaces would give ".." segments or names
         # Windows refuses to extract
         cleaned = cleaned.strip('. ')
+        if len(cleaned) > MAX_NAME_LEN:
+            stem, dot, suffix = cleaned.rpartition('.')
+            if dot and len(suffix) <= 10:
+                return '%s.%s' % (stem[:MAX_NAME_LEN - len(suffix) - 1], suffix)
         return (cleaned or fallback)[:MAX_NAME_LEN]
+
+    @api.model
+    def _abd_folders(self, model, names):
+        """{id: folder}; records that share a name also get their id."""
+        folders = {
+            res_id: self._abd_safe_name(
+                name or '', '%s-%s' % (model.replace('.', '-'), res_id))
+            for res_id, name in names.items()
+        }
+        uses = Counter(folder.lower() for folder in folders.values())
+        return {
+            res_id: '%s (id %s)' % (folder, res_id) if uses[folder.lower()] > 1 else folder
+            for res_id, folder in folders.items()
+        }
 
     @api.model
     def _abd_unique_entry(self, folder, filename, used):
@@ -202,7 +233,7 @@ class AttachmentBulkDownloadWizard(models.TransientModel):
     @api.model
     def _abd_forget(self, attachment):
         """Drop a file's content from the ORM cache once it is in the archive."""
-        fnames = ['raw', 'datas', 'db_datas']
+        fnames = [f for f in ('raw', 'datas', 'db_datas') if f in attachment._fields]
         try:
             attachment.invalidate_recordset(fnames)
         except AttributeError:  # Odoo 15.0 and older
@@ -275,6 +306,8 @@ class AttachmentBulkDownloadWizard(models.TransientModel):
         attachments = self._abd_prepare(model, res_ids)
         names = self._abd_record_names(model, attachments.mapped('res_id'))
 
+        folders = self._abd_folders(model, names)
+
         limit = self._abd_max_bytes()
         buffer = io.BytesIO()
         used = set()
@@ -287,7 +320,7 @@ class AttachmentBulkDownloadWizard(models.TransientModel):
                     # read-only: an unreadable attachment raises before any
                     # write, so a plain try/except isolates it just as well as
                     # a savepoint would, without flushing the environment
-                    content = attachment.raw or b''
+                    content = bytes(attachment.raw or b'')
                 except (AccessError, MissingError):
                     continue
                 if not content and attachment.file_size:
@@ -306,11 +339,8 @@ class AttachmentBulkDownloadWizard(models.TransientModel):
                         'Select fewer records, or ask your administrator to raise '
                         '"Bulk Download Limit (MB)" in Settings.'
                     ) % (human_size(limit) or '0'))
-                folder = self._abd_safe_name(
-                    names.get(attachment.res_id) or '',
-                    '%s-%s' % (model.replace('.', '-'), attachment.res_id))
                 entry = self._abd_unique_entry(
-                    folder, self._abd_safe_name(attachment.name, 'unnamed-file'), used)
+                    folders[attachment.res_id], self._abd_safe_name(attachment.name, 'unnamed-file'), used)
                 archive.writestr(entry, content)
                 written += 1
                 self._abd_forget(attachment)

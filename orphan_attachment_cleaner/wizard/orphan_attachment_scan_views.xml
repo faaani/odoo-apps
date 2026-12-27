@@ -27,11 +27,12 @@
                     </list>
                 </field>
                 <div class="text-muted mt8">
-                    Never listed and never deleted: files with no model at all
-                    (documents users uploaded on their own), web assets and module
-                    data (<code>ir.ui.view</code>, <code>ir.asset</code>,
-                    <code>ir.actions.report</code>, <code>ir.module.module</code>),
-                    and attachments that store the value of a binary field.
+                    Never listed and never deleted: files with no model at all,
+                    web assets and module data, the value of a binary field, public
+                    or link-shared files, files added or changed in the last 7 days,
+                    files that are still linked or shown somewhere, and files of
+                    apps that are installed but not loaded. A model that no longer
+                    exists is not ticked: tick it after checking.
                 </div>
                 <div class="mt8" groups="base.group_system">
                     <field name="confirmed" class="oe_inline"/>
@@ -48,17 +49,17 @@
         </field>
     </record>
 
-    <record id="action_orphan_attachment_scan" model="ir.actions.act_window">
+    <record id="action_server_orphan_attachment_scan" model="ir.actions.server">
         <field name="name">Orphaned Attachments</field>
-        <field name="res_model">orphan.attachment.scan</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
+        <field name="model_id" ref="model_orphan_attachment_scan"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open()</field>
     </record>
 
     <menuitem id="menu_orphan_attachment_scan"
               name="Orphaned Attachments"
               parent="base.menu_administration"
-              action="action_orphan_attachment_scan"
+              action="action_server_orphan_attachment_scan"
               groups="base.group_erp_manager"
               sequence="105"/>
 </odoo>

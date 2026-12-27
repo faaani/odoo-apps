@@ -224,7 +224,7 @@ class InstalledModuleReport(models.Model):
              'manifest that is wrong makes this line wrong. Up to Odoo 18 a '
              'module that declares no author at all is recorded by Odoo itself '
              'as "Odoo S.A." and is therefore reported as core, so "Author not '
-             'declared" only ever appears on Odoo 19.',
+             'declared" only ever appears on Odoo 19 and later.',
     )
     is_third_party = fields.Boolean(
         string='Third Party', readonly=True,
@@ -315,8 +315,7 @@ class InstalledModuleReport(models.Model):
     # ------------------------------------------------------------------
     # Dependency resolution
     # ------------------------------------------------------------------
-    @staticmethod
-    def _format_name_preview(names):
+    def _format_name_preview(self, names):
         """One-line summary of a dependency list, capped at PREVIEW_LIMIT."""
         if not names:
             return False

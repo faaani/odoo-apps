@@ -59,6 +59,10 @@
                             <field name="hidden_count" class="oe_inline"/> are not visible to you
                             and will be skipped.
                         </span>
+                        <span invisible="not denied_count">
+                            <field name="denied_count" class="oe_inline"/> may not be edited by you
+                            and will be skipped.
+                        </span>
                         <span invisible="not missing_count">
                             <field name="missing_count" class="oe_inline"/> no longer exist.
                         </span>

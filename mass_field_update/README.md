@@ -5,7 +5,7 @@ Changing a single field on three hundred records means three hundred clicks — 
 ## What it does
 
 - Works on any model: the field list is built from the model you are looking at, and the input matches the field — text, number, date, checkbox, a dropdown for selection fields, a record picker for many2one fields.
-- Previews the change: how many records will really change, how many already carry the value, how many you cannot see, how many were deleted meanwhile.
+- Previews the change: how many records will really change, how many you may not edit, how many already carry the value, how many you cannot see, how many were deleted meanwhile.
 - Requires an explicit confirmation step showing the model, the field, its technical name, the value and the record count. The server refuses to apply a change that was not confirmed.
 - Reports updated / skipped / failed, with the reason for each skip and the error of each failure, naming the records.
 - Emptying a field is a separate tick box, never the consequence of an empty input. Required fields are refused.
@@ -14,6 +14,9 @@ Changing a single field on three hundred records means three hundred clicks — 
 
 - Only writable fields are offered: read-only fields, computed fields Odoo does not let you edit, non-stored fields, related/delegated fields (they would write on another record than the one you selected) and the bookkeeping columns (`id`, `create_uid`, `create_date`, `write_uid`, `write_date`) are never listed.
 - `active` is excluded on every model — archiving has its own, reversible tools.
+- Payment and journal entry states are never offered: they move only through their own buttons.
+- Apply only writes the field and value shown on the confirmation screen; changing either means confirming again.
+- Dates and times are confirmed and logged in your own time zone.
 - The user login, and any field whose name looks like a password, a secret, a token or an API key, is refused on every model.
 - The field is validated again at apply time against the model and against your access rights, so a forged field name is refused rather than written.
 - The model and the selected records are captured when the wizard opens and cannot be re-pointed afterwards. A record chosen as a many2one value must exist and be readable by you.
@@ -28,7 +31,7 @@ Changing a single field on three hundred records means three hundred clicks — 
 
 ## Configuration
 1. None. The action is available immediately on Contacts, for users with Settings access.
-2. To offer it on another model, a technical user opens Settings → Technical → Actions → Window Actions, edits *Update a Field* and adds that model to the action bindings. The wizard itself already works on any model.
+2. To offer it on another model (developer mode), create a server action: Settings → Technical → Server Actions → New, pick the model, choose *Execute Code* and enter `action = env['ir.actions.act_window']._for_xml_id('mass_field_update.action_mass_field_update_wizard')`, save, then press *Create Contextual Action*. The wizard itself works on any model.
 
 ## Usage
 1. Open a list view and tick the records to change.
@@ -47,7 +50,7 @@ Changing a single field on three hundred records means three hundred clicks — 
 - The update runs in one request, record by record: a batch of several thousand records keeps the dialog open for a while. There is no background job.
 - The update is not undoable from the wizard; what changed is visible in the chatter of each record.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 
