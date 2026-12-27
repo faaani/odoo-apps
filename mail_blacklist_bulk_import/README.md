@@ -3,7 +3,7 @@
 Blacklist &mdash; or un-blacklist &mdash; hundreds of email addresses at once, from pasted
 text or an uploaded CSV/TXT file, with a per-address report.
 
-Odoo's *Email Blacklist* screen accepts one address at a time. After a bounce report, an
+Odoo's *Email Blacklist* form takes one address at a time. After a bounce report, an
 abuse complaint export or a GDPR erasure request, that means filling the same form over
 and over. This module adds a bulk wizard.
 
@@ -64,7 +64,8 @@ The only dependency is `mail`.
 2. Choose the mode: *Add to the blacklist* or *Remove from the blacklist*.
 3. Choose the source: paste the addresses, or switch to **Upload a file** and pick a
    `.csv` or `.txt` file. In a CSV the first cell of each row containing an `@` is used,
-   and a leading header row called *email*, *e-mail* or *address* is ignored.
+   and a leading header row that
+   names an email, address or recipient column is ignored. Any other wrong first row is reported.
 4. Press **Add to Blacklist** (or **Remove from Blacklist**, which confirms first).
 5. Read the summary. If some entries were invalid, press **Fix Invalid Addresses** to
    reload only those, correct them and run again.
@@ -78,17 +79,17 @@ The only dependency is `mail`.
   once"; they are not errors.
 * Re-adding an address that was previously un-blacklisted reuses the existing archived
   record instead of creating a second row.
-* CSV files with several columns are supported, but an address whose quoted display name
-  contains a comma is best pasted as plain text.
+* A quoted display name may contain a comma: `"Doe, John" <john@example.com>` is one address.
+* A CSV line with a stray quote does not swallow the lines below it.
 * A run reads at most 1 MB of pasted text or uploaded file; anything larger is refused
   with a message rather than parsed.
 
 ## Compatibility
 
-Odoo 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0 &mdash; Community and Enterprise.
+Made for Odoo 14.0 to 20.0. Automated tests run on 17.0, 18.0, 19.0 and 20.0 Community.
 
 ## Support
 
 Questions, bug reports and feature requests: f.ashraf.dev1@gmail.com
 
-Author: Farhan Ashraf &middot; https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf &middot; Licence: LGPL-3
+Author: Adminwell &middot; https://apps.odoo.com/apps/modules/browse?author=Adminwell &middot; Licence: LGPL-3

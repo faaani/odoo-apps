@@ -2,7 +2,7 @@
 # Part of sale_below_cost_warning. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Warn or Block Selling Below Cost',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Warn while quoting and optionally block confirmation when a sale order line sells below the product cost, with currency and unit-of-measure conversion.',
     'description': """
 A discounted line, a mistyped price or a stale pricelist can quietly sell a
@@ -25,8 +25,8 @@ Products with a zero standard cost are skipped (a zero cost usually means
 Section and note lines are ignored. Compares against the standard cost
 field, not landed or actual cost. No new models.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Sales/Sales',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

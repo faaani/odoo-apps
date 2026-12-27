@@ -49,7 +49,10 @@ class AttachmentStorageReport(models.TransientModel):
     total_count = fields.Integer(string='Attachments', readonly=True)
     total_size_mb = fields.Float(string='Total Size (MB)', readonly=True, digits=(16, 3))
     total_size_display = fields.Char(string='Total Size', readonly=True)
-    filestore_size_display = fields.Char(string='Stored on Filestore', readonly=True)
+    filestore_size_display = fields.Char(
+        string='Stored on Filestore', readonly=True,
+        help='Disk space used: identical files are stored once, so this can be '
+             'less than the sum of their sizes.')
     db_size_display = fields.Char(string='Stored in Database', readonly=True)
 
     model_line_ids = fields.One2many(
@@ -105,7 +108,9 @@ class AttachmentStorageReport(models.TransientModel):
         fewer rows than the figure the user clicked on.
         """
         self.ensure_one()
-        domain = []
+        # same companies as the figures, the list itself has no company rule
+        domain = ['|', ('company_id', '=', False),
+                  ('company_id', 'in', self.env.companies.ids)]
         if self.include_field_attachments:
             domain += ['|', ('res_field', '=', False), ('res_field', '!=', False)]
         else:
@@ -141,14 +146,21 @@ class AttachmentStorageReport(models.TransientModel):
         cr.execute("""
             SELECT COUNT(*),
                    COALESCE(SUM(a.file_size), 0),
-                   COALESCE(SUM(CASE WHEN a.store_fname IS NOT NULL
-                                     THEN a.file_size ELSE 0 END), 0),
                    COALESCE(SUM(CASE WHEN a.db_datas IS NOT NULL
                                      THEN a.file_size ELSE 0 END), 0)
               FROM ir_attachment a
              WHERE """ + where, params)
-        total_count, total_size, filestore_size, db_size = cr.fetchone()
+        total_count, total_size, db_size = cr.fetchone()
         total_size = float(total_size or 0)
+
+        # identical files share one file on disk, count each of them once
+        cr.execute("""
+            SELECT COALESCE(SUM(f.size), 0)
+              FROM (SELECT MAX(a.file_size) AS size
+                      FROM ir_attachment a
+                     WHERE a.store_fname IS NOT NULL AND """ + where + """
+                  GROUP BY a.store_fname) AS f""", params)
+        filestore_size = cr.fetchone()[0]
 
         cr.execute("""
             SELECT COALESCE(a.res_model, ''), COALESCE(SUM(a.file_size), 0), COUNT(*)
@@ -258,6 +270,19 @@ class AttachmentStorageReport(models.TransientModel):
         self._compute_report()
         return self._reopen()
 
+    def _freed_size(self, rows):
+        """Space given back by the deleted (store_fname, file_size) rows. A file
+        that another attachment still uses stays on disk."""
+        self._flush_attachments()
+        files = dict((fname, size or 0) for fname, size in rows if fname)
+        if files:
+            self.env.cr.execute(
+                'SELECT store_fname FROM ir_attachment WHERE store_fname IN %s',
+                [tuple(files)])
+            for (fname,) in self.env.cr.fetchall():
+                files.pop(fname, None)
+        return sum(files.values()) + sum(size or 0 for fname, size in rows if not fname)
+
     def action_delete_selected(self):
         """Explicit, confirmed cleanup: delete exactly the ticked attachments."""
         self.ensure_one()
@@ -284,12 +309,17 @@ class AttachmentStorageReport(models.TransientModel):
                 'Untick them, or clear the value on the record itself.'
             ) % {'rows': '\n'.join(
                 '- %s (%s)' % (line.name, line.model_name) for line in field_lines)})
-        freed = sum(attachments.mapped('file_size'))
+        self._flush_attachments()
+        self.env.cr.execute(
+            'SELECT store_fname, file_size FROM ir_attachment WHERE id IN %s',
+            [tuple(attachments.ids)])
+        rows = self.env.cr.fetchall()
         count = len(attachments)
         # drop the report rows first so the cascade never surprises the ORM
         lines.unlink()
         # no sudo(): the user's own access rights decide what may be removed
         attachments.unlink()
+        freed = self._freed_size(rows)
         self._compute_report()
         return {
             'type': 'ir.actions.client',

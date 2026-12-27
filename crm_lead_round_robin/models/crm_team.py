@@ -20,14 +20,29 @@ class CrmTeam(models.Model):
              'The next lead goes to the following member in the rotation.')
 
     def _rr_candidates(self, company=None):
-        """Active team members eligible for a lead of the given company.
+        """Team members who can take a lead of the given company, by id.
+
+        Archived users are out, and so are members paused for assignment in
+        Odoo itself ("skip/pause auto assignment" or a capacity of 0, 15.0+).
 
         crm.lead.user_id is check_company=True from 15.0 on: picking a member
         who is not allowed in the lead's company would make the whole lead
         creation fail with a ValidationError, so such members are skipped.
         """
         self.ensure_one()
-        members = self.member_ids.filtered('active')
+        members = self.member_ids
+        if 'crm.team.member' in self.env:
+            memberships = self.env['crm.team.member'].sudo().search([
+                ('crm_team_id', '=', self.id), ('active', '=', True)])
+            # these fields come from crm and differ between versions
+            if 'assignment_optout' in memberships._fields:
+                memberships = memberships.filtered(
+                    lambda m: not m.assignment_optout)
+            if 'assignment_max' in memberships._fields:
+                memberships = memberships.filtered(
+                    lambda m: m.assignment_max > 0)
+            members = memberships.mapped('user_id')
+        members = members.filtered('active')
         if company:
             members = members.filtered(lambda user: company in user.company_ids)
         return members.sorted('id')
@@ -37,8 +52,10 @@ class CrmTeam(models.Model):
         the stored pointer exactly once.
 
         Rotation order is the eligible members sorted by id; the first pick is
-        the member after ``rr_last_member_id``, wrapping around. Returns an
-        empty list when the team has no eligible member.
+        the first member with a higher id than ``rr_last_member_id``, wrapping
+        around, so the turn order holds when that member is archived, paused
+        or removed. Returns an empty list when the team has no eligible
+        member.
 
         The pointer is written with sudo(): salespeople may create leads
         without having write access on crm.team, and only this internal
@@ -50,7 +67,8 @@ class CrmTeam(models.Model):
             return []
         member_ids = members.ids
         last_id = self.rr_last_member_id.id
-        start = (member_ids.index(last_id) + 1) if last_id in member_ids else 0
+        start = next((index for index, user_id in enumerate(member_ids)
+                      if user_id > (last_id or 0)), 0)
         plan = [member_ids[(start + n) % len(member_ids)] for n in range(count)]
         self.sudo().write({'rr_last_member_id': plan[-1]})
         return plan

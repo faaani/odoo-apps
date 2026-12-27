@@ -9,6 +9,11 @@ from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
 
+
+class _OwnerCannotRead(Exception):
+    """Raised inside a record's savepoint to undo a hand-over to a user who
+    could not open the record afterwards."""
+
 # Responsible-user fields looked for on the active model, in order of preference.
 # A candidate is only used when the model stores it and lets the user write it.
 RESPONSIBLE_FIELDS = ('user_id', 'user_ids', 'activity_user_id')
@@ -39,7 +44,9 @@ class RecordOwnerReassignWizard(models.TransientModel):
     scope = fields.Selection(
         [('selection', 'Selected records'), ('user', 'All records of a user')],
         string='Apply To', default='selection', required=True)
-    old_user_id = fields.Many2one('res.users', string='Current Owner')
+    # active_test=False: the person who left is often archived already
+    old_user_id = fields.Many2one(
+        'res.users', string='Current Owner', context={'active_test': False})
     new_user_id = fields.Many2one(
         'res.users', string='New Owner', required=True,
         default=lambda self: self.env.user)
@@ -55,6 +62,7 @@ class RecordOwnerReassignWizard(models.TransientModel):
     unchanged_count = fields.Integer(string='Already Assigned', readonly=True)
     skipped_count = fields.Integer(string='Skipped', readonly=True)
     failed_count = fields.Integer(string='Failed', readonly=True)
+    denied_count = fields.Integer(string='New Owner Cannot Read', readonly=True)
     remaining_count = fields.Integer(
         string='Remaining', readonly=True,
         help='Matching records left untouched by this run because of the '
@@ -162,7 +170,16 @@ class RecordOwnerReassignWizard(models.TransientModel):
         ids = self._context_record_ids()
         if not ids:
             raise UserError(_('Select the records to reassign first.'))
-        return model.browse(ids[:MAX_RECORDS]).exists(), max(len(ids) - MAX_RECORDS, 0)
+        if len(ids) <= MAX_RECORDS:
+            return model.browse(ids).exists(), 0
+        # over the cap: take the records still to hand over first, so that a
+        # repeat run on the same selection moves on instead of starting again
+        done = set(model.search(
+            [('id', 'in', ids), (field_name, 'in', self.new_user_id.ids)]).ids)
+        ids = model.browse(ids).exists().ids
+        pending = [i for i in ids if i not in done]
+        ids = pending + [i for i in ids if i in done]
+        return model.browse(ids[:MAX_RECORDS]), max(len(pending) - MAX_RECORDS, 0)
 
     # ------------------------------------------------------------------
     # Reassignment
@@ -178,7 +195,10 @@ class RecordOwnerReassignWizard(models.TransientModel):
             return {field.name: new_user.id}
         # many2many: add the new owner and drop the previous one only, so the
         # other collaborators are never wiped (no (6, 0, ...) here, ever)
-        old_user = self.old_user_id if self.old_user_id != new_user else self.env['res.users']
+        # "Current Owner" is hidden, but keeps its value, when the scope is a selection
+        old_user = self.env['res.users']
+        if self.scope == 'user' and self.old_user_id != new_user:
+            old_user = self.old_user_id
         commands = []
         if old_user and old_user in current:
             commands.append((3, old_user.id))
@@ -196,15 +216,40 @@ class RecordOwnerReassignWizard(models.TransientModel):
             _logger.warning('Could not log the reassignment note on %s(%s): %s',
                             record._name, record.id, err)
 
+    def _new_owner_can_read(self, record):
+        """Whether the new owner may open the record, with all their own
+        companies. Call it after the write: a record rule may depend on the
+        responsible field."""
+        self.ensure_one()
+        if hasattr(self.env, 'flush_all'):
+            self.env.flush_all()
+        else:
+            record.flush()
+        theirs = record.with_user(self.new_user_id).with_context(
+            allowed_company_ids=self.new_user_id.sudo().company_ids.ids)
+        try:
+            if hasattr(theirs, 'check_access'):
+                theirs.check_access('read')
+            else:
+                theirs.check_access_rights('read')
+                theirs.check_access_rule('read')
+        except AccessError:
+            return False
+        return True
+
     def _note_body(self, record, field):
         self.ensure_one()
         previous = record[field.name]
+        current = self.new_user_id
+        if field.type == 'many2many':
+            removed = self.old_user_id if self.scope == 'user' else self.env['res.users']
+            current = (previous - removed) | self.new_user_id
         # str(): from 18.0 _() is lazy, and the note is stored/serialized right away
         return str(_(
             '%(field)s reassigned from %(old)s to %(new)s.',
             field=field.string,
             old=', '.join(previous.mapped('display_name')) or str(_('nobody')),
-            new=self.new_user_id.display_name,
+            new=', '.join(current.mapped('display_name')),
         ))
 
     def action_reassign(self):
@@ -221,17 +266,23 @@ class RecordOwnerReassignWizard(models.TransientModel):
 
         reassigned = unchanged = skipped = failed = 0
         first_error = ''
+        denied = []  # names of the records the new owner may not read
         for record in records:
-            values = self._reassign_values(record, field)
-            if values is None:
-                unchanged += 1
-                continue
-            # the note quotes the previous owner, so build it before writing
-            body = self._note_body(record, field) if self.log_note else False
             try:
                 # one savepoint per record: a single failure never aborts the batch
                 with self.env.cr.savepoint():
+                    values = self._reassign_values(record, field)
+                    if values is None:
+                        unchanged += 1
+                        continue
+                    name = record.display_name
+                    # the note quotes the previous owner, so build it before writing
+                    body = self._note_body(record, field) if self.log_note else False
                     record.write(values)
+                    if not self._new_owner_can_read(record):
+                        raise _OwnerCannotRead()
+            except _OwnerCannotRead:
+                denied.append(name)
             except AccessError:
                 # the user may not write this record: report it, never bypass the rule
                 skipped += 1
@@ -252,13 +303,14 @@ class RecordOwnerReassignWizard(models.TransientModel):
             'unchanged_count': unchanged,
             'skipped_count': skipped,
             'failed_count': failed,
+            'denied_count': len(denied),
             'remaining_count': remaining,
         })
         return self._notification(reassigned, unchanged, skipped, failed,
-                                  first_error, remaining)
+                                  first_error, remaining, denied)
 
     def _notification(self, reassigned, unchanged, skipped, failed,
-                      first_error='', remaining=0):
+                      first_error='', remaining=0, denied=()):
         self.ensure_one()
         # str(): the notification payload is JSON-serialized, and from 18.0 _() is lazy
         message = str(_(
@@ -273,6 +325,13 @@ class RecordOwnerReassignWizard(models.TransientModel):
             details.append(str(_('%s failed', failed)))
         if details:
             message = '%s %s' % (message, str(_('Unchanged: %s.', ', '.join(details))))
+        if denied:
+            names = ', '.join(denied[:5])
+            if len(denied) > 5:
+                names = '%s, ...' % names
+            message = '%s %s' % (message, str(_(
+                '%(count)s record(s) not reassigned because %(user)s may not read them: %(names)s.',
+                count=len(denied), user=self.new_user_id.display_name, names=names)))
         if first_error:
             message = '%s %s' % (message, str(_('First error: %s', first_error)))
         if remaining:
@@ -285,9 +344,10 @@ class RecordOwnerReassignWizard(models.TransientModel):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'type': 'warning' if (skipped or failed or remaining) else 'success',
+                'type': 'warning' if (skipped or failed or remaining or denied) else 'success',
                 'title': str(_('Records reassigned')),
                 'message': message,
+                'sticky': bool(denied),
                 'next': {'type': 'ir.actions.act_window_close'},
             },
         }

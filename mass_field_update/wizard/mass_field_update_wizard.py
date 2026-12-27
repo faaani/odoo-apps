@@ -27,12 +27,21 @@ SUPPORTED_TYPES = (
 # has its own dedicated (and reversible) tools, and cascades to related records.
 BLOCKED_FIELD_NAMES = frozenset({
     'id', 'create_uid', 'create_date', 'write_uid', 'write_date',
-    '__last_update', 'display_name', 'active', 'active_test',
+    '__last_update', 'display_name', 'active', 'active_test', 'parent_path',
+})
+
+# Workflow states Odoo technically lets one write, but which must only be moved
+# by their own buttons: a payment set to "Paid" here would have no journal entry.
+WORKFLOW_FIELDS = frozenset({
+    ('account.move', 'state'),
+    ('account.payment', 'state'),
 })
 
 # A field whose name contains any of these is treated as a credential and is
 # never offered - mass-writing one would lock people out or hand out access.
-CREDENTIAL_MARKERS = ('password', 'passwd', 'secret', 'token', 'api_key', 'apikey')
+CREDENTIAL_MARKERS = ('password', 'passwd', 'secret', 'token', 'api_key', 'apikey',
+                      'smtp_pass', 'private_key', 'hmac_key', 'transaction_key',
+                      'signature_key')
 
 # Bound to the calling context at creation time, never rewritable afterwards.
 PINNED_FIELDS = ('res_model', 'model_label', 'record_ids_json', 'selected_count')
@@ -113,7 +122,9 @@ class MassFieldUpdateWizard(models.TransientModel):
     unchanged_count = fields.Integer(string='Already Set', compute='_compute_preview')
     hidden_count = fields.Integer(string='Not Visible', compute='_compute_preview')
     missing_count = fields.Integer(string='Deleted', compute='_compute_preview')
+    denied_count = fields.Integer(string='Not Editable', compute='_compute_preview')
     preview_count = fields.Integer(string='Announced', readonly=True)
+    confirmed_change = fields.Text(string='Confirmed Change', readonly=True)
     updated_count = fields.Integer(string='Updated', readonly=True)
     skipped_count = fields.Integer(string='Skipped', readonly=True)
     failed_count = fields.Integer(string='Failed', readonly=True)
@@ -162,6 +173,9 @@ class MassFieldUpdateWizard(models.TransientModel):
     def create(self, vals_list):
         # The selection comes from the calling context, never from the client
         # payload: readonly= is a UI flag only, so these values can be forged.
+        # only action_preview may say that a change was confirmed
+        for vals in vals_list:
+            vals.update(state='choose', preview_count=0, confirmed_change=False)
         model_name = self.env.context.get('active_model')
         if model_name and model_name in self.env.registry:
             ids = self._context_record_ids()
@@ -176,6 +190,8 @@ class MassFieldUpdateWizard(models.TransientModel):
         # The model and the selection are stamped once, at creation, from the
         # calling context. A later RPC call may not re-point a wizard that has
         # already been previewed at another model or at other records.
+        vals = {key: value for key, value in vals.items()
+                if key not in ('preview_count', 'confirmed_change')}
         if any(key in vals for key in PINNED_FIELDS) and any(self.mapped('res_model')):
             vals = {key: value for key, value in vals.items() if key not in PINNED_FIELDS}
         return super(MassFieldUpdateWizard, self).write(vals)
@@ -246,6 +262,8 @@ class MassFieldUpdateWizard(models.TransientModel):
         if field is None:
             return _('"%(name)s" is not a field of %(model)s.',
                      name=field_name, model=model_name)
+        if (model_name, field_name) in WORKFLOW_FIELDS:
+            return _('Change the state with the buttons of the record.')
         if field_name in BLOCKED_FIELD_NAMES:
             if field_name == 'active':
                 return _('Archiving is not done here - use Archive/Unarchive.')
@@ -450,6 +468,11 @@ class MassFieldUpdateWizard(models.TransientModel):
         if field.type == 'selection':
             labels = dict(self._field_selection(field))
             return '%s (%s)' % (labels.get(value, value), value)
+        if field.type == 'datetime':
+            # stored in UTC, shown in the user's own time zone
+            local = fields.Datetime.context_timestamp(self, fields.Datetime.to_datetime(value))
+            return '%s (%s)' % (local.strftime('%Y-%m-%d %H:%M:%S'),
+                                self.env.context.get('tz') or self.env.user.tz or 'UTC')
         text = str(value)
         return text if len(text) <= 120 else text[:117] + '...'
 
@@ -493,6 +516,16 @@ class MassFieldUpdateWizard(models.TransientModel):
         self.ensure_one()
         return [(field.name, '!=', value)]
 
+    def _editable(self, records):
+        """The records the user's record rules let them write."""
+        if hasattr(records, '_filtered_access'):          # 18.0+
+            return records._filtered_access('write')
+        return records._filter_access_rules('write')      # 14.0 - 17.0
+
+    def _change_signature(self, field, value):
+        """What was shown on the confirmation screen."""
+        return repr((field.name, value))
+
     @api.depends('state', 'field_id', 'res_model', 'record_ids_json', 'clear_value',
                  'value_char', 'value_text', 'value_html', 'value_integer',
                  'value_float', 'value_boolean', 'value_date', 'value_datetime',
@@ -503,6 +536,7 @@ class MassFieldUpdateWizard(models.TransientModel):
             wizard.unchanged_count = 0
             wizard.hidden_count = 0
             wizard.missing_count = 0
+            wizard.denied_count = 0
             if wizard.state != 'choose' or not wizard.res_model:
                 continue
             field = wizard._safe_field()
@@ -513,11 +547,13 @@ class MassFieldUpdateWizard(models.TransientModel):
             except UserError:
                 continue
             readable, missing, hidden = wizard._partition_records()
-            matching = readable.search_count(
+            matching = readable.search(
                 [('id', 'in', readable.ids)] + wizard._change_domain(field, value)
-            ) if readable else 0
-            wizard.match_count = matching
-            wizard.unchanged_count = len(readable) - matching
+            ) if readable else readable
+            editable = wizard._editable(matching)
+            wizard.match_count = len(editable)
+            wizard.denied_count = len(matching) - len(editable)
+            wizard.unchanged_count = len(readable) - len(matching)
             wizard.hidden_count = hidden
             wizard.missing_count = missing
 
@@ -528,6 +564,7 @@ class MassFieldUpdateWizard(models.TransientModel):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
+            'name': _('Update a Field'),
             'res_model': self._name,
             'res_id': self.id,
             'view_mode': 'form',
@@ -554,10 +591,15 @@ class MassFieldUpdateWizard(models.TransientModel):
             raise UserError(_('You are not allowed to modify %s records.',
                               self.env[model_name]._description or model_name))
         readable, missing, hidden = self._partition_records()
-        matching = readable.search_count(
+        matching = readable.search(
             [('id', 'in', readable.ids)] + self._change_domain(field, value)
-        ) if readable else 0
-        self.write({'state': 'confirm', 'preview_count': matching})
+        ) if readable else readable
+        # super(): write() drops these two when they come from anywhere else
+        super(MassFieldUpdateWizard, self).write({
+            'state': 'confirm',
+            'preview_count': len(self._editable(matching)),
+            'confirmed_change': self._change_signature(field, value),
+        })
         return self._reopen()
 
     def action_back(self):
@@ -577,6 +619,8 @@ class MassFieldUpdateWizard(models.TransientModel):
         # against the model and against the user's rights all over again
         field = self._target_field()
         value = self._write_value(field)
+        if self.confirmed_change != self._change_signature(field, value):
+            raise UserError(_('Review and confirm the change before applying it.'))
         model = self.env[model_name]
         if not self._model_writable(model):
             raise UserError(_('You are not allowed to modify %s records.',
@@ -601,7 +645,13 @@ class MassFieldUpdateWizard(models.TransientModel):
         denied, errors = [], []
         for record in records:
             # the note quotes the previous value, so build it before writing
-            body = self._note_body(record, field, new_label) if self.log_note else False
+            body = False
+            if self.log_note:
+                try:
+                    body = self._note_body(record, field, new_label)
+                except AccessError:
+                    # the old value is a record the user may not read
+                    body = self._note_body(record, field, new_label, hide_old=True)
             try:
                 # one savepoint per record: a single failure never aborts the batch
                 with self.env.cr.savepoint():
@@ -651,12 +701,12 @@ class MassFieldUpdateWizard(models.TransientModel):
         text = text.splitlines()[0] if text else type(err).__name__
         return text if len(text) <= 120 else text[:117] + '...'
 
-    def _note_body(self, record, field, new_label):
+    def _note_body(self, record, field, new_label, hide_old=False):
         self.ensure_one()
         # str(): the body is stored as it is, never a translation proxy
         return str(_('Mass update: %(field)s changed from %(old)s to %(new)s.',
                      field=field.string,
-                     old=self._format_value(field, record[field.name]),
+                     old='?' if hide_old else self._format_value(field, record[field.name]),
                      new=new_label))
 
     def _log_note(self, record, body):

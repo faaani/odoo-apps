@@ -8,7 +8,7 @@
             <xpath expr="//block[@name='integration']" position="before">
                 <block title="Attachments" name="attachment_guard_block">
                     <setting string="Attachment Upload Policy" id="attachment_guard_setting"
-                             help="Refuse risky file types and oversized attachments. Reports, assets and imports are never affected.">
+                             help="Refuse risky file types and oversized attachments. Web assets and jobs run by Odoo itself are never affected.">
                         <field name="attachment_guard_enabled"/>
                         <div class="content-group" invisible="not attachment_guard_enabled">
                             <div class="row mt16">

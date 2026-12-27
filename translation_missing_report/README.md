@@ -8,14 +8,16 @@ there, a report heading nobody exported. Finding them normally means clicking
 around the interface in that language until something looks wrong. This module
 adds an administrator report that answers the question directly.
 
-Free and open source (LGPL-3). Supported on Odoo 14.0, 15.0, 16.0, 17.0, 18.0
-and 19.0. Depends on `base` only.
+Free and open source (LGPL-3). Supported on Odoo 14.0, 15.0, 16.0, 17.0, 18.0,
+19.0 and 20.0. Depends on `base` only.
 
 ## What it reports
 
 * Terms with **no translation** in the chosen language.
 * Optionally, terms whose translation is **identical to the source** — usually a
   term nobody has looked at yet. Off by default, always counted separately.
+* A module whose only findings are identical texts still has its **Per Module**
+  row, also when those terms are not listed.
 * Grouped **by module** (from the record's external ID) and **by kind**: menu
   item, field label / help, selection value, model name, action name, report,
   view / QWeb template content, access group, record content, and — on 14.0 /

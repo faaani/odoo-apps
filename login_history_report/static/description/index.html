@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Odoo shows a &ldquo;Latest authentication&rdquo; date on the user form and nothing else, so answering that question means writing SQL against <code>res_users_log</code>. This module adds a <strong>read-only report</strong> of every user with the real last login, how many days ago it was, and a clear flag for accounts that have <strong>never</strong> logged in.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>The real last login</strong> &mdash; the latest login record per user, not any login record.</li>
@@ -19,21 +19,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-report-list.png" alt="User Login Report list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every user with the real last login, days since last login, and login status &mdash; sorted by the longest silence first.</p>
+        <img src="screen-1.png" alt="Every user and their last login" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every user and their last login</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-never-logged-in.png" alt="Never logged in filter" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The <em>Never Logged In</em> filter: accounts that were created and never used, flagged in red.</p>
+        <img src="screen-2.png" alt="Accounts that were never used" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Accounts that were never used</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-filters.png" alt="Filters" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters: never logged in, dormant 30/60/90+ days, active in the last 30 days, internal vs portal, enabled vs archived.</p>
+        <img src="screen-3.png" alt="No login for 90 days or more" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">No login for 90 days or more</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-group-by-status.png" alt="Grouped by login status" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Grouped by login status &mdash; how many accounts are active, idle, dormant or never used, at a glance.</p>
+        <img src="screen-4.png" alt="Count the accounts by login status" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Count the accounts by login status</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Open one line for the details" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open one line for the details</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -60,7 +65,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0). &ldquo;Dormant&rdquo; means the account logged in once and then went quiet &mdash; accounts that were never used have their own filter and status, so the two counts never overlap. The OdooBot / superuser system account is excluded.</p>
+    <p style="font-size: 15px;">&ldquo;Last Login&rdquo; is the last sign-in Odoo records. Somebody who stays signed in, or a script that keeps calling the API with a key, adds no new record, so check such accounts before closing them. Identical behavior on every supported series (14.0 &ndash; 20.0). &ldquo;Dormant&rdquo; means the account logged in once and then went quiet &mdash; accounts that were never used have their own filter and status, so the two counts never overlap. The OdooBot / superuser system account is excluded.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

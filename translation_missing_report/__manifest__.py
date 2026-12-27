@@ -2,7 +2,7 @@
 # Part of translation_missing_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Missing Translations Report',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Find every term still untranslated in an installed language, '
                'grouped by module and by kind, with a count per module.',
     'description': """
@@ -35,8 +35,8 @@ never touches your records. Counts come from grouped SQL queries, the list of
 terms is capped by a limit you set and the report says when it truncated.
 Available to Settings / Administration users only.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

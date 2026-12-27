@@ -21,6 +21,8 @@ MAX_MEMBERS_PER_GROUP = 50
 # Hard ceiling on the user-settable cap: the id arrays, the detail query and the
 # rows created all scale with it, so it may not be raised without limit.
 MAX_GROUPS_HARD_CAP = 2000
+# Odoo's Merge Contacts wizard refuses more contacts than this in one go.
+MERGE_WIZARD_LIMIT = 3
 # The scan is one pass over the contact table; rather than let a huge database
 # run into the worker's own time limit and die with a bare 500, the statements
 # are bounded and the timeout is turned into a readable message.
@@ -101,6 +103,8 @@ class DuplicateContactFinder(models.TransientModel):
     _name = 'duplicate.contact.finder'
     _description = 'Find Duplicate Contacts'
 
+    # the title of the screen, instead of "duplicate.contact.finder,1"
+    name = fields.Char(default=lambda self: _('Find Duplicate Contacts'), readonly=True)
     use_email = fields.Boolean(
         string='Same Email', default=True,
         help='Group contacts whose email is identical once trimmed and lower-cased.')
@@ -158,12 +162,10 @@ class DuplicateContactFinder(models.TransientModel):
 
     def _has_unaccent(self):
         """True when the PostgreSQL unaccent() function can be called."""
-        try:
-            with self.env.cr.savepoint():
-                self.env.cr.execute("SELECT unaccent('e')")
-            return True
-        except psycopg2.Error:
-            return False
+        # asked in the catalogue: calling a missing function logs an SQL error
+        self.env.cr.execute("SELECT 1 FROM pg_proc WHERE proname = 'unaccent' "
+                            "AND pg_function_is_visible(oid) LIMIT 1")
+        return bool(self.env.cr.fetchone())
 
     def _accent_expression(self, column):
         """SQL expression folding accents away from ``column``."""
@@ -188,9 +190,31 @@ class DuplicateContactFinder(models.TransientModel):
         return ('({a}.partner_share = FALSE OR {a}.company_id IS NULL '
                 'OR {a}.company_id IN %(company_ids)s)').format(a=alias)
 
+    def _readable_clause(self):
+        """SQL condition on alias p: the contacts the user may read.
+
+        Taken from the ORM, so every record rule on contacts applies (also
+        rules added by other modules or by the administrator).
+        """
+        query = self.env['res.partner'].with_context(active_test=False)._search([])
+        query.order = None
+        select = query.select()
+        if hasattr(select, 'code'):  # 17.0 - 19.0
+            select = (select.code, select.params)
+        elif not isinstance(select, tuple):  # 20.0: mogrify takes the object
+            select = (select,)
+        sql = self.env.cr.mogrify(*select).decode()
+        # the scan runs this text through parameter substitution once more
+        return 'p.id IN (%s)' % sql.replace('%', '%%')
+
     def _scan_scope(self):
-        """WHERE fragment + parameters selecting the contacts in scope."""
-        clauses = [self._company_clause('p')]
+        """Two SQL conditions on alias p, and the query parameters.
+
+        ``where``: the contacts the user may read. ``wanted``: those among them
+        that the chosen options ask to report.
+        """
+        clauses = [self._company_clause('p'), self._readable_clause()]
+        wanted = ['TRUE']
         params = {
             'company_ids': tuple(self.env.companies.ids) or (0,),
             'accent_from': ACCENT_FROM,
@@ -203,13 +227,13 @@ class DuplicateContactFinder(models.TransientModel):
             params['fold_from_%s' % index] = source
             params['fold_to_%s' % index] = target
         if not self.include_archived:
-            clauses.append('p.active = TRUE')
+            wanted.append('p.active = TRUE')
         if self.contact_kind == 'company':
-            clauses.append('COALESCE(p.is_company, FALSE) = TRUE')
+            wanted.append('COALESCE(p.is_company, FALSE) = TRUE')
         elif self.contact_kind == 'person':
-            clauses.append('COALESCE(p.is_company, FALSE) = FALSE')
+            wanted.append('COALESCE(p.is_company, FALSE) = FALSE')
         if not self.include_addresses:
-            clauses.append("(p.parent_id IS NULL OR COALESCE(p.type, 'contact') = 'contact')")
+            wanted.append("(p.parent_id IS NULL OR COALESCE(p.type, 'contact') = 'contact')")
         # base.res_partner_rule_private_employee (14.0-16.0): private addresses
         # are employee home data, gated behind a group that Settings access does
         # NOT grant. The group and the 'private' type were both dropped in 17.0,
@@ -217,29 +241,73 @@ class DuplicateContactFinder(models.TransientModel):
         if self.env.ref('base.group_private_addresses', raise_if_not_found=False) \
                 and not self.env.user.has_group('base.group_private_addresses'):
             clauses.append("COALESCE(p.type, 'contact') <> 'private'")
-        return ' AND '.join(clauses), params
+        return ' AND '.join(clauses), ' AND '.join(wanted), params
 
     # ------------------------------------------------------------------
     # aggregation queries - one grouped statement per criterion
     # ------------------------------------------------------------------
-    def _fetch_email_groups(self, limit):
-        where, params = self._scan_scope()
+    def _fetch_groups(self, keys, params, limit):
+        """Group the contacts of the ``keys`` CTE (partner_id, match_key, wanted).
+
+        A contact whose parent company (at any level) has the same value only
+        repeats its company's data: it is not a duplicate, and Odoo refuses to
+        merge a contact with its parent.
+        """
         params['limit'] = limit
         self.env.cr.execute("""
-            SELECT lower(btrim(p.email))                          AS match_key,
-                   count(*)                                       AS member_count,
-                   (array_agg(p.id ORDER BY p.id))[1:{members}]    AS partner_ids
-              FROM res_partner p
-             WHERE {where}
-               AND p.email IS NOT NULL
-               AND btrim(p.email) <> ''
-               AND strpos(p.email, '@') > 1
-          GROUP BY 1
+            WITH RECURSIVE {keys},
+            shared AS (
+                SELECT match_key FROM keys WHERE wanted
+                 GROUP BY match_key HAVING count(*) > 1
+            ),
+            lineage AS (
+                SELECT k.partner_id, k.match_key, p.parent_id AS ancestor_id
+                  FROM keys k
+                  JOIN shared s ON s.match_key = k.match_key
+                  JOIN res_partner p ON p.id = k.partner_id
+                 WHERE k.wanted AND p.parent_id IS NOT NULL
+                 UNION
+                SELECT l.partner_id, l.match_key, p.parent_id
+                  FROM lineage l
+                  JOIN res_partner p ON p.id = l.ancestor_id
+                 WHERE p.parent_id IS NOT NULL
+            ),
+            inherited AS (
+                SELECT l.partner_id, l.match_key
+                  FROM lineage l
+                  JOIN keys a ON a.partner_id = l.ancestor_id
+                             AND a.match_key = l.match_key
+            )
+            SELECT k.match_key,
+                   count(*)                                                AS member_count,
+                   (array_agg(k.partner_id ORDER BY k.partner_id))[1:{members}] AS partner_ids
+              FROM keys k
+              JOIN shared s ON s.match_key = k.match_key
+             WHERE k.wanted
+               AND NOT EXISTS (SELECT 1 FROM inherited i
+                                WHERE i.partner_id = k.partner_id
+                                  AND i.match_key = k.match_key)
+          GROUP BY k.match_key
             HAVING count(*) > 1
-          ORDER BY member_count DESC, match_key
+          ORDER BY member_count DESC, k.match_key
              LIMIT %(limit)s
-        """.format(where=where, members=MAX_MEMBERS_PER_GROUP), params)
+        """.format(keys=keys, members=MAX_MEMBERS_PER_GROUP), params)
         return self.env.cr.fetchall()
+
+    def _fetch_email_groups(self, limit):
+        where, wanted, params = self._scan_scope()
+        keys = """
+            keys AS (
+                SELECT p.id AS partner_id,
+                       lower(btrim(p.email)) AS match_key,
+                       ({wanted}) AS wanted
+                  FROM res_partner p
+                 WHERE {where}
+                   AND p.email IS NOT NULL
+                   AND btrim(p.email) <> ''
+                   AND strpos(p.email, '@') > 1
+            )""".format(where=where, wanted=wanted)
+        return self._fetch_groups(keys, params, limit)
 
     def _phone_columns(self):
         """The phone columns this Odoo actually has (19.0 merged mobile into phone)."""
@@ -250,46 +318,39 @@ class DuplicateContactFinder(models.TransientModel):
         columns = self._phone_columns()
         if not columns:
             return []
-        where, params = self._scan_scope()
-        params['limit'] = limit
+        where, wanted, params = self._scan_scope()
         # phone and mobile are pooled: one contact's mobile must be able to
         # match another contact's phone. Column names come from PHONE_COLUMNS.
         digits = "\n                UNION ALL\n".join("""
                 SELECT p.id AS partner_id,
-                       regexp_replace(p.{column}, '[^0-9]', '', 'g') AS d
+                       regexp_replace(p.{column}, '[^0-9]', '', 'g') AS d,
+                       ({wanted}) AS wanted
                   FROM res_partner p
-                 WHERE {where} AND p.{column} IS NOT NULL""".format(column=column, where=where)
+                 WHERE {where} AND p.{column} IS NOT NULL""".format(
+                     column=column, where=where, wanted=wanted)
             for column in columns)
-        self.env.cr.execute("""
-            WITH digits AS ({digits}
+        keys = """
+            digits AS ({digits}
             ),
             keys AS (
                 SELECT DISTINCT partner_id,
                        CASE WHEN length(d) > %(phone_digits)s
-                            THEN right(d, %(phone_digits)s) ELSE d END AS match_key
+                            THEN right(d, %(phone_digits)s) ELSE d END AS match_key,
+                       wanted
                   FROM digits
                  WHERE length(d) >= %(min_phone_digits)s
-            )
-            SELECT match_key,
-                   count(*)                                           AS member_count,
-                   (array_agg(partner_id ORDER BY partner_id))[1:{members}] AS partner_ids
-              FROM keys
-          GROUP BY match_key
-            HAVING count(*) > 1
-          ORDER BY member_count DESC, match_key
-             LIMIT %(limit)s
-        """.format(digits=digits, members=MAX_MEMBERS_PER_GROUP), params)
-        return self.env.cr.fetchall()
+            )""".format(digits=digits)
+        return self._fetch_groups(keys, params, limit)
 
     def _fetch_name_groups(self, limit):
-        where, params = self._scan_scope()
-        params['limit'] = limit
+        where, wanted, params = self._scan_scope()
         # normalise -> split on anything that is not a letter or a digit ->
         # sort the words, so "Ferreira, José" and "jose ferreira" collapse.
-        self.env.cr.execute("""
-            WITH normalised AS (
+        keys = """
+            normalised AS (
                 SELECT p.id AS partner_id,
-                       btrim(regexp_replace(lower({accent}), '[^[:alnum:]]+', ' ', 'g')) AS n
+                       btrim(regexp_replace(lower({accent}), '[^[:alnum:]]+', ' ', 'g')) AS n,
+                       ({wanted}) AS wanted
                   FROM res_partner p
                  WHERE {where} AND p.name IS NOT NULL AND btrim(p.name) <> ''
             ),
@@ -297,22 +358,13 @@ class DuplicateContactFinder(models.TransientModel):
                 SELECT partner_id,
                        (SELECT string_agg(word, ' ' ORDER BY word)
                           FROM unnest(string_to_array(n, ' ')) AS word
-                         WHERE word <> '') AS match_key
+                         WHERE word <> '') AS match_key,
+                       wanted
                   FROM normalised
                  WHERE length(replace(n, ' ', '')) >= %(min_name_chars)s
-            )
-            SELECT match_key,
-                   count(*)                                           AS member_count,
-                   (array_agg(partner_id ORDER BY partner_id))[1:{members}] AS partner_ids
-              FROM keys
-             WHERE match_key IS NOT NULL AND match_key <> ''
-          GROUP BY match_key
-            HAVING count(*) > 1
-          ORDER BY member_count DESC, match_key
-             LIMIT %(limit)s
-        """.format(where=where, accent=self._accent_expression('p.name'),
-                   members=MAX_MEMBERS_PER_GROUP), params)
-        return self.env.cr.fetchall()
+            )""".format(where=where, wanted=wanted,
+                        accent=self._accent_expression('p.name'))
+        return self._fetch_groups(keys, params, limit)
 
     def _activity_sources(self):
         """The optional tables that exist here, and whether they carry a company.
@@ -569,6 +621,8 @@ class DuplicateContactGroup(models.TransientModel):
             raise UserError(_(
                 "Odoo's Merge Contacts wizard requires the contact management "
                 "access right. Ask an administrator to grant it before merging."))
+        # the listed order: the busiest contacts first
+        partner_ids = partner_ids[:MERGE_WIZARD_LIMIT]
         action = self.env['ir.actions.act_window']._for_xml_id('base.action_partner_merge')
         action['context'] = {
             'active_model': 'res.partner',

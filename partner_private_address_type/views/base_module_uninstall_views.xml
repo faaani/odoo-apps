@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_base_module_uninstall_private_address" model="ir.ui.view">
+        <field name="name">base.module.uninstall.private.address</field>
+        <field name="model">base.module.uninstall</field>
+        <field name="inherit_id" ref="base.view_base_module_uninstall"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/*[1]" position="before">
+                <div class="alert alert-danger" role="alert" invisible="private_address_count == 0">
+                    <strong>Private addresses will no longer be private.</strong>
+                    Uninstalling turns <field name="private_address_count" class="oe_inline"/> private address(es)
+                    into "Other Address", visible to every internal user. Delete the ones that
+                    must stay secret before you continue.
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

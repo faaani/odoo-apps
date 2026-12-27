@@ -1,20 +1,22 @@
 # -*- coding: utf-8 -*-
 # Part of scheduled_filter_export. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
-import base64
 import calendar
 import csv
+import datetime
 import html
 import io
 import logging
 import re
+import types
 
 import pytz
+from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models, SUPERUSER_ID
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import html_escape
 from odoo.tools.misc import format_date, format_datetime
-from odoo.tools.safe_eval import safe_eval
+from odoo.tools.safe_eval import safe_eval, time as safe_time
 
 try:  # pragma: no cover - depends on what is installed on the server
     import xlsxwriter
@@ -360,13 +362,35 @@ class ScheduledExport(models.Model):
                 unique.append(address)
         return unique
 
+    def _filter_eval_context(self):
+        """The names the filter editor writes into a domain. ``uid`` is the
+        "Run As" user and "today" is today where that user is."""
+        self.ensure_one()
+        tz = self._timezone()
+
+        class UserDatetime(datetime.datetime):
+            def to_utc(self):
+                return tz.localize(self).astimezone(pytz.UTC).replace(tzinfo=None)
+
+        today = self._localize(fields.Datetime.now()).date()
+        return {
+            'uid': self.run_as_user_id.id,
+            'context_today': lambda: today,
+            'current_date': fields.Date.to_string(today),
+            'relativedelta': relativedelta,
+            'time': safe_time,
+            'datetime': types.SimpleNamespace(
+                datetime=UserDatetime, date=datetime.date,
+                time=datetime.time, timedelta=datetime.timedelta),
+        }
+
     def _parse_filter_domain(self):
         """The filter as a domain list, or a ValidationError explaining why the
         text the user typed is not one."""
         self.ensure_one()
         raw = (self.filter_domain or '').strip() or '[]'
         try:
-            domain = safe_eval(raw)
+            domain = safe_eval(raw, self._filter_eval_context())
         except Exception as error:  # noqa: BLE001 - any eval problem is a bad domain
             raise ValidationError(_(
                 'The filter of "%(export)s" is not a valid domain: %(error)s'
@@ -447,13 +471,16 @@ class ScheduledExport(models.Model):
         local = self._localize(now)
         if local.hour < self.hour_of_day:
             return False
-        if self.interval_type == 'weekly' and str(local.weekday()) != (self.weekday or '0'):
-            return False
-        if self.interval_type == 'monthly':
-            last_day = calendar.monthrange(local.year, local.month)[1]
-            # A "31st of the month" export still goes out in February.
-            if local.day != min(max(self.day_of_month or 1, 1), last_day):
+        # A failed weekly or monthly export does not wait for its next slot:
+        # it is tried again every following day until a run goes through.
+        if self.last_run_state != 'error':
+            if self.interval_type == 'weekly' and str(local.weekday()) != (self.weekday or '0'):
                 return False
+            if self.interval_type == 'monthly':
+                last_day = calendar.monthrange(local.year, local.month)[1]
+                # A "31st of the month" export still goes out in February.
+                if local.day != min(max(self.day_of_month or 1, 1), last_day):
+                    return False
         if self.last_run and self._localize(self.last_run).date() >= local.date():
             return False
         return True
@@ -567,7 +594,9 @@ class ScheduledExport(models.Model):
     @staticmethod
     def _csv_safe(value):
         text = '' if value is None else str(value)
-        if text[:1] in CSV_FORMULA_PREFIXES:
+        # A minus sign starts a formula too, but -5 as a number must stay one.
+        if text[:1] in CSV_FORMULA_PREFIXES or (
+                isinstance(value, str) and text[:1] == '-'):
             # Neutralise a value the recipient's spreadsheet would run.
             return "'" + text
         return text
@@ -665,7 +694,7 @@ class ScheduledExport(models.Model):
         # with the mail once it has been sent: nothing is stored in Odoo.
         attachment = self.env['ir.attachment'].sudo().create({
             'name': filename,
-            'datas': base64.b64encode(payload),
+            'raw': payload,
             'type': 'binary',
             'mimetype': MIMETYPES.get(file_format, 'application/octet-stream'),
             'res_model': 'mail.message',
@@ -702,6 +731,13 @@ class ScheduledExport(models.Model):
             raise UserError(_(
                 'The export "%s" has no recipient with an email address.'
             ) % (self.name or ''))
+        # All exports of one run share a cache. Without this, values read for
+        # one "Run As" user could end up in the file of the next one.
+        if hasattr(self.env, 'invalidate_all'):
+            self.env.invalidate_all()
+        else:
+            self.flush()
+            self.invalidate_cache()
         model = self._readable_model()
         # Headings, cell values, the file name and the email are all produced
         # in the run-as user's language, not the language of whoever (or
@@ -733,6 +769,10 @@ class ScheduledExport(models.Model):
         mail = localized._create_mail(filename, payload, file_format, body)
         if force_send:
             mail.send(raise_exception=False)
+            if mail.exists() and mail.state == 'exception':
+                # Raising rolls everything back: nothing stays queued.
+                raise UserError(_('The email could not be sent: %s')
+                                % (mail.failure_reason or ''))
         self.sudo().write({
             'last_run': now, 'last_run_rows': len(rows),
             'last_run_state': 'success', 'last_error': False,
@@ -790,6 +830,7 @@ class ScheduledExport(models.Model):
     def action_run_now(self):
         """Build and send the file immediately, whatever the schedule says."""
         self.ensure_one()
+        self._check_run_as_permission()
         mail = self._run_export(force_send=True)
         if not mail:
             return self._notify(_(
@@ -803,6 +844,7 @@ class ScheduledExport(models.Model):
     def action_preview(self):
         """Open the records the next run would export. Sends nothing."""
         self.ensure_one()
+        self._check_run_as_permission()
         model = self._readable_model()
         domain = self._parse_filter_domain()
         records = model.search(domain, limit=MAX_ROWS)

@@ -4,20 +4,38 @@
         <p style="margin: 0; font-size: 18px; color: #f0a830;">Know who archived it, and when.</p>
     </div>
 
-    <p style="font-size: 16px; margin-top: 24px;">"Where did that customer go?" Archiving hides a record from everyone in one click, and Odoo keeps no trace of who did it. This module posts a short note in the record's chatter every time it is archived or restored &mdash; the user and the moment, permanently.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+    <p style="font-size: 16px; margin-top: 24px;">"Where did that customer go?" Archiving hides a record from everyone in one click, and Odoo keeps no trace of who did it. This module posts a short note in the record's chatter every time it is archived or restored &mdash; the user and the moment.
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
-        <li><strong>Zero configuration</strong> &mdash; works on every model with a chatter and an active flag.</li>
+        <li><strong>Zero configuration</strong> &mdash; works on every model with a chatter and an active flag, custom <code>x_active</code> ones included.</li>
+        <li><strong>Every user</strong> &mdash; users without an email address are logged too.</li>
         <li><strong>Only real changes</strong> &mdash; re-saving an already archived record logs nothing.</li>
         <li><strong>Batch safe</strong> &mdash; archiving fifty records logs on each of them.</li>
         <li><strong>Never blocks work</strong> &mdash; if logging fails for any reason, archiving still succeeds.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-chatter.png" alt="01-chatter" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every archive and restore is written to the record&rsquo;s chatter &mdash; who did it and exactly when, kept with the record forever.</p>
+        <img src="screen-1.png" alt="One click hides a customer from everyone" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One click hides a customer from everyone</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="One click hides a customer from everyone" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One click hides a customer from everyone</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="A note now says who archived it" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A note now says who archived it</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Weeks later, the answer is still there" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Weeks later, the answer is still there</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Restoring it is logged too" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Restoring it is logged too</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -34,13 +52,13 @@
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Usage</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
-        <li>Archive any record (customer, product, employee, pricelist) from the Action menu or its form.</li>
+        <li>Archive any record (customer, product, employee) from the Action menu or its form.</li>
         <li>Open the record and read its chatter: a note names who archived it and when.</li>
         <li>Restoring the record logs a matching note, so the full history stays in one place.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">The same code on every supported series (14.0 &ndash; 20.0).</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

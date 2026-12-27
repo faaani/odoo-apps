@@ -2,12 +2,12 @@
 # Part of mail_bounce_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Email Bounce Report',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Read-only report of contacts whose emails bounce: bounce count, threshold flag, blacklist status and last bounced message.',
     'description': """
 Odoo counts bounces per contact in the standard "Bounce" field
-(res.partner.message_bounce) and quietly stops treating an address as usable
-once it climbs, but there is no screen anywhere that shows who is bouncing.
+(res.partner.message_bounce) and its Discuss app drops a contact from a channel
+once that counter reaches 10, but there is no screen anywhere that shows who is bouncing.
 A mailing list therefore decays invisibly.
 
 This module adds a read-only report listing every contact that either has a
@@ -31,11 +31,11 @@ status or bounce month.
 The report is a single database view - no per-contact loop and no writes at
 all. It never changes a contact, never resets a bounce counter and never adds
 or removes a blacklist entry; it only links out to the contact and to the
-blacklist. Visible to Settings / Administration users only, and it never shows
-a contact the standard Contacts list would hide from that user.
+blacklist. Visible to Settings / Administration users only, and the record rules on
+contacts apply to the report too.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Marketing',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

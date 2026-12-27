@@ -416,6 +416,20 @@ msgid "Ticked when the database holds more tables than the list shows."
 msgstr ""
 
 #. module: database_size_report
+#: model:ir.model.fields,field_description:database_size_report.field_database_size_report_line__index_mb
+#: model_terms:ir.ui.view,arch_db:database_size_report.database_size_report_line_view_tree
+#: model_terms:ir.ui.view,arch_db:database_size_report.database_size_report_view_form
+msgid "Indexes (MB)"
+msgstr ""
+
+#. module: database_size_report
+#: model:ir.model.fields,field_description:database_size_report.field_database_size_report_line__table_mb
+#: model_terms:ir.ui.view,arch_db:database_size_report.database_size_report_line_view_tree
+#: model_terms:ir.ui.view,arch_db:database_size_report.database_size_report_view_form
+msgid "Table (MB)"
+msgstr ""
+
+#. module: database_size_report
 #: model:ir.model.fields,field_description:database_size_report.field_database_size_report_line__total_mb
 #: model_terms:ir.ui.view,arch_db:database_size_report.database_size_report_line_view_tree
 #: model_terms:ir.ui.view,arch_db:database_size_report.database_size_report_view_form

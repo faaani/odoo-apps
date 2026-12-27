@@ -8,7 +8,7 @@ Reference field without a second look. This module checks the reference against
 every other non-cancelled sale order of the same customer the moment you type
 it, and blocks confirmation of a duplicate.
 
-Free and open source (LGPL-3), for Odoo 14.0 through 19.0.
+Free and open source (LGPL-3), for Odoo 14.0 through 20.0.
 
 ## Features
 
@@ -25,7 +25,8 @@ Free and open source (LGPL-3), for Odoo 14.0 through 19.0.
 - **Forgiving comparison** - trimmed and case-insensitive; cancelled orders are
   ignored.
 - **Controlled exceptions** - users in the *Allow duplicate customer
-  references* group (administrators by default) can confirm anyway.
+  references* group (administrators by default) can confirm anyway; their
+  warning does not say that confirmation is blocked.
 - **No new models, no configuration** - depends on the standard `sale` module
   only.
 

@@ -40,7 +40,7 @@ class FailedMailRetryWizard(models.TransientModel):
     line_ids = fields.One2many(
         'failed.mail.retry.line', 'wizard_id', string='Failed Messages')
     failed_total = fields.Integer(
-        string='Failed Messages', readonly=True,
+        string='Total Failed', readonly=True,
         help='Total number of messages in Delivery Failed state in the scope '
              'of this screen, whether or not they all fit on it.',
     )

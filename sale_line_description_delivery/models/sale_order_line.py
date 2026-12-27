@@ -40,8 +40,10 @@ class SaleOrderLine(models.Model):
                 if pname and pname not in product_names:
                     product_names.append(pname)
         for product_name in product_names:
-            if name.startswith(product_name):
-                return name[len(product_name):].strip('\n ').strip()
+            rest = name[len(product_name):]
+            # "Chairs for the hall" does not start with the product "Chair"
+            if name.startswith(product_name) and rest[:1] in ('', '\n', '\r'):
+                return rest.strip()
         return name if name not in product_names else ''
 
     # 19.0 dropped the group_id parameter from this hook
@@ -50,6 +52,6 @@ class SaleOrderLine(models.Model):
         if self._sld_enabled():
             description = self._sld_picking_description()
             if description:
-                # picked up by stock.rule via _get_custom_move_fields
-                values['description_picking'] = description
+                # picked up by stock.rule
+                values['sld_description'] = description
         return values

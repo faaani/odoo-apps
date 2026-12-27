@@ -2,8 +2,7 @@
 
 Fair automatic CRM lead distribution - free, for every sales team.
 
-Automatic lead distribution is an Enterprise-only feature in standard Odoo. This
-module adds a simple, fair alternative: tick a **Round Robin** checkbox on any
+This module adds a simple, fair way to distribute leads: tick a **Round Robin** checkbox on any
 sales team and every new lead or opportunity created on that team *without* a
 salesperson is assigned to the team members in strict rotation - first member,
 second member, third member, then back to the first.
@@ -23,7 +22,9 @@ second member, third member, then back to the first.
   (capped at 500 per run, a failure on one team never blocks the others).
 - **Respects manual choices** - a lead created with a salesperson is never
   touched, and nothing is ever *re*assigned.
-- **Skips archived users** - deactivated members simply drop out of the rotation.
+- **Skips archived and paused members** - archived users, and members paused
+  for assignment in Odoo (skip/pause auto assignment or capacity 0, Odoo 15+),
+  get no turn; the others keep their order.
 - No new models, no extra permissions, depends on `crm` only.
 
 ## Installation
@@ -52,8 +53,7 @@ second member, third member, then back to the first.
 ## Limitations (honest ones)
 
 - This is a **simple fair rotation** - not the weighted, capacity-based,
-  domain-filtered assignment of Odoo Enterprise or the probabilistic
-  Rule-Based Assignment built into newer Community versions. It is meant to be
+  domain-filtered Rule-Based Assignment built into Odoo 15 and later. It is meant to be
   predictable and zero-config instead.
 - It **never reassigns** a lead that already has a salesperson - manual choices
   always win.
@@ -64,8 +64,11 @@ second member, third member, then back to the first.
 - If you also enable Odoo's own opt-in Rule-Based Assignment (Community
   15.0+) on a team, the catch-up cron leaves that team to Odoo to avoid
   competing assignments; creation-time rotation still applies.
-- If the member the pointer references leaves the team, the rotation restarts
-  at the first member.
+- To pause one member (holiday, sick leave), switch on **Rule-Based
+  Assignment** in the CRM settings (manual is enough) to see the pause setting
+  on the team member. There is no calendar or time-off check.
+- On a team without a company whose members are allowed in different
+  companies, the single turn pointer does not guarantee equal shares.
 - On Odoo 19, email-gateway leads on a round-robin team with *no* members are
   assigned to the team leader by Odoo itself, not left unassigned.
 

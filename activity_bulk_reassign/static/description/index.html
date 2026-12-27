@@ -5,10 +5,10 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">When a colleague resigns, changes team or simply goes on holiday, every open activity stays pinned to their name: to-dos, calls, meetings, scheduled follow-ups. Odoo only lets you move them one record at a time. This module adds a <strong>Reassign Activities</strong> wizard: pick the person leaving, pick the person taking over, see how many activities match, and hand them all over at once.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
-        <li><strong>One action</strong> &mdash; every open activity of a user moves to a colleague in a single click.</li>
+        <li><strong>One action</strong> &mdash; the open activities of a user that you are allowed to reassign move to a colleague in a single click.</li>
         <li><strong>Precise filters</strong> &mdash; narrow the hand-over by activity type and by due-date range.</li>
         <li><strong>Preview before you commit</strong> &mdash; the wizard shows how many activities match while you change the filters.</li>
         <li><strong>Audit trail</strong> &mdash; a note is logged in the chatter of every affected document, listing what moved and between whom.</li>
@@ -19,13 +19,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #ffc759; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-wizard.png" alt="Reassign Activities wizard" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick the user leaving and the user taking over, optionally filter by activity type and due date &mdash; the wizard counts the matching open activities before anything is moved.</p>
+        <img src="screen-1.png" alt="Imran&#x27;s account is archived, the work is not" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Imran&#x27;s account is archived, the work is not</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-note.png" alt="Hand-over note logged in the chatter" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Each affected document keeps a note of the hand-over, and the activity now shows the new assignee.</p>
+        <img src="screen-2.png" alt="Choose who leaves and who takes over" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose who leaves and who takes over</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="See the count, then click once" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See the count, then click once</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="All five now belong to Sara" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">All five now belong to Sara</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Each document keeps a note of the hand-over" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Each document keeps a note of the hand-over</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #ffc759; padding-bottom: 6px;">Installation</h2>
@@ -54,6 +67,7 @@
 
     <h2 style="border-bottom: 2px solid #ffc759; padding-bottom: 6px;">Version notes</h2>
     <ul style="font-size: 15px; line-height: 1.7;">
+        <li>Activities on a record you are not allowed to edit stay where they are when you hand them to somebody else (Odoo refuses that move); the rest is moved and you are told how many stayed. Records you cannot open, for instance in a company you have not selected, are not counted.</li>
         <li>From 17.0 on, Odoo keeps completed activities as archived records; the wizard skips them, exactly as it skips the ones older series delete.</li>
         <li>Up to Odoo 16.0, Odoo itself refuses to assign an activity to someone who cannot open the related document, and it refuses the whole batch. The wizard reports that refusal instead of moving part of the selection; from 17.0 on, Odoo dropped that check.</li>
     </ul>

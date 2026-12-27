@@ -645,3 +645,8 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:archive_reason_log.archive_reason_wizard_view_form
 msgid "will be archived."
 msgstr ""
+
+#. module: archive_reason_log
+#, python-format
+msgid "Odoo did not archive this record."
+msgstr ""

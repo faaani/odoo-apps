@@ -39,8 +39,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_below_cost_warning/models/sale_order_line.py:0
 msgid ""
-"\"%(line)s\" sells at %(price)s %(currency)s per %(uom)s after discount, "
-"below its cost of %(cost)s %(currency)s."
+"\"%(line)s\" sells at %(price)s %(currency)s per %(uom)s after discount and "
+"without tax, below its cost of %(cost)s %(currency)s."
 msgstr ""
 
 #. module: sale_below_cost_warning

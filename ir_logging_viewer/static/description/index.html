@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Odoo can write its log records into the database table <code>ir_logging</code>, but the only screen for them is a bare list buried in the Technical menu: no level filter, no date range, no free-text search, and nothing that stops the table growing forever. This module turns that table into a screen an administrator can actually work with.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <div style="margin: 20px 0; padding: 16px 18px; background: #fff8e1; border-left: 4px solid #f0a830; border-radius: 6px;">
         <p style="margin: 0; font-size: 15px;"><strong>Read this first &mdash; what this module can and cannot show.</strong>
@@ -16,40 +16,37 @@
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Filter by level</strong> &mdash; one-click Errors, Warnings, Info and Debug filters. They match both the uppercase level names the server writes and the lowercase ones a Python server action writes.</li>
         <li><strong>Filter by logger</strong> &mdash; type part of a logger name (<code>odoo.sql_db</code>, <code>odoo.addons.mail</code>&hellip;) or of the function name.</li>
-        <li><strong>Filter by date</strong> &mdash; Today, Last 7 Days, Last 30 Days, plus the standard month / quarter / year date picker.</li>
+        <li><strong>Filter by date</strong> &mdash; Today, Last 7 Days, Last 30 Days (days start at midnight in your time zone), plus the standard month / quarter / year date picker.</li>
         <li><strong>Free-text search inside the message</strong> &mdash; find an exception class, a table name or a customer reference anywhere in the message body or traceback.</li>
         <li><strong>Group by level or logger</strong> &mdash; see at a glance which subsystem is producing the errors. Type and database are groupable too.</li>
         <li><strong>Short in the list, complete in the form</strong> &mdash; the list shows the first line of the message, shortened; the form shows the entire message and traceback, untouched. Nothing is truncated in storage.</li>
         <li><strong>Colour-coded rows</strong> &mdash; errors in red, warnings in orange, debug greyed out.</li>
         <li><strong>Retention window and daily cleanup</strong> &mdash; keep the last N days and let a scheduled action drop the rest, so the table cannot grow without bound.</li>
         <li><strong>Confirmed clear</strong> &mdash; a wizard that tells you how many entries it will delete and refuses to run until you tick the confirmation box.</li>
-        <li><strong>Administrator only</strong> &mdash; the menus, the viewer and the clear wizard are restricted to the Settings (<code>base.group_system</code>) group.</li>
+        <li><strong>Administrators only</strong> &mdash; the menus and the clear wizard are for the Settings (<code>base.group_system</code>) group. Ordinary, portal and public users cannot read the log. Odoo itself also lets the Access Rights administration group read and delete log entries; this module does not change that.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-log-list.png" alt="Server log list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every log entry Odoo stored in the database, newest first, colour-coded by level with a shortened message column.</p>
+        <img src="screen-1.png" alt="The log entries of the last 7 days" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The log entries of the last 7 days</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-search-filters.png" alt="Filters and group by" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters: errors, warnings, info, debug, server or client, today, last 7 or 30 days &mdash; plus group by level, logger, type, database or date.</p>
+        <img src="screen-2.png" alt="One click: only the errors" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One click: only the errors</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-group-by-level.png" alt="Grouped by level" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Grouped by level: how many errors, warnings and info entries there are, and which loggers produced them.</p>
+        <img src="screen-3.png" alt="Open one to read the whole traceback" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open one to read the whole traceback</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-clear-wizard.png" alt="Clear log entries wizard" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Clearing entries is opt-in: the wizard announces how many rows will go and refuses to run until the confirmation box is ticked.</p>
+        <img src="screen-4.png" alt="Clear old entries: see the count first" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Clear old entries: see the count first</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-entry-form.png" alt="Log entry form with full traceback" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The form keeps the message complete &mdash; the whole traceback is readable, together with the file, function and line that produced it.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="06-settings.png" alt="Retention setting" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The retention window in Settings drives a daily cleanup. It is off until you switch it on.</p>
+        <img src="screen-5.png" alt="Or delete old entries every day" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Or delete old entries every day</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -65,7 +62,7 @@
         <li>Optionally add <code>log_db_level = warning</code> (or <code>error</code>) so only the important records are stored; the default is <code>warning</code>.</li>
         <li>Go to <strong>Settings &rarr; General Settings &rarr; Server Logs</strong> and tick <strong>Delete Old Log Entries</strong>, then set <strong>Retention (days)</strong> &mdash; 30 is a sensible start. Leave it unticked and nothing is ever deleted.</li>
         <li>The scheduled action <em>Server Log Viewer: apply log retention</em> runs once a day. It is installed active, but does nothing at all while the retention setting is off.</li>
-        <li>Access is restricted to the <strong>Settings</strong> administration group; no other user can open the screen or clear entries.</li>
+        <li>The menus and the clear wizard are for the <strong>Settings</strong> administration group.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Usage</h2>
@@ -84,7 +81,7 @@
         <li>Grouping by <strong>Level</strong> groups on the raw value stored by the server. A Python server action that calls <code>log(message, level='info')</code> stores a lowercase value, so it forms its own group; the shipped level <em>filters</em> match both spellings.</li>
         <li>Free-text search on the message body scans the message column; on a very large log table that search is slower than the level or date filters.</li>
         <li>Deleting log entries is permanent. Nothing else is touched: no other record, no setting, no attachment, and never the server log file.</li>
-        <li>Identical behaviour on every supported series (14.0 &ndash; 19.0).</li>
+        <li>Identical behaviour on every supported series (14.0 &ndash; 20.0).</li>
     </ul>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">

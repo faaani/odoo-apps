@@ -7,9 +7,9 @@ This module puts the two users next to each other and answers the question prope
 * **Three columns** — only User A, only User B, shared.
 * **Effective groups by default** — every group the user is assigned plus every group those imply, followed transitively (a cycle in the implication graph terminates instead of hanging). That is what Odoo really checks in `has_group`.
 * **Assigned or implied, said out loud** — each line marks, per user, whether the group is Assigned on the form or Implied by another group.
-* **Assigned-only mode** — a second mode that compares just the ticked boxes, for when you are about to edit them. The column headers always say which of the two you are looking at.
-* **What the difference actually grants** — a table of the models one user can read, write, create or delete and the other cannot, computed from the access control lines of both users' effective groups.
-* **A one-way copy, behind a confirmation** — a dialog names the target, lists every group that would be added, and refuses to do anything until you tick the confirmation box.
+* **Assigned-only mode** — a second mode that compares just the groups given directly, for when you are about to edit them. The column headers always say which of the two you are looking at.
+* **What the difference actually grants** — a table of the models one user can read, write, create or delete and the other cannot, as Odoo itself answers for each of the two users.
+* **A one-way copy, behind a confirmation** — a dialog names the target, lists every group that would be added (also the ones that come by implication), and refuses to do anything until you tick the confirmation box.
 
 ## Installation
 1. Copy the `user_permission_diff` folder into your addons path (or install it from the Apps store).
@@ -27,7 +27,7 @@ This module puts the two users next to each other and answers the question prope
 2. Pick User A (the reference — the one rights would be copied *from*) and User B (the one they would be copied *to*), then press Compare.
 3. Read the three columns. "Only User A" is the gap you are usually looking for; the "How A has it" column tells you whether the group is ticked on their form or comes from another group.
 4. Scroll to "Model permissions this difference grants" to see what the gap means in practice — which models one user may read, write, create or delete and the other may not.
-5. Switch Compare to "Assigned groups only" when you are about to edit the user form and want to see exactly the boxes you would have to tick.
+5. Switch Compare to "Assigned groups only" when you are about to edit the user form and want to see only the groups given directly.
 6. To close the gap, press "Copy missing groups from A to B". Read the list in the dialog, tick "I have read the list and want to grant these groups", then press "Grant these groups". Nothing is written until both of those happen.
 7. The comparison is rebuilt straight away, so you can see that the "Only User A" column is now empty and that what only User B has is untouched: the copy goes one way.
 8. To reverse a copy, open the target user's contact chatter, read the note listing exactly which groups were added, and untick them on the user form.
@@ -37,12 +37,12 @@ It only ever **adds**. Groups are written with link commands, never with a repla
 
 Only the groups the source user is *assigned* are written — the implied ones follow from them. That is the smallest write that closes the gap, and it keeps the target's user form readable afterwards.
 
-The superuser (id 1) and the default administrator account are refused as targets, at the moment of the write and not only when the dialog is opened. The list of groups is recomputed on the server from the two users when you press Grant, so a payload forged over RPC cannot widen it, and your own Settings rights are re-checked there too.
+The superuser (id 1) and the default administrator account are refused as targets, at the moment of the write and not only when the dialog is opened. The list of groups is recomputed on the server from the two users when you press Grant, so a payload forged over RPC cannot widen it; if it is no longer the list you read, nothing is granted, and your own Settings rights are re-checked there too.
 
 What was granted — source user, group names, who did it — is written in the chatter of the target user's contact record.
 
 ## Limitations
-**Groups only.** Record rules (`ir.rule`) and field-level access are not compared, and the model table is built from access control lines alone — two users with exactly the same groups can still see different *records*, and this module will report them as identical. Multi-company access, which is not a group, is not part of the comparison either.
+**Groups only.** Record rules (`ir.rule`) and field-level access are not compared, and the model table is per model — two users with the same rights on a model can still see different *records*, and this module will report them as identical. Multi-company access, which is not a group, is not part of the comparison either.
 
 The model table is capped at 200 rows per side. When the difference covers more models than that (a brand-new user against a full administrator, typically) the wizard says so on screen rather than truncating silently.
 
@@ -53,11 +53,11 @@ Odoo does not allow mixing user types, so copying internal groups onto a portal 
 Access is reserved to users with Settings / Administration rights, in both directions: a user without it can neither compare nor copy. That is deliberate — the comparison exposes the whole permission map of the database.
 
 ## Performance
-The transitive closure of the implied-groups graph and the per-group access map are each computed in a single recursive/aggregate SQL statement, not by browsing tables row by row, so the cost does not grow with the number of users. The model table is capped at 200 rows per side and says so when it truncates.
+The implied groups are followed in one recursive SQL statement. The model table asks Odoo four questions per model and user, from its access cache. The model table is capped at 200 rows per side and says so when it truncates.
 
-Identical features and identical results on every supported series (14.0 – 19.0). Series 14.0 to 18.0 store the implied groups on the user record when the user form is saved, while 19.0 stores only the groups that were explicitly assigned; the effective comparison gives the same answer on both, which is exactly why it exists.
+Odoo 14.0 to 20.0. Series 14.0 to 18.0 store implied groups on the user too, so there "Assigned" means a group that no other group of the user implies. On 20.0, where an access line can be limited by a domain, a right in the model table may cover only some records.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

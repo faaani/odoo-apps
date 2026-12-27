@@ -171,8 +171,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/sequence_gap_report/wizard/sequence_gap_report.py:0
 msgid ""
-"Only documents you are allowed to read are counted, so numbers hidden by "
-"access rights appear here as gaps."
+"Documents you may not read are not named, and their numbers are not reported "
+"as gaps. A series in which you can read no document is left out."
 msgstr ""
 
 #. module: sequence_gap_report
@@ -275,8 +275,8 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sequence_gap_report.sequence_gap_report_view_form
 msgid ""
 "The scan only reads document numbers: nothing is created, modified or renumbered.\n"
-"                    Documents you are not allowed to read are not counted, so numbers hidden by access\n"
-"                    rights are reported as gaps.\n"
+"                    Documents you may not read are not named, and their numbers are not reported\n"
+"                    as gaps.\n"
 "                    Usual models are <code>account.move</code> (invoices and journal entries),\n"
 "                    <code>sale.order</code>, <code>purchase.order</code> and <code>stock.picking</code>."
 msgstr ""
@@ -314,4 +314,15 @@ msgstr ""
 #. module: sequence_gap_report
 #: model_terms:ir.ui.view,arch_db:sequence_gap_report.sequence_gap_report_view_form
 msgid "e.g. name"
+msgstr ""
+
+#. module: sequence_gap_report
+#. odoo-python
+#: code:addons/sequence_gap_report/wizard/sequence_gap_report.py:0
+msgid "(a document you may not read)"
+msgstr ""
+
+#. module: sequence_gap_report
+#: model:ir.model.fields,field_description:sequence_gap_report.field_sequence_gap_line__series_owner
+msgid "Company / Journal"
 msgstr ""

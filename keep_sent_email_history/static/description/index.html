@@ -9,7 +9,7 @@
         <strong>Settings &rarr; Technical &rarr; Emails stays empty</strong>, and when a customer says
         "I never received that", you have nothing to show. This module keeps every sent email with a
         configurable retention period, turning the Emails screen into a real audit trail.
-        <strong>Free and open source (LGPL-3), identical behavior on Odoo 14.0 through 19.0.</strong>
+        <strong>Free and open source (LGPL-3), identical behavior on Odoo 14.0 through 20.0.</strong>
     </p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
@@ -20,17 +20,22 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
-        <div style="margin: 18px 0;">
-        <img src="01-settings.png" alt="01-settings" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Settings &rarr; General Settings &rarr; Discuss: keeping is on out of the box, with a 365-day retention you can change (0 = keep forever).</p>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Sent emails stay in the list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Sent emails stay in the list</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-emails-kept.png" alt="02-emails-kept" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Technical &rarr; Emails is no longer empty: notification and template emails stay listed after sending, with recipients, dates and status.</p>
+        <img src="screen-2.png" alt="Open one to see exactly what was sent" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open one to see exactly what was sent</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-emails-filter.png" alt="03-emails-filter" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The "Kept by Email History" filter shows exactly which emails this module preserved.</p>
+        <img src="screen-3.png" alt="Choose how many days to keep them" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose how many days to keep them</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="One filter shows the emails it kept" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One filter shows the emails it kept</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -42,7 +47,7 @@
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Configuration</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
-        <li>Go to <strong>Settings &rarr; General Settings</strong>, scroll to the <strong>Discuss</strong> section and find <strong>Keep Sent Email History</strong>.</li>
+        <li>Go to <strong>Settings &rarr; General Settings</strong>, scroll to the <strong>Emails</strong> section and find <strong>Keep Sent Email History</strong>.</li>
         <li>Set <strong>Email Retention (days)</strong> &mdash; kept emails older than this are deleted by a daily job. Use <strong>0</strong> to keep emails forever.</li>
         <li>Click <strong>Save</strong>.</li>
     </ol>
@@ -54,10 +59,12 @@
         <li>The daily scheduled action <em>"Emails: purge kept history past retention"</em> enforces your retention window automatically.</li>
         <li>Switching the feature off stops keeping new emails; already-kept emails remain until retention removes them.</li>
         <li><strong>Credential emails are never kept</strong> &mdash; password reset, signup invitation and portal invitation emails contain live login-token links, so Odoo deletes them as usual. As a defensive net, any email whose body contains a <code>/web/signup</code> or <code>/web/reset_password</code> link is excluded from retention too.</li>
+        <li><strong>Customer emails are kept without their login token</strong> &mdash; the "View" button of a quotation or invoice sent to a customer without an account carries a login token. The customer gets the working link; the stored copy has the token removed as soon as the email has been sent.</li>
+        <li>Kept copies of emails that Odoo would have deleted stay in Technical &rarr; Emails and do not appear in the chatter of customers or documents.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Behavior is identical on every supported series (14.0 &ndash; 19.0). Only internal view markup differs per version.</p>
+    <p style="font-size: 15px;">Behavior is identical on every supported series (14.0 &ndash; 20.0). Only internal view markup differs per version.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

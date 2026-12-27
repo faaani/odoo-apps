@@ -2,7 +2,7 @@
 # Part of auth_login_lockout. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Login Attempt Throttling and Lockout',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Lock a login out for a few minutes after repeated failed password attempts, record every attempt and alert administrators.',
     'description': """
 Out of the box Odoo accepts an unlimited number of wrong passwords on the login
@@ -20,7 +20,10 @@ This module adds the missing brake.
   knocking at a locked login does not extend the one already running. An
   attacker who keeps trying can still trigger a fresh lockout each time one
   lapses, so any administrator can release a lockout immediately.
-* A successful login clears the counter.
+* A successful login clears the failures from the same address.
+* An address an account has already logged in from is counted on its own, so a
+  stranger cannot lock the user out there.
+* XML-RPC / JSON-RPC password calls are counted too; API keys keep working.
 * Unknown logins are throttled exactly like real ones, so the login screen
   cannot be used to find out which e-mail addresses are real accounts.
 * Optional e-mail alert to every Settings administrator when a lockout starts
@@ -34,8 +37,8 @@ Everything is configured in Settings - General Settings - Login Security.
 The attempt log lives in Settings - Users and Companies - Login Attempts and is
 visible to Settings administrators only.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Extra Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

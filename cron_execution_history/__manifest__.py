@@ -29,8 +29,8 @@ daily cleanup keep it bounded. Set the retention to 0 to keep everything.
 Recording of successful runs can be switched off to keep failures only, and the
 whole feature can be switched off from Settings.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

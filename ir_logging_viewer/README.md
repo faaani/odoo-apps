@@ -3,7 +3,7 @@
 Read the log entries Odoo stores in the database — filter by level, logger, date
 and message text, with a retention cleanup — without opening an SSH session.
 
-Free and open source (LGPL-3). Supported on Odoo 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0.
+Free and open source (LGPL-3). Supported on Odoo 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 and 20.0.
 
 ## Read this first — what this module can and cannot show
 
@@ -25,7 +25,8 @@ log entries itself.
   server action writes.
 - **Filter by logger** — search part of a logger name (`odoo.sql_db`,
   `odoo.addons.mail`…) or of the function name.
-- **Filter by date** — Today, Last 7 Days, Last 30 Days, plus the standard
+- **Filter by date** — Today, Last 7 Days, Last 30 Days (days start at midnight
+  in your time zone), plus the standard
   month / quarter / year date picker.
 - **Free-text search inside the message** — find an exception class, a table name or
   a reference anywhere in the message body or traceback.
@@ -35,8 +36,10 @@ log entries itself.
 - **Colour-coded rows** — errors red, warnings orange, debug greyed out.
 - **Retention window and daily cleanup** so the table cannot grow without bound.
 - **Confirmed clear wizard** that announces how many entries it will delete.
-- **Administrator only** — menus, viewer and wizard are restricted to
-  `base.group_system`.
+- **Administrators only** — the menus and the clear wizard are for the Settings
+  group (`base.group_system`). Ordinary, portal and public users cannot read the
+  log. Odoo itself also lets the *Access Rights* administration group read and
+  delete log entries; the module does not change that.
 
 ## Installation
 
@@ -58,8 +61,7 @@ log entries itself.
    and nothing is ever deleted.
 4. The scheduled action *Server Log Viewer: apply log retention* runs once a day. It is
    installed active, but does nothing while the retention setting is off.
-5. Access is restricted to the **Settings** administration group; no other user can
-   open the screen or clear entries.
+5. The menus and the clear wizard are for the **Settings** administration group.
 
 ## Usage
 
@@ -89,7 +91,7 @@ log entries itself.
   table that is slower than the level or date filters.
 - Deleting log entries is permanent. Nothing else is touched: no other record, no
   setting, no attachment, and never the server log file.
-- Identical behaviour on every supported series (14.0 – 19.0).
+- Identical behaviour on every supported series (14.0 – 20.0).
 
 ## Support
 

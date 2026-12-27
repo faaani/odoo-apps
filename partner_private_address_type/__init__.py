@@ -3,6 +3,7 @@
 import logging
 
 from . import models
+from . import wizard
 
 _logger = logging.getLogger(__name__)
 
@@ -24,6 +25,16 @@ def post_init_hook(env):
         _logger.info(
             "partner_private_address_type: reset %d user-linked private "
             "partner(s) to 'other': %s", len(partners), partners.mapped('display_name'))
+    # contacts below a private address carry a copy of it: hide them as well
+    Partner = env['res.partner'].sudo().with_context(active_test=False)
+    private = Partner.search([('type', '=', 'private')])
+    below = Partner.search([('id', 'child_of', private.ids), ('type', '!=', 'private'),
+                            ('user_ids', '=', False)]) if private else Partner
+    if below:
+        below.with_context(private_address_setup=models.res_partner.SETUP).write({'type': 'private'})
+        _logger.warning(
+            "partner_private_address_type: %d contact(s) below a private address "
+            "are now private too (ids %s)", len(below), below.ids)
 
 
 def uninstall_hook(env):
@@ -34,6 +45,11 @@ def uninstall_hook(env):
     net: the selection_add ondelete policy would fall back to 'contact' for
     any row this hook could not reach.)
     """
-    env['res.partner'].with_context(active_test=False).sudo().search(
-        [('type', '=', 'private')]
-    ).write({'type': 'other'})
+    partners = env['res.partner'].with_context(active_test=False).sudo().search(
+        [('type', '=', 'private')])
+    if partners:
+        _logger.warning(
+            "partner_private_address_type: %d private address(es) become "
+            "'Other Address' and are visible to all internal users (ids %s)",
+            len(partners), partners.ids)
+        partners.write({'type': 'other'})

@@ -18,6 +18,8 @@ Archiving hides records, so the module is deliberately cautious:
 - users, companies and technical (ir.*) models are refused outright — and so are the contact records behind a user or a company, even on a plain "stale contacts" rule;
 - a model with no Active field is rejected when the rule is saved, as is a filter that does not apply to it;
 - one record that cannot be archived is logged and skipped, it never aborts the run;
+- records are archived like with the Archive menu, so the model's own checks and follow-ups apply (what it archives along with a record included);
+- Preview tells you when some of the matching records are hidden from you, for example in another company;
 - only administrators (Settings access) can see or edit rules.
 
 ## Installation
@@ -43,9 +45,9 @@ Archiving hides records, so the module is deliberately cautious:
 7. A rule applies to every company in the database — add a company condition to the filter if you want to limit it — and archives at most a few thousand records per run, continuing on the following days until it has caught up.
 
 ## Notes
-Identical behavior on every supported series (14.0 – 19.0). The scheduled action is configured per series so it keeps running instead of firing once.
+Identical behavior on every supported series (14.0 – 20.0). The scheduled action is configured per series so it keeps running instead of firing once.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

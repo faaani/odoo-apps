@@ -2,7 +2,7 @@
 # Part of auto_archive_stale_records. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Automatic Archiving Rules',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Archive stale records automatically: pick a model, a filter and an age, a daily job does the rest.',
     'description': """
 Lost leads from 2019, tasks closed two years ago, contacts nobody has touched
@@ -25,8 +25,8 @@ Because archiving hides records, the module is deliberately cautious:
   nothing;
 * one failing record is logged and skipped, it never aborts the run.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
