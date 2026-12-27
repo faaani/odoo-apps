@@ -7,15 +7,16 @@ import werkzeug.utils
 from odoo import _, http
 from odoo.exceptions import AccessDenied, UserError
 from odoo.http import request
-from odoo.service import security
 
 _logger = logging.getLogger(__name__)
 
 
 class PasswordExpiryController(http.Controller):
 
+    # website=True: with the Website app the login layout cannot render without it
     @http.route('/password_expiry/change', type='http', auth='user',
-                methods=['GET', 'POST'])
+                methods=['GET', 'POST'], website=True, multilang=False,
+                sitemap=False)
     def password_expiry_change(self, **post):
         """Change-password page an expired user is sent to.
 
@@ -35,7 +36,7 @@ class PasswordExpiryController(http.Controller):
             confirm_password = post.get('confirm_password') or ''
             if not new_password or new_password != confirm_password:
                 values['error'] = _('The two new passwords do not match.')
-            elif new_password == old_password:
+            elif new_password.strip() == old_password.strip():  # core strips it
                 values['error'] = _('The new password must be different from the current one.')
             else:
                 try:
@@ -48,8 +49,8 @@ class PasswordExpiryController(http.Controller):
                     # The session token is derived from the password hash, so a
                     # change invalidates the running session: refresh it or the
                     # user is bounced straight back to the login screen.
-                    request.session.session_token = security.compute_session_token(
-                        request.session, request.env)
+                    request.session.session_token = request.env.user._compute_session_token(
+                        request.session.sid)
                     _logger.info('Password expiry: %r set a new password.', user.login)
                     return werkzeug.utils.redirect('/', 303)
         return request.render('password_expiry_policy.change_password_page', values)

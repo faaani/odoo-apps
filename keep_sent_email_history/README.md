@@ -4,7 +4,7 @@ Odoo deletes most notification and template emails from the mail queue right
 after sending — **Settings → Technical → Emails stays empty** and you cannot
 audit what was actually emailed, to whom, and when. This module keeps every
 sent email, with a configurable retention period and a daily cleanup job so
-the database does not grow forever. Free, LGPL-3, Odoo 14.0 – 19.0.
+the database does not grow forever. Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Installation
 1. Install from **Apps** (search "Keep Sent Email History").
@@ -31,14 +31,20 @@ the database does not grow forever. Free, LGPL-3, Odoo 14.0 – 19.0.
 - **Credential emails are never kept.** Password reset and signup invitation
   emails (user records) and portal invitation emails (portal access wizard)
   contain live login-token links, so the module always lets Odoo delete them
-  as usual. As a defensive net, any email whose body contains a
-  `/web/signup` or `/web/reset_password` link is excluded from retention too,
-  whatever document it belongs to.
+  as usual. As a defensive net, any email whose body contains a `/web/signup`
+  or `/web/reset_password` link is excluded from retention too.
+- **Customer emails are kept without their login token.** The "View" button of
+  a quotation or invoice sent to a customer without an account carries a login
+  token (`auth_signup_token=`). The customer gets the working link; the stored
+  copy has the token removed as soon as the email has been sent.
+- **Kept copies do not appear in chatter.** An email that Odoo would have
+  deleted stays visible in Technical → Emails (administrators), not on the
+  customer's or document's chatter.
 - The cleanup also removes kept emails that ended in a failed/cancelled state,
   so bounced mass emails cannot grow the database forever.
 
 ## Notes per version
-Identical behavior on all supported series (14.0 – 19.0); only view markup
+Identical behavior on all supported series (14.0 – 20.0); only view markup
 differs internally.
 
 ## Support

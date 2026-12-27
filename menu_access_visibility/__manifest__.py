@@ -2,7 +2,7 @@
 # Part of menu_access_visibility. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Menu Visibility by Group',
-    'version': '15.0.1.0.0',
+    'version': '15.0.1.0.1',
     'summary': 'See which groups can see each back end menu item, change them from one screen, and preview the menu of any user.',
     'description': """
 Hiding a menu from a group today means turning on developer mode, opening
@@ -81,9 +81,15 @@ Honest limitations
 * Everything is restricted to **Administration / Settings**
   (``base.group_system``), the group Odoo itself requires to write menu items -
   the screens, the models, and every field this module adds.
+
+Hiding a menu is not security
+-----------------------------
+The user keeps every access right and can still reach the records through links, search, other screens or the API. To protect data, change access rights or record rules.
+Administrators cannot lock themselves out of Settings.
+
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

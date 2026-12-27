@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">In standard Odoo that question means opening <em>Settings &rarr; Technical &rarr; Access Rights</em> and paging through the list one line at a time. This module turns those lines into a <strong>read-only matrix</strong>: one row per model and group, with a read, write, create and delete tick, plus filters by model, by group and by permission. It also resolves what a group really gets once inherited groups are taken into account, and lists the record rules with their domains.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>One row per model and group</strong> &mdash; when several modules add an access line for the same pair, they are merged the way Odoo merges them: a permission is granted as soon as one active line grants it. The row says how many lines it merged.</li>
@@ -19,25 +19,22 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #00a09d; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-access-rights-matrix.png" alt="Access Rights Matrix list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The matrix: model, group and the four permission ticks, with a compact <code>RWCD</code> summary column.</p>
+        <img src="screen-1.png" alt="Every model and group, with its four rights" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every model and group, with its four rights</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-grants-delete.png" alt="Everything that grants delete" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The <em>Grants Delete</em> filter: every model and group combination that allows deletion. Add a model to the search bar to narrow it to one document type.</p>
+        <img src="screen-2.png" alt="Who can delete contacts?" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Who can delete contacts?</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-filters.png" alt="Filters and group by" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters by permission, by global line, by missing access line and by model kind &mdash; and Group By model or group for the export shape you need.</p>
+        <img src="screen-3.png" alt="The intern inherits it from Branch Manager" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The intern inherits it from Branch Manager</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-rights-by-group.png" alt="Rights by group with inherited rights" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Rights by Group: the effective reach of a group, with <em>Direct</em>, <em>Inherited</em> and <em>Inherited From</em> columns showing exactly where each right comes from.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="05-record-rules.png" alt="Record rules with domains" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The record rules with their domains, their groups, and the operations they filter.</p>
+        <img src="screen-4.png" alt="Record rules show which records they reach" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Record rules show which records they reach</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #00a09d; padding-bottom: 6px;">Installation</h2>
@@ -57,9 +54,9 @@
     <h2 style="border-bottom: 2px solid #00a09d; padding-bottom: 6px;">Usage</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
         <li>Go to <strong>Settings &rarr; Users &amp; Companies &rarr; Access Rights Matrix</strong>.</li>
-        <li><strong>Access Rights Matrix</strong> &mdash; type a model in the search bar (for example <code>account.move</code>) and apply the <em>Grants Delete</em> filter to see exactly which groups may delete it.</li>
+        <li><strong>Access Rights Matrix</strong> &mdash; type a model in the search bar (for example <code>account.move</code>) and apply the <em>Grants Delete</em> filter to see which groups have an access line that allows deleting it (groups that imply them can delete too: see <em>Rights by Group</em>).</li>
         <li>Group by <strong>Model</strong> or by <strong>Group</strong>, then select all and use <strong>Export</strong> to hand the auditor either shape.</li>
-        <li><strong>Rights by Group</strong> &mdash; expand a group, or select groups in <em>Users &amp; Companies &rarr; Groups</em> and use <strong>Action &rarr; Effective Access Rights</strong>, to see every model that group reaches and where each right comes from.</li>
+        <li><strong>Rights by Group</strong> &mdash; expand a group, or select groups in <em>Users &amp; Companies &rarr; Groups</em> (Odoo shows that menu in developer mode) and use <strong>Action &rarr; Effective Access Rights</strong>, to see every model that group reaches and where each right comes from.</li>
         <li><strong>Record Rules Report</strong> &mdash; filter by model or group to read the domains that decide which records those groups actually see.</li>
     </ol>
 
@@ -74,7 +71,7 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #00a09d; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 19.0). The reports are database views computed on read, so they are always in step with the access lines and record rules currently installed &mdash; there is no cache to refresh and no scheduled job to run.</p>
+    <p style="font-size: 15px;">Same three reports on 14.0 to 20.0. Odoo 20 keeps access rights and record rules in one model (<code>ir.access</code>): a <em>Global Line</em> there is a permission of the group Everyone, a record rule is an access with a domain and belongs to at most one group, and <em>Grants Nothing</em> stays empty. The reports are database views computed on read, so they are always in step with the access lines and record rules currently installed &mdash; there is no cache to refresh and no scheduled job to run.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

@@ -54,11 +54,11 @@
                        filter_domain="['|', ('model_name', 'ilike', self), ('model_description', 'ilike', self)]"/>
                 <field name="field_list"/>
                 <filter string="Today" name="filter_today"
-                        domain="[('create_date', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)))]"/>
+                        domain="[('create_date', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
                 <filter string="Last 7 Days" name="filter_week"
-                        domain="[('create_date', '&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                        domain="[('create_date', '&gt;=', datetime.datetime.combine(context_today() - datetime.timedelta(days=7), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
                 <filter string="Last 30 Days" name="filter_month"
-                        domain="[('create_date', '&gt;=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                        domain="[('create_date', '&gt;=', datetime.datetime.combine(context_today() - datetime.timedelta(days=30), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
                 <separator/>
                 <filter string="Large Exports (100+ records)" name="filter_large"
                         domain="[('record_count', '&gt;=', 100)]"/>

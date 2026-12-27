@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- The learning time starts at the installation or update, and again after a new installation. -->
+    <record id="param_tracking_since" model="ir.config_parameter">
+        <field name="key">auto_deactivate_dormant_users.tracking_since</field>
+        <field name="value" eval="DateTime.now().strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+</odoo>

@@ -18,20 +18,22 @@ class DuplicateAttachmentClean(models.TransientModel):
     delete_count = fields.Integer(
         string='Copies To Delete (estimate)', compute='_compute_summary')
     keep_count = fields.Integer(
-        string='Copies Kept', compute='_compute_summary')
+        string='Extra Copies Kept', compute='_compute_summary')
     freed_display = fields.Char(
-        string='Redundant Space (estimate)', compute='_compute_summary')
+        string='Space To Free (estimate)', compute='_compute_summary')
     confirm = fields.Boolean(
         string='I understand the extra copies will be deleted permanently')
 
-    @api.depends('scan_id.line_ids.selected', 'scan_id.line_ids.copy_count')
+    @api.depends('scan_id.line_ids.selected', 'scan_id.line_ids.removable_count')
     def _compute_summary(self):
         for wizard in self:
             lines = wizard.scan_id.line_ids.filtered('selected')
             wizard.group_count = len(lines)
-            wizard.delete_count = sum(max(0, line.copy_count - 1) for line in lines)
-            wizard.keep_count = len(lines)
-            wizard.freed_display = format_bytes(sum(lines.mapped('wasted_bytes')))
+            wizard.delete_count = sum(lines.mapped('removable_count'))
+            wizard.keep_count = sum(
+                line.copy_count - 1 - line.removable_count for line in lines)
+            wizard.freed_display = format_bytes(sum(
+                line.file_size * line.removable_count for line in lines))
 
     def action_confirm(self):
         self.ensure_one()

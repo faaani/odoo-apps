@@ -11,7 +11,7 @@
         arrived &mdash; often days later. This module watches the queue and
         <strong>emails your administrators a summary of what is failing</strong>: subjects,
         recipients and the first error the mail server returned.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong>
     </p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
@@ -24,17 +24,18 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-settings.png" alt="01-settings" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One switch in Settings &rarr; General Settings, with the alert threshold and the age window below it.</p>
+        <img src="screen-1.png" alt="The mail password expired. Mails pile up." style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The mail password expired. Mails pile up.</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-alert-email.png" alt="02-alert-email" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The alert administrators receive: how many messages are stuck, and for each one the subject, the recipient and the error returned by the mail server.</p>
+        <img src="screen-2.png" alt="The administrators get an email" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The administrators get an email</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-stuck-queue.png" alt="03-stuck-queue" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The queue the alert is about &mdash; Settings &rarr; Technical &rarr; Email &rarr; Emails. Without this module nothing tells you it looks like this.</p>
+        <img src="screen-3.png" alt="Choose how many mails, and how old" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose how many mails, and how old</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Installation</h2>
@@ -54,14 +55,14 @@
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Usage</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
-        <li>The scheduled action "Email: alert on a stuck outgoing queue" runs every 4 hours and counts messages in <em>Outgoing</em> or <em>Delivery Failed</em> state older than the age window.</li>
+        <li>The scheduled action "Email: alert on a stuck outgoing queue" runs every 4 hours and counts messages in <em>Outgoing</em> or <em>Delivery Failed</em> state older than the age window (scheduled mails are counted from their send date).</li>
         <li>Above the threshold, every user with Settings access and an email address receives one summary of the 20 oldest stuck messages.</li>
-        <li>A further alert is not sent for another 24 hours, so a broken relay cannot turn into an inbox flood.</li>
+        <li>After a delivered alert, no further one is sent for 24 hours. An alert that cannot be sent is tried again at the next check.</li>
         <li>Open <strong>Settings &rarr; Technical &rarr; Email &rarr; Emails</strong> to inspect and retry the queue once the mail server is fixed.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0); only the settings-view markup and the <code>ir.cron</code> fields differ internally.</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0); only the settings-view markup and the <code>ir.cron</code> fields differ internally.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

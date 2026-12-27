@@ -9,31 +9,36 @@
         duplicate invoices &mdash; and Odoo accepts any value in the Customer Reference field without
         a second look. This module checks the reference against every other non-cancelled sale order
         of the same customer the moment you type it, and blocks confirmation of a duplicate.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong>
     </p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Warning while quoting</strong> &mdash; editing the Customer Reference (or changing the customer) pops a non-blocking warning naming the colliding orders.</li>
-        <li><strong>Hard stop at confirmation</strong> &mdash; confirming a duplicate raises a clear error listing up to 5 colliding orders, so it can be saved as a draft but never shipped by accident.</li>
+        <li><strong>Hard stop at confirmation</strong> &mdash; confirming a duplicate raises a clear error listing up to 5 colliding orders, so a salesperson can save it as a draft but cannot confirm it by accident.</li>
         <li><strong>Customer-wide matching</strong> &mdash; child contacts (invoice or delivery addresses) are matched through the commercial partner, so the same company cannot sneak a reference in via another address.</li>
         <li><strong>Sees past &quot;own documents only&quot;</strong> &mdash; the duplicate check itself runs with elevated rights, so a salesperson restricted to their own orders is still warned about a colleague's order; only order numbers the user is allowed to read are shown (otherwise just a count).</li>
         <li><strong>Forgiving comparison</strong> &mdash; trimmed and case-insensitive: <code>PO-123</code> and <code>po-123&nbsp;</code> are the same reference. Cancelled orders are ignored.</li>
-        <li><strong>Controlled exceptions</strong> &mdash; users in the <em>Allow duplicate customer references</em> group (administrators by default) can confirm anyway, for blanket orders and genuine re-orders.</li>
+        <li><strong>Controlled exceptions</strong> &mdash; users in the <em>Allow duplicate customer references</em> group (administrators by default) can confirm anyway, for blanket orders and genuine re-orders; their warning does not say that confirmation is blocked.</li>
         <li><strong>No new models, no configuration</strong> &mdash; a single lightweight check on <code>sale.order</code>; depends on the standard <code>sale</code> module only.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #ffb32e; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-customer-reference.png" alt="01-customer-reference" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The first order records the customer's PO number in the standard Customer Reference field &mdash; nothing new to learn.</p>
+        <img src="screen-1.png" alt="This customer PO is already on an order" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">This customer PO is already on an order</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-duplicate-warning.png" alt="02-duplicate-warning" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Typing the same reference on a second order for the same customer pops the warning immediately and names the colliding order.</p>
+        <img src="screen-2.png" alt="Type it again, even for another contact" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Type it again, even for another contact</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-bypass-group.png" alt="03-bypass-group" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The <em>Allow duplicate customer references</em> checkbox on the user form (Access Rights, developer mode): add the few users who may confirm genuine re-orders.</p>
+        <img src="screen-3.png" alt="Confirming the duplicate is blocked" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Confirming the duplicate is blocked</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="With its own PO, the order confirms" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">With its own PO, the order confirms</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #ffb32e; padding-bottom: 6px;">Installation</h2>

@@ -2,7 +2,7 @@
 # Part of activity_bulk_reassign. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Reassign Activities in Bulk',
-    'version': '15.0.1.0.0',
+    'version': '15.0.1.0.1',
     'summary': 'Move all open activities of one user to another in a single step.',
     'description': """
 When someone leaves the company or goes on holiday, their open activities - 
@@ -17,8 +17,8 @@ document so the handover stays auditable.
 Only the activities the current user is allowed to modify are ever touched,
 and finished or cancelled activities are always left alone.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Productivity',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

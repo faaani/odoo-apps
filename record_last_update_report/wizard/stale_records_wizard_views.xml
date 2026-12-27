@@ -49,15 +49,15 @@
                     </div>
                     <group>
                         <group string="What to Analyse">
-                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_id" attrs="{'readonly': [('state', '=', 'done')]}" options="{'no_create': True}"/>
                             <field name="model_name"/>
-                            <field name="extra_domain"
+                            <field name="extra_domain" attrs="{'readonly': [('state', '=', 'done')]}"
                                    placeholder="[(&quot;customer_rank&quot;, &quot;&gt;&quot;, 0)]"/>
                         </group>
                         <group string="How Old, How Many">
-                            <field name="age_days"/>
-                            <field name="include_archived"/>
-                            <field name="sample_limit"/>
+                            <field name="age_days" attrs="{'readonly': [('state', '=', 'done')]}"/>
+                            <field name="include_archived" attrs="{'readonly': [('state', '=', 'done')]}"/>
+                            <field name="sample_limit" attrs="{'readonly': [('state', '=', 'done')]}"/>
                         </group>
                     </group>
                     <group attrs="{'invisible': [('state', '!=', 'done')]}">

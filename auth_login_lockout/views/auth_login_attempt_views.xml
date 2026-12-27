@@ -14,6 +14,7 @@
                 <field name="ip"/>
                 <field name="result"/>
                 <field name="released" optional="show"/>
+                <field name="step" optional="hide"/>
             </tree>
         </field>
     </record>
@@ -33,6 +34,7 @@
                             <field name="create_date" string="When"/>
                             <field name="result"/>
                             <field name="released"/>
+                            <field name="step"/>
                         </group>
                     </group>
                 </sheet>

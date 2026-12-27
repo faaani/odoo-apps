@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Archiving hides a record from everyone with one click, and Odoo keeps no trace of <em>why</em>. Six months later, "why is this customer archived?" has no answer anywhere in the database. This module adds <strong>Archive with Reason</strong> to the Action menu: pick the records, choose a reason from a list you configure, add an explanation when the reason asks for one, and the reason is stored on each record, posted once in its chatter and written to a searchable log.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Reasons you control</strong> &mdash; order them, restrict a reason to specific models, and decide per reason whether a written explanation is <em>optional</em>, <em>required</em> or <em>not allowed</em>.</li>
@@ -14,6 +14,7 @@
         <li><strong>Restores are tracked</strong> &mdash; unarchiving a record clears the reason from the record and marks its log entry <em>Restored</em>, with the date and the user. The log is the source of truth, so it closes correctly even if the record's own reason column was wiped by an import or a script.</li>
         <li><strong>Safe by default</strong> &mdash; see "What is never touched" below.</li>
         <li><strong>Batch safe</strong> &mdash; every record is archived in its own savepoint, so one record that refuses to archive never aborts the rest; the result tells you how many failed and why. Up to 500 records per run, refused with a clear message beyond that rather than timing out halfway through.</li>
+        <li><strong>Each app's own checks still apply</strong> &mdash; records are archived through the same Odoo step as the standard Archive button, and every employee can use the dialog.</li>
         <li><strong>Tamper-resistant log</strong> &mdash; ordinary users can archive and read back their own entries, but cannot create, edit or delete log rows by any other route.</li>
     </ul>
 
@@ -27,29 +28,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f3a841; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-action-menu.png" alt="Archive with Reason in the Action menu" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Select the records, then Action &gt; Archive with Reason &mdash; right next to Odoo&rsquo;s own Archive.</p>
+        <img src="screen-1.png" alt="Tick the record you want to archive" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the record you want to archive</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-wizard.png" alt="The Archive with Reason dialog" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One dialog: how many records will really be archived, how many are skipped and why, the reason, its guidance text and the free-text explanation.</p>
+        <img src="screen-2.png" alt="Action, then Archive with Reason" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Action, then Archive with Reason</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="06-chatter.png" alt="The chatter note on an archived contact" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The record keeps its own explanation: one chatter note with the reason and the free text, stamped with the author and the moment.</p>
+        <img src="screen-3.png" alt="Pick a reason and say why" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick a reason and say why</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-archive-log.png" alt="The Archive Log report" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The Archive Log: record, model, reason, explanation, author, date and status &mdash; the greyed line came back from the archive.</p>
+        <img src="screen-4.png" alt="The reason stays on the record" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The reason stays on the record</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-log-grouped.png" alt="Filtering and grouping the Archive Log" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Filter on still archived, restored, archived by me or a date range; group by reason, model, author, status or month.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="05-reasons.png" alt="Configuring the archive reasons" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Your reason list, with the explanation policy per reason and a live count of how often each one was used.</p>
+        <img src="screen-5.png" alt="One log shows who, when and why" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One log shows who, when and why</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f3a841; padding-bottom: 6px;">How it relates to "Archive Audit Trail"</h2>
@@ -93,7 +91,7 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f3a841; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 19.0); only the view syntax differs between them.</p>
+    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 20.0); only the view syntax differs between them.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

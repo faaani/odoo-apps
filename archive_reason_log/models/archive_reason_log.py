@@ -39,6 +39,21 @@ class ArchiveReasonLog(models.Model):
     restore_user_id = fields.Many2one(
         'res.users', string='Restored by', readonly=True, ondelete='restrict')
 
+    def init(self):
+        """Keep the reasons stored on the records when this app is updated.
+
+        The fields sit on mail.thread, so apps loaded after this one own tables
+        with them. An update of this app alone does not load those apps again,
+        and Odoo would take the fields for removed ones and drop the columns.
+        Uninstalling still removes them.
+        """
+        super().init()
+        self.env.cr.execute("""
+            UPDATE ir_model_data SET noupdate = TRUE
+             WHERE module = 'archive_reason_log' AND model = 'ir.model.fields'
+               AND name ~ '__archive_reason(_note)?$' AND noupdate IS NOT TRUE
+        """)
+
     def action_open_record(self):
         """Open the archived record itself (normal access rights apply)."""
         self.ensure_one()

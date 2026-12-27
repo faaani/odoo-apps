@@ -1,6 +1,6 @@
 # Attachment Storage Report
 
-When a database or filestore starts filling the disk, Odoo has no screen that answers the only question that matters: what is actually taking the space? This module adds a read-only storage report for administrators — attachments grouped by model and by uploading user, split between filestore and database, plus a list of the largest files and a minimum-size filter so the thousands of tiny records stop hiding the real offenders.
+When a database or filestore starts filling the disk, Odoo has no screen that answers the only question that matters: what is actually taking the space? This module adds a read-only storage report for administrators — attachments grouped by model and by uploading user, split between filestore (identical files counted once, as on disk) and database, plus a list of the largest files and a minimum-size filter so the thousands of tiny records stop hiding the real offenders.
 
 Every figure is aggregated by PostgreSQL, so the report stays fast on databases with hundreds of thousands of attachments.
 
@@ -26,9 +26,9 @@ The report is read-only. Nothing is ever deleted automatically, and the optional
 
 The report aggregates the attachment table directly in SQL. It therefore reports on every attachment in the selected companies, including documents the administrator would not be able to open individually — which is why it is restricted to the Settings group.
 
-Identical behavior on every supported series (14.0 – 19.0).
+Identical behavior on every supported series (14.0 – 20.0).
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

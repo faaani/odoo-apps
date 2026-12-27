@@ -9,12 +9,13 @@ columns you want, a schedule (daily, weekly or monthly) and the recipients. An
 hourly scheduled action builds the file and mails it as a CSV or Excel
 attachment.
 
-Free and open source (LGPL-3), Odoo 14.0 through 19.0.
+Free and open source (LGPL-3), Odoo 14.0 through 20.0.
 
 ## What it does
 
 * **Any model, any filter** — contacts, sales orders, tasks, your own models.
-  The filter is the standard Odoo domain editor.
+  The filter is the standard Odoo domain editor. `uid` in a filter means the
+  Run As user and `context_today()` is today in that user's timezone.
 * **The columns you choose, in the order you choose** — drag to reorder, and
   rename a column heading when the field label is not what the recipient
   expects.
@@ -90,8 +91,8 @@ themselves.
 3. Happy with it? Switch **Enabled** on and the hourly scheduled action takes
    over.
 4. **Last Run**, **Rows in Last File** and **Last Result** tell you what
-   happened. A failed export shows its error and is retried on its next
-   scheduled slot.
+   happened. A failed export shows its error and is tried again
+   the next day, also when it is weekly or monthly, until a run succeeds.
 5. To pause an export, switch **Enabled** off; to retire it, archive or delete
    it.
 

@@ -2,7 +2,7 @@
 # Part of user_access_expiry. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'User Access Expiry Date',
-    'version': '15.0.1.0.1',
+    'version': '15.0.1.0.2',
     'summary': 'Set an end date on any user - contractors and temporary accounts are archived automatically when it passes.',
     'description': """
 Give any user an access expiry date. A daily job archives accounts whose date
@@ -12,8 +12,8 @@ schedule instead of whenever someone remembers to deactivate them.
 Full audit trail, administrator email summary, and hard safety guards:
 administrators and OdooBot are never touched.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

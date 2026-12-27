@@ -2,7 +2,7 @@
 # Part of partner_private_address_type. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Private Address Type for Contacts',
-    'version': '15.0.1.0.0',
+    'version': '15.0.1.0.1',
     'summary': 'Group-gate the Private address type on contacts: a visible security group, record rules and a search filter for private addresses.',
     'description': """
 Through Odoo 16.0 contacts have a "Private Address" type, but the access
@@ -19,8 +19,8 @@ A safety constraint prevents marking a partner as private while it is
 linked to an active user, which would otherwise break that user's login
 and profile.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

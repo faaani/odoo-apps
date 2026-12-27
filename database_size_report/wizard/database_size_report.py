@@ -136,7 +136,12 @@ class DatabaseSizeReport(models.TransientModel):
                 continue
             # several models can share one table; keep a stable, predictable pick
             current = mapping.get(table)
-            if current is None or model_name < current[0]:
+            if current is not None:
+                other = self.env[current[0]]
+                # the model the others extend owns the table (ir.actions.actions)
+                if isinstance(model, type(other)):
+                    continue
+            if current is None or isinstance(other, type(model)) or model_name < current[0]:
                 mapping[table] = (model_name, data['name'] or model_name)
         return mapping
 
@@ -240,6 +245,8 @@ class DatabaseSizeReport(models.TransientModel):
                 'table_bytes': float(row['table_bytes'] or 0),
                 'index_bytes': float(row['index_bytes'] or 0),
                 'total_bytes': row_total,
+                'table_mb': float(row['table_bytes'] or 0) / MB,
+                'index_mb': float(row['index_bytes'] or 0) / MB,
                 'total_mb': row_total / MB,
                 'table_size': format_size(row['table_bytes']),
                 'index_size': format_size(row['index_bytes']),
@@ -333,6 +340,8 @@ class DatabaseSizeReportLine(models.TransientModel):
     table_bytes = fields.Float(string='Table (bytes)', readonly=True, digits=(16, 0))
     index_bytes = fields.Float(string='Indexes (bytes)', readonly=True, digits=(16, 0))
     total_bytes = fields.Float(string='Total (bytes)', readonly=True, digits=(16, 0))
+    table_mb = fields.Float(string='Table (MB)', readonly=True, digits=(16, 2))
+    index_mb = fields.Float(string='Indexes (MB)', readonly=True, digits=(16, 2))
     total_mb = fields.Float(string='Total (MB)', readonly=True, digits=(16, 2))
     table_size = fields.Char(string='Table Size', readonly=True)
     index_size = fields.Char(string='Index Size', readonly=True)

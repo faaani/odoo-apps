@@ -21,7 +21,7 @@ msgid ""
 "Apply this shared filter by default for every user who has not chosen a "
 "personal default filter. A personal default always wins over this one. Only "
 "a shared filter can carry the flag, and only administrators (Access Rights) "
-"may change it."
+"may set it, or change or delete a filter that has it."
 msgstr ""
 
 #. module: global_default_saved_filter

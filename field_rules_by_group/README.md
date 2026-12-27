@@ -12,16 +12,15 @@ field, pick the user groups, tick the restriction. Done.
 ## Features
 
 - **Read-only, invisible or required** - per field, per user group.
-- **Server-enforced read-only** - read-only rules are also enforced
-  server-side on create and write, so a restricted user's direct API writes
-  are refused as well.
+- **Server-enforced read-only** - API writes, creates and imports
+  by a restricted user are refused too.
 - **Works on any model** - standard or custom, including models added by other
   apps.
 - **Empty groups = everyone** - leave the group list empty to apply a rule to
   all users.
-- **Administrators stay safe** - rules never apply to system administrators
-  unless a rule explicitly opts in, so an admin can always repair data.
-- **Zero setup cost** - depends on `base` only; uninstall and every form is
+- **Administrators stay safe** - rules never apply to system administrators unless a rule explicitly opts in, and the rules themselves can never be restricted, so a wrong rule can always be removed.
+- **No slower reading** - reading records runs no extra database query once the rules are cached.
+- **Zero setup cost** - depends on `base` only; uninstall and every screen is
   back to normal.
 
 ## Installation
@@ -40,27 +39,24 @@ field, pick the user groups, tick the restriction. Done.
 
 ## Usage
 
-1. A user in one of the rule's groups opens the form: the field shows up
+1. A user in one of the rule's groups opens a form, list or kanban: the field shows up
    read-only, hidden or required, exactly as configured.
 2. If a restricted user tries to write a read-only field through the API,
    the server refuses with a clear message naming the field and the rule.
-3. Archive a rule to suspend it, delete it to remove it - the change applies
-   immediately.
+3. Archive a rule to suspend it, delete it to remove it - the server applies it at once,
+   screens after the user reloads the page.
 
 ## Honest limitations
 
-- Rules apply to **form views only** - list, kanban and other views are not
-  stamped (a read-only rule still blocks list-view edits server-side).
-- **Invisible hides the field on form views only**; the value remains
-  readable via API calls, exports, list/kanban views and embedded subviews.
-  It is a UI convenience, not an access control.
-- **Read-only is not enforced on system/sudo flows**: writes performed by
-  Odoo itself or through sudo (for example a user editing their own
-  preferences) are not blocked.
-- **Required is enforced by the form only**, not server-side, in this version.
-- System administrators are exempt by default - on purpose, so they can always
-  fix data. Each rule can opt in to cover them.
-- No conditional rules (e.g. "only when state is draft") in this version.
+- **Read-only is protected** - against editing on forms, lists and kanban cards, and on the server against API writes and creates, import, Duplicate with another value, default values passed or saved by the user, translating the field, and writing the attachment behind a file or image field. Duplicate still copies the value of the original.
+- **Read-only does not stop** - writes that Odoo makes through sudo (for example a user editing their own preferences), or a change made from the other side of a relation (editing a contact's parent changes the parent's contact list).
+- **Read-only can stop buttons and automatic values** - the server refuses any change made in the restricted user's name, so a read-only status also blocks the button that changes it, and a number the app fills in itself (a sequence, for example) can block creating the record. Do not lock such fields.
+- **Invisible does not protect data** - the value can still be read through the API, export, search, filters, group by, reports and the message history.
+- **Views covered** - form, list and kanban, including lists and forms inside another form. Search, pivot, graph, calendar and activity views are not changed. A kanban card that prints a value as plain text, not as a field, still shows it.
+- **Required** - is checked by forms and editable lists only, not by the server.
+- **No conditions** such as "only when state is draft", and no rules on wizards in this version.
+- **Reload after a change** - Odoo keeps screens in the browser, so after a rule changes a user may need to reload the page, sometimes twice.
+- Deleting a group archives the rules that had no other group.
 
 ## Support
 

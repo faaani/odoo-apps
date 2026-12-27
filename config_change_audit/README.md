@@ -5,11 +5,11 @@ System parameters silently control half of Odoo's behaviour: the base URL, mail 
 This module records every system parameter that is **created, changed or deleted**, with the key, the old value, the new value, the author and the timestamp.
 
 ## Features
-- One row per real change, for create, write and delete — including changes made through `set_param()` by other modules and by the Settings pages.
+- One row per real change, for create, write and delete — including changes made in code by other modules (`set_param()`, and from Odoo 20 `set_str()`, `set_bool()`, `set_int()`, `set_float()`) and by the Settings pages.
 - Old value **and** new value, side by side.
 - The author and the exact time of the change.
 - Renamed keys keep their previous key.
-- **Secret masking**: parameters whose key contains `key`, `secret`, `token` or `password` (configurable) are stored as `********` in both the old and the new value. The real value is never copied into the audit table.
+- **Secret masking**: parameters whose key contains `key`, `secret`, `token` or `password` (configurable) are stored as `********` in both the old and the new value. Keys containing `passwd`, `passphrase`, `pwd`, `credential`, `private` or `account_info` are masked too, and so is any value holding a private key, a password in a URL, a bearer token or a `password=` / `token:` pair. Updating from an earlier version also masks such rows already in the trail.
 - **Long values are truncated** to their first 512 characters and the row is flagged `Truncated`, so a certificate or a JSON blob does not get duplicated into the trail.
 - Admin-only list with filters by parameter, author, operation (created / updated / deleted), date (today, last 7 days, last 30 days), masked keys and renamed keys; group by parameter, operation, author or date; export to spreadsheet with Odoo's standard export permission.
 - **Retention**: a daily scheduled action deletes rows older than the configured number of days (365 by default, 0 keeps them for ever).
@@ -25,7 +25,7 @@ This module records every system parameter that is **created, changed or deleted
 1. Go to Settings &rarr; General Settings &rarr; **System Parameters**.
 2. **System Parameter Audit Trail** — tick to record changes (on by default).
 3. **Keep History (days)** — how long rows are kept; a daily scheduled action removes older ones. Set 0 to keep them for ever.
-4. **Mask Keys Containing** — comma-separated, case-insensitive fragments; default `key,secret,token,password`. Leave empty to mask nothing.
+4. **Mask Keys Containing** — comma-separated, case-insensitive fragments; default `key,secret,token,password`. Leave empty to mask nothing. A secret that looks like ordinary text under an ordinary key name can not be recognised: add part of its key to this list.
 5. Changes to these three settings are always recorded, even while auditing is switched off, so the trail can not be turned off silently.
 
 ## Usage
@@ -43,7 +43,7 @@ This module records every system parameter that is **created, changed or deleted
 - The author is the user who made the change, including when a module writes the parameter with `sudo()` on their behalf. Changes made by scheduled actions, by the command line or during a module installation are recorded as OdooBot, since no user is behind them; when code genuinely runs as OdooBot inside a web request, the logged-in user of that request is recorded instead.
 - The list is restricted to the Administration / Settings group.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

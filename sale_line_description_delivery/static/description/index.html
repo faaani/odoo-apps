@@ -6,31 +6,37 @@
 
     <p style="font-size: 16px; margin-top: 24px;">
         Engraving texts, packing notes, customer references &mdash; you write them on the sale order line,
-        and then the transfer and the delivery slip show <em>only the product description</em>. Core Odoo
-        closed this as "wishlist"; the existing solutions are paid. This module carries the sale line
-        description onto the stock moves the moment the order is confirmed.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong>
+        and then the transfer and the delivery slip can leave it out. This module copies the text you typed
+        onto the stock moves when the order is confirmed.
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong>
     </p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Zero configuration</strong> &mdash; install it and every newly confirmed order does the right thing.</li>
-        <li><strong>No duplicated product names</strong> &mdash; only the extra text you typed is added; language-aware matching for multi-language databases.</li>
+        <li><strong>No duplicated product names</strong> &mdash; only the text under the product name is added; language-aware matching for multi-language databases.</li>
         <li><strong>Standard behavior preserved</strong> &mdash; lines whose description is just the product name are left untouched.</li>
+        <li><strong>Product instructions stay</strong> &mdash; the product's own delivery or internal transfer instructions are kept above your text.</li>
+        <li><strong>Every step</strong> &mdash; pick, pack and ship each carry the text, and so do backorders.</li>
         <li><strong>Prints on the delivery slip</strong> &mdash; uses Odoo's own picking-description field, so every report that shows it benefits.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
-        <div style="margin: 18px 0;">
-        <img src="01-sale-order-line.png" alt="01-sale-order-line" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Type the customer-facing text under the product name on the sale order line &mdash; engraving, packing notes, references.</p>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Type the details under the product name" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Type the details under the product name</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-transfer.png" alt="02-transfer" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Confirming the order creates the transfer as usual &mdash; the description travels with its stock moves.</p>
+        <img src="screen-2.png" alt="The pick list shows each line its own text" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The pick list shows each line its own text</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-delivery-slip.png" alt="03-delivery-slip" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The delivery slip prints your exact text under the product &mdash; no duplicated product name.</p>
+        <img src="screen-3.png" alt="The delivery slip prints it too" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The delivery slip prints it too</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="What ships later keeps its text" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">What ships later keeps its text</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -52,8 +58,13 @@
         <li>Print the <strong>Delivery Slip</strong> &mdash; the text appears under the product, exactly as typed.</li>
     </ol>
 
-    <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0). Internally, 19.0 uses the new computed picking-description mechanism; earlier series use the procurement-values hook.</p>
+    <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Good to know</h2>
+    <ul style="font-size: 15px; line-height: 1.7;">
+        <li>The text is copied when the order is confirmed. Editing it later does not change the moves already created; a quantity you add afterwards gets the new text, on its own line.</li>
+        <li>Transfers that already exist when you install or update are not rewritten.</li>
+        <li>Deliveries that a vendor ships directly to your customer (dropshipping) are not covered.</li>
+        <li>Automated tests run on 17.0 to 20.0.</li>
+    </ul>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

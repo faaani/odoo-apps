@@ -2,7 +2,7 @@
 # Part of field_rules_by_group. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Field Rules by Group',
-    'version': '15.0.1.0.0',
+    'version': '15.0.1.0.1',
     'summary': 'Make any field read-only, invisible or required per user group - no Studio, no code.',
     'description': """
 Every Odoo project hits the same request: "this field must be read-only for
@@ -12,18 +12,17 @@ views or buying Studio.
 
 This module adds a simple rule table instead: pick a model, pick a field,
 pick the user groups, tick read-only / invisible / required. The rule is
-applied to every form view of that model for the matching users, and
-read-only rules are also enforced server-side on create and write, so a
-restricted user's direct API writes are refused as well.
+applied to the forms, lists and kanban cards of that model for the matching
+users. Read-only is also enforced by the server: API writes, creates and
+imports are refused.
 
-Invisible and required act on form views only: invisible declutters the
-form, it is not an access control and does not hide the value from API
-reads or exports. Rules never apply to system administrators unless a rule
-explicitly opts in, so an administrator can always repair data. Works with
-any model, including custom ones.
+Invisible and required act on screens only. Invisible is not an access control:
+the value can still be read through the API and exports. Rules never apply to
+system administrators unless a rule explicitly opts in, and the rules
+themselves can never be restricted. Writes made through sudo are not blocked.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

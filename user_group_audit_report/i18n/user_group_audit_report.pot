@@ -375,3 +375,18 @@ msgstr ""
 #: model:ir.model.fields,help:user_group_audit_report.field_user_group_audit_report__user_create_date
 msgid "When the user account was created."
 msgstr ""
+
+#. module: user_group_audit_report
+#: model:ir.model.fields,field_description:user_group_audit_report.field_user_group_audit_report__all_group_ids
+msgid "All Groups"
+msgstr ""
+
+#. module: user_group_audit_report
+#: model_terms:ir.ui.view,arch_db:user_group_audit_report.view_user_group_audit_report_form
+msgid "All Groups (assigned and inherited)"
+msgstr ""
+
+#. module: user_group_audit_report
+#: model:ir.model.fields,help:user_group_audit_report.field_user_group_audit_report__all_group_ids
+msgid "Assigned groups plus every group they imply, transitively."
+msgstr ""

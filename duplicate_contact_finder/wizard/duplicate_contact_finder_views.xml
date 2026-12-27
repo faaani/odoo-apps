@@ -55,6 +55,10 @@
                         Only the first contacts of this group are listed. Use "Open
                         Contacts" to see all of them.
                     </div>
+                    <div class="alert alert-info" role="status" attrs="{'invisible': [('partner_count', '&lt;=', 3)]}">
+                        Odoo merges at most 3 contacts at a time. The Merge button takes the
+                        first 3 listed: scan again afterwards for the rest.
+                    </div>
                     <field name="member_ids" nolabel="1" readonly="1"/>
                 </sheet>
             </form>

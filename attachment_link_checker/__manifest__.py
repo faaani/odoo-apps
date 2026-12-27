@@ -2,7 +2,7 @@
 # Part of attachment_link_checker. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Check Attachment Files',
-    'version': '15.0.1.0.0',
+    'version': '15.0.1.0.1',
     'summary': 'Find attachments whose file is missing from the filestore, grouped by model.',
     'description': """
 After a database restored without its filestore, a half-finished migration or a
@@ -35,8 +35,8 @@ still bring the missing files back. An optional cleanup lets you tick individual
 rows and delete those dangling records after an explicit confirmation; it
 re-checks the disk first and refuses any row whose file has reappeared.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

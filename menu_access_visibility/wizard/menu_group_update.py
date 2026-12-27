@@ -70,7 +70,9 @@ class MenuVisibilityGroupUpdate(models.TransientModel):
 
     def _target_menus(self):
         """The selected items, plus their sub-tree when asked for."""
-        menus = self.menu_ids
+        # in the open form these are unsaved copies (NewId): without _origin
+        # the sub-tree search adds the selected items a second time
+        menus = self.menu_ids._origin
         if menus and self.include_children:
             menus |= self.env['ir.ui.menu'].with_context(
                 **{'ir.ui.menu.full_list': True}).search(
@@ -80,8 +82,8 @@ class MenuVisibilityGroupUpdate(models.TransientModel):
     def _resulting_groups(self, menu, groups_field):
         current = menu[groups_field]
         if self.mode == 'remove':
-            return current - self.group_ids
-        return current | self.group_ids
+            return current - self.group_ids._origin
+        return current | self.group_ids._origin
 
     @api.depends('menu_ids', 'group_ids', 'mode', 'include_children')
     def _compute_preview(self):
@@ -95,22 +97,33 @@ class MenuVisibilityGroupUpdate(models.TransientModel):
             groups_field = menu_groups_field(self.env['ir.ui.menu'])
             changing = 0
             public = 0
+            closing = 0
             for menu in wizard._target_menus():
                 new_groups = wizard._resulting_groups(menu, groups_field)
                 if new_groups != menu[groups_field]:
                     changing += 1
                 if not new_groups:
                     public += 1
+                if new_groups and not menu[groups_field]:
+                    closing += 1
             wizard.target_count = changing
             wizard.public_count = public
             messages = [_(
                 '%(changing)s menu item(s) will change; the rest already have '
                 'the groups the way you asked.', changing=changing)]
+            if closing:
+                messages.append(_(
+                    'Warning: %s item(s) have no group today, so everybody can '
+                    'see them. After this change ONLY the members of the '
+                    'groups you picked will still see them.', closing))
             if public:
                 messages.append(_(
                     '%s item(s) will be left with no group at all. An item with '
                     'no group is visible to every user who can reach its parent '
                     'menu and read the model its action opens.', public))
+            messages.append(_(
+                'Hiding a menu is not security: it changes no access right, so '
+                'the records behind it can still be reached in other ways.'))
             messages.append(_(
                 'Nothing else is touched: no group membership is changed, no '
                 'access right and no record rule is edited, and no menu item '

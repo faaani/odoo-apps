@@ -14,8 +14,8 @@ mode, no hunting through thousands of technical rows. One click puts the origina
   tooltip Odoo shipped are stored; Reset writes those exact values back.
 * **Review everything you changed** on a dedicated *Customized Labels* screen, and revert
   several rows at once from the Actions menu.
-* **Re-apply after an upgrade**: upgrading the module that owns a field restores its
-  built-in label; one click puts your version back.
+* **Stays after an upgrade**: updating the module that owns a field writes its built-in
+  texts again; your label and tooltip are put back when the update finishes.
 * **No technical noise**: `create_uid`, `write_uid`, `create_date`, `write_date`,
   `display_name`, `id` and anything starting with an underscore are hidden by default,
   and one filter shows them again.
@@ -35,9 +35,8 @@ mode, no hunting through thousands of technical rows. One click puts the origina
 Only the **label** and the **help text** of a field are ever written. No field is created,
 renamed, retyped, moved or deleted, and no business record is read or modified.
 
-Uninstalling removes the module's own table, but the labels you already applied stay
-applied - uninstalling is not an undo. Reset what you want back to normal *before*
-uninstalling.
+Uninstalling gives every field you changed its original label and tooltip back, then
+removes the module's own table.
 
 ## Installation
 
@@ -68,9 +67,10 @@ uninstalling.
 
 ## Good to know / limitations
 
-* Upgrading the Odoo module that *defines* a field rewrites that field's label and help
-  from its source code, which undoes your change. Nothing is lost: the customization stays
-  listed and **Re-apply** puts it back.
+* Updating a module writes its built-in labels again. Your changes are put back once all
+  modules have loaded; **Re-apply** does the same by hand.
+* A field borrowed from another model (a user's job position is the contact's) is changed
+  on the model that owns it; the editor names it.
 * Abstract models, and models your user cannot read, are refused with a clear message.
 * On **Odoo 14 and 15** the properties of a built-in field cannot be written at all, so the
   module stores your label and tooltip as a translation entry of the language you are
@@ -83,7 +83,7 @@ uninstalling.
   after their next page load.
 * Emptying a tooltip removes your override for the language you are editing; the field
   then shows the tooltip Odoo ships with it (or, in a translated database, the value of
-  the source language). The other languages are never touched.
+  the English one). The other languages are never touched.
 * The module changes how a field's help text is resolved (`Field._description_help`), so
   that a tooltip can be added to a field that has none. On a server hosting several
   databases in one process, the change applies only to the databases where this module is
@@ -93,6 +93,6 @@ uninstalling.
 ## Support
 
 * Email: f.ashraf.dev1@gmail.com
-* Author: Farhan Ashraf
+* Author: Adminwell
 * License: LGPL-3
-* https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf
+* https://apps.odoo.com/apps/modules/browse?author=Adminwell

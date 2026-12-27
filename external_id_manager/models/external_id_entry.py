@@ -19,6 +19,9 @@ IMPORT_MODULES = ('__import__', '__export__')
 # to keep a pathological database from running the search forever.
 NAME_SEARCH_MODEL_LIMIT = 1000
 NAME_SEARCH_HIT_LIMIT = 200
+# "does not contain" needs every match: one left out would be listed as not
+# containing the text
+NAME_SEARCH_ALL = 2 ** 31 - 1
 # Physical table names come from the registry, never from user input; this
 # pattern is a second belt so nothing but a plain identifier is ever inlined.
 TABLE_NAME_RE = re.compile(r'^[a-z_][a-z0-9_$]*$')
@@ -334,6 +337,8 @@ class ExternalIdEntry(models.Model):
             raise UserError(_(
                 'The referenced record name can only be searched with a text '
                 'operator (=, !=, like, ilike).'))
+        positive = operator in ('=', 'like', 'ilike', '=like', '=ilike')
+        limit = NAME_SEARCH_HIT_LIMIT if positive else NAME_SEARCH_ALL
         cr = self.env.cr
         cr.execute("SELECT DISTINCT model FROM ir_model_data WHERE model IS NOT NULL ORDER BY model")
         matched = set()
@@ -354,7 +359,7 @@ class ExternalIdEntry(models.Model):
                 # raises, must not break the search: skip it
                 with cr.savepoint():
                     pairs = self.env[model_name].with_context(active_test=False).name_search(
-                        name=value, operator=positive_op, limit=NAME_SEARCH_HIT_LIMIT)
+                        name=value, operator=positive_op, limit=limit)
             except Exception:  # pylint: disable=broad-except
                 _logger.debug('external_id_manager: name search skipped %s', model_name, exc_info=True)
                 continue
@@ -365,7 +370,6 @@ class ExternalIdEntry(models.Model):
                     (model_name, hit_ids),
                 )
                 matched.update(row[0] for row in cr.fetchall())
-        positive = operator in ('=', 'like', 'ilike', '=like', '=ilike')
         return [('id', 'in' if positive else 'not in', sorted(matched))]
 
     # ------------------------------------------------------------------

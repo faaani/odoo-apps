@@ -17,11 +17,11 @@
                         <field name="max_size"/>
                     </group>
                 </group>
-                <div class="alert alert-warning" role="alert" attrs="{'invisible': [('attachment_count', '!=', 0)]}">
+                <div class="alert alert-warning" role="alert" attrs="{'invisible': ['|', ('attachment_count', '!=', 0), ('over_limit', '=', True)]}">
                     None of the selected records has a file you may download.
                 </div>
                 <div class="alert alert-warning" role="alert" attrs="{'invisible': [('over_limit', '=', False)]}">
-                    This selection is larger than the bulk download limit. Select fewer records, or ask your administrator to raise the limit in Settings.
+                    This selection is over the bulk download limit: the files are too large, or more than 5000 records are selected. Select fewer records, or ask your administrator to raise the limit in Settings.
                 </div>
                 <div class="text-muted" attrs="{'invisible': [('attachment_count', '=', 0)]}">
                     Files are grouped inside the ZIP by record name, so identical file names never overwrite each other.

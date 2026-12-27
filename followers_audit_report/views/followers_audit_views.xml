@@ -178,7 +178,7 @@
                 <separator/>
                 <filter string="Existing Records" name="only_available"
                         domain="[('record_available', '=', True)]"/>
-                <filter string="Deleted Or Unreadable Records" name="only_missing"
+                <filter string="Deleted Records" name="only_missing"
                         domain="[('record_available', '=', False)]"/>
                 <group expand="0" string="Group By">
                     <filter string="Document Type" name="group_model"

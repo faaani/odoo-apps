@@ -2,7 +2,7 @@
 # Part of database_size_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Database Size Report',
-    'version': '15.0.1.0.0',
+    'version': '15.0.1.0.1',
     'summary': 'See which tables use your database: size, indexes, estimated rows and the Odoo model behind each one.',
     'description': """
 When an Odoo database starts filling the disk, nothing in the interface says
@@ -32,8 +32,8 @@ module writes is the report you are looking at, a temporary record Odoo cleans u
 on its own. It never deletes anything else and never offers to. Access is
 restricted to Settings administrators, because the sizes cover the whole database.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

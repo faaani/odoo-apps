@@ -20,6 +20,8 @@
                 </group>
                 <separator string="Groups that will be added"/>
                 <field name="group_ids" nolabel="1" readonly="1" widget="many2many_tags"/>
+                <separator string="Also granted, because those imply them"/>
+                <field name="implied_group_ids" nolabel="1" readonly="1" widget="many2many_tags"/>
                 <!-- laid out by hand: inside a <group> the label column is too
                      narrow for this sentence and it wraps over three lines -->
                 <div class="d-flex align-items-center gap-2 mt-3">

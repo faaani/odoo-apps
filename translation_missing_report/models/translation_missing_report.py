@@ -276,7 +276,9 @@ class TranslationMissingReport(models.TransientModel):
         has_source_expr). The named parameters ``lang``, ``source``, ``models``
         and - on 14.0/15.0 - ``names`` are bound by :meth:`_tmr_sql_params`.
         """
-        table = '"%s"' % target['table']
+        # ONLY: ir_act_window and the other action tables inherit ir_actions in
+        # PostgreSQL, and each of them is scanned as its own target.
+        table = 'ONLY "%s"' % target['table']
         column = 't."%s"' % target['column']
         module_join = """
             LEFT JOIN (SELECT DISTINCT ON (res_id) res_id, module
@@ -520,7 +522,9 @@ class TranslationMissingReport(models.TransientModel):
         term_total = 0
         for (module, kind), (scanned, missing, identical) in counters.items():
             reported = missing + (identical if self.include_identical else 0)
-            if not reported:
+            # a module with only identical terms keeps its row: they are
+            # counted in "Same As Source" even when they are not listed
+            if not (missing or identical):
                 continue
             term_total += reported
             summary_vals.append({
@@ -567,8 +571,10 @@ class TranslationMissingReport(models.TransientModel):
 
         self.term_total = term_total
         self.term_listed = len(line_vals)
-        self.module_count = len({vals['module'] for vals in summary_vals})
-        self.truncated = term_total > len(line_vals)
+        self.module_count = len({vals['module'] for vals in summary_vals
+                                 if vals['reported_count']})
+        # records withheld by access rules are not a matter of the limit
+        self.truncated = term_total - hidden > len(line_vals)
         self.result_note = self._tmr_build_note(lang, term_total, len(line_vals), hidden)
         return self._tmr_result_action()
 
@@ -594,7 +600,7 @@ class TranslationMissingReport(models.TransientModel):
                 '%(limit)s terms). The per-module counts cover all of them - '
                 'raise the limit or narrow the scope to list more.'
             ) % {'listed': listed, 'limit': self.term_limit})
-        else:
+        elif not hidden:
             parts.append(_('All of them are listed below.'))
         if hidden:
             parts.append(_(

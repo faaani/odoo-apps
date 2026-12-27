@@ -2,7 +2,7 @@
 # Part of global_default_saved_filter. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Global Default Saved Filter',
-    'version': '15.0.1.0.2',
+    'version': '15.0.1.0.3',
     'summary': 'Make one shared saved filter the default view for every user - without duplicating it per user.',
     'description': """
 Odoo's favorites menu makes "Use by default" and "Share with all users"
@@ -14,8 +14,8 @@ have not chosen their own default get that filter applied automatically, and
 a personal default always wins over the global one - no per-user duplication,
 no conflicting defaults.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
