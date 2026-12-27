@@ -21,8 +21,8 @@
             <li><b>Comma-separated lists</b> &mdash; add one address or several; blanks and invalid tokens are ignored.</li>
             <li><b>No duplicates</b> &mdash; an address already among the recipients is never added twice (case-insensitive).</li>
             <li><b>Zero overhead when unused</b> &mdash; empty settings mean the send path is untouched.</li>
-            <li><b>Never blocks your mail</b> &mdash; a bad configuration is logged and the email is sent unchanged.</li>
-            <li><b>Security-aware</b> &mdash; password reset and signup/invitation emails are never copied, so live login tokens cannot leak to the copy mailbox.</li>
+            <li><b>Never blocks your mail</b> &mdash; unusable addresses are skipped; a refused copy does not stop the email, and a refused recipient still shows as failed.</li>
+            <li><b>Security-aware</b> &mdash; password reset, signup and portal invitation emails are never copied, so live login tokens cannot leak to the copy mailbox.</li>
         </ul>
         <p style="font-size: 14px; line-height: 1.6; background: #fff4e0; border-left: 4px solid #ffb347; padding: 10px 14px; border-radius: 4px;">
             <b>Treat the copy mailbox as privileged.</b> The Auto CC / BCC addresses receive a copy
@@ -33,20 +33,25 @@
 
     <div style="margin-top: 28px;">
         <h2 style="font-size: 22px; border-bottom: 2px solid #ffb347; padding-bottom: 6px;">Screenshots</h2>
-        <div style="margin-top: 16px;">
-            <img src="01-settings.png" alt="Auto CC / BCC fields in General Settings" style="width: 100%; border: 1px solid #d5dbde; border-radius: 8px;"/>
-            <p style="font-size: 13px; color: #5b686e; margin: 6px 0 20px 0;">
-                General Settings &mdash; the Automatic CC / BCC section with per-company address lists.
-            </p>
-            <img src="02-emails-queue.png" alt="Outgoing emails list" style="width: 100%; border: 1px solid #d5dbde; border-radius: 8px;"/>
-            <p style="font-size: 13px; color: #5b686e; margin: 6px 0 0 0;">
-                Every email processed by the outgoing queue is delivered with the configured copy.
-            </p>
-        </div>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Find Automatic CC / BCC in General Settings" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Find Automatic CC / BCC in General Settings</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="Recipients see CC. They do not see BCC" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Recipients see CC. They do not see BCC</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="Save once for this company" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Save once for this company</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Then write to customers as usual" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Then write to customers as usual</p>
     </div>
 
-    <div style="margin-top: 28px;">
-        <h2 style="font-size: 22px; border-bottom: 2px solid #ffb347; padding-bottom: 6px;">Installation</h2>
+    <h2 style="font-size: 22px; border-bottom: 2px solid #ffb347; padding-bottom: 6px;">Installation</h2>
         <ol style="font-size: 15px; line-height: 1.9;">
             <li>Install the module from the Apps menu (search for &quot;Auto CC / BCC&quot;).</li>
             <li>No extra dependency is needed beyond Odoo's standard Discuss (mail) app.</li>
@@ -78,9 +83,10 @@
             <li>Applies to mail sent through Odoo's outgoing mail stack (the mail queue and direct sends). Mail sent by external systems on Odoo's behalf is not covered.</li>
             <li>BCC visibility depends on the receiving mail server; the copy is delivered as a separate envelope recipient.</li>
             <li>Emails sent before the module was configured are not retro-copied.</li>
-            <li>The settings of the company of the user who created the email apply, also when the mail is flushed later by the queue cron; only mail sent outside Odoo's mail records falls back to the sending environment's company.</li>
-            <li>Odoo sends one SMTP message per recipient batch, so the copy address receives one copy per outgoing SMTP message &mdash; an email with several recipients can arrive at the copy mailbox more than once.</li>
-            <li>Password reset and signup/invitation emails are deliberately excluded from copying.</li>
+            <li>The settings of the company of the document apply (for example the company of the invoice); without one, the company Odoo noted on the message, then that of the user who created the email.</li>
+            <li>One email in Odoo's queue gives one copy, however many recipients it has. A chatter message that notifies different kinds of recipients creates several queue emails, so several copies.</li>
+            <li>Password reset and signup/invitation emails are deliberately excluded from copying. A document email whose button lets a customer without login create an account is copied without that link's token: the customer gets the working link, the copy mailbox does not.</li>
+            <li>Mailbox names with non-English letters (before the @) are ignored.</li>
             <li>The added addresses are applied at transmission time and are not stored on the email record in Odoo.</li>
         </ul>
     </div>

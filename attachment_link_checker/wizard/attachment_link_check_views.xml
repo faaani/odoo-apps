@@ -16,6 +16,10 @@
                     <div class="oe_title">
                         <h1>Check Attachment Files</h1>
                     </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not filestore_warning">
+                        <field name="filestore_warning" nolabel="1"/>
+                    </div>
                     <div class="alert alert-info" role="alert">
                         <field name="scan_note" nolabel="1"/>
                     </div>
@@ -92,10 +96,10 @@
                                     <field name="full_path" readonly="1" optional="show"/>
                                     <field name="to_delete" widget="boolean_toggle"/>
                                     <button name="action_open_attachment" type="object"
-                                            string="Attachment" icon="fa-paperclip"
+                                            string="Attachment" icon="attach_file"
                                             title="Open this attachment"/>
                                     <button name="action_open_record" type="object"
-                                            string="Record" icon="fa-external-link"
+                                            string="Record" icon="open_in_new"
                                             title="Open the record this file belonged to"/>
                                 </list>
                             </field>

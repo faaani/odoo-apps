@@ -108,8 +108,8 @@
             <p class="o_view_nocontent_smiling_face">No effective rights match these filters</p>
             <p>Pick a group in the search bar to see every model its members can
                reach. Rights inherited from the groups it implies are resolved
-               transitively, and access control lines that carry no group - which
-               Odoo grants to everybody - are included too.</p>
+               transitively, and permissions of the group Everyone, which
+               every user has, are included too.</p>
             <p>Only the models the group can reach are listed: anything absent is
                denied.</p>
         </field>

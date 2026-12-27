@@ -19,7 +19,7 @@
                             </div>
                             <button name="action_activity_digest_enable_all" type="object"
                                     string="Turn on for all internal users"
-                                    class="btn-link mt8" icon="fa-envelope-o"
+                                    class="btn-link mt8" icon="mail"
                                     confirm="Every active internal user will start receiving the daily digest. They can switch it off again in their own preferences. Continue?"/>
                         </div>
                     </setting>

@@ -18,7 +18,7 @@
                 <field name="res_model_id" optional="show"/>
                 <field name="document_name"/>
                 <button name="action_open_document" type="object" string="Open"
-                        icon="fa-external-link" title="Open the document"/>
+                        icon="open_in_new" title="Open the document"/>
                 <field name="res_model" optional="hide"/>
                 <field name="res_id" optional="hide"/>
                 <field name="res_name" optional="hide"/>

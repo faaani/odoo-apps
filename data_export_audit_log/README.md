@@ -14,6 +14,9 @@ dialog, CSV and XLSX downloads - anything that calls `Model.export_data`).
   count, exact exported field list, timestamp. Odoo internally exports
   grouped lists group by group and very large lists in batches; those chunks
   are coalesced into a single entry, so the record count is the real total.
+- The pivot view's "Download xlsx" is logged too, with the model and the
+  measure names. It holds totals, so its record count is 0.
+- Exported values are never copied into the log.
 - Read-only list under **Settings > Export Audit Log**, visible to
   Settings / Administration users only, with filters (today, last 7/30 days,
   large exports) and group-by (user, model, date).
@@ -49,10 +52,10 @@ dialog, CSV and XLSX downloads - anything that calls `Model.export_data`).
 
 ## Limitations (honest ones)
 
-- Only exports going through the standard export path (`export_data`) are
-  logged: the list-view export dialog and its CSV/XLSX downloads.
-- Report PDF downloads, raw RPC/API reads (`search_read` etc.) and
-  database-level dumps are NOT captured.
+- Logged: the list export dialog and its CSV/XLSX downloads (anything that
+  calls `export_data`) and the pivot view's XLSX download.
+- Report downloads, spreadsheet files, raw RPC/API reads (`search_read` etc.)
+  and database-level dumps are NOT captured.
 - Combine with a restrictive "Allow Export" group policy for real coverage of
   data leaving your system.
 

@@ -776,3 +776,9 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:scheduled_filter_export.scheduled_export_view_form
 msgid "someone@example.com, other@example.com"
 msgstr ""
+
+#. module: scheduled_filter_export
+#: code:addons/scheduled_filter_export/models/scheduled_export.py:0
+#, python-format
+msgid "The email could not be sent: %s"
+msgstr ""

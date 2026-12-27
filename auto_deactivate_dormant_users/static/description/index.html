@@ -1,15 +1,15 @@
 <section style="max-width: 900px; margin: 0 auto; font-family: sans-serif; color: #2d2d2d;">
     <div style="background: #1f3a5f; color: #e8eef5; border-radius: 12px; padding: 40px 32px; text-align: center;">
         <h1 style="margin: 0 0 8px; color: #ffffff;">Auto Deactivate Dormant Users</h1>
-        <p style="margin: 0; font-size: 18px; color: #f0a830;">Free seats. Pass audits. Automatically.</p>
+        <p style="margin: 0; font-size: 18px; color: #f0a830;">Free seats. Close forgotten accounts. Automatically.</p>
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">
         Archives internal users who have not logged in for a configurable number of days.
         Companies on per-user plans stop paying for seats nobody uses, and security teams get
         the dormant-account control that ISO&nbsp;27001 / SOC&nbsp;2 audits ask for &mdash; without a
-        single line of custom code. <strong>Free and open source (LGPL-3), identical behavior
-        on Odoo 14.0 through 19.0.</strong>
+        single line of custom code. <strong>Free and open source (LGPL-3), the same features
+        on Odoo 14.0 through 20.0.</strong>
     </p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
@@ -20,21 +20,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
-        <div style="margin: 18px 0;">
-        <img src="01-settings.png" alt="01-settings" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Settings &rarr; General Settings &rarr; Users: switch the feature on, set the dormancy period and options. Nothing runs until you enable it.</p>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Switch it on and choose the number of days" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Switch it on and choose the number of days</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-archived-user-audit.png" alt="02-archived-user-audit" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">A dormant account archived by the daily job &mdash; the Dormancy tab shows the audit flag and the exact date it happened.</p>
+        <img src="screen-2.png" alt="Some accounts were not used for months" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Some accounts were not used for months</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-exempt-user.png" alt="03-exempt-user" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Any user can be excluded: tick "Never Deactivate Automatically" on their Dormancy tab.</p>
+        <img src="screen-3.png" alt="Tick the accounts that must stay" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the accounts that must stay</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-users-filters.png" alt="04-users-filters" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters on Settings &rarr; Users: "Deactivated by Dormancy" and "Dormancy Exempt".</p>
+        <img src="screen-4.png" alt="The daily job archives the forgotten ones" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The daily job archives the forgotten ones</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Administrators and exempt users stay" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Administrators and exempt users stay</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -54,14 +59,17 @@
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Usage</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
-        <li>A daily scheduled action (<em>Users: deactivate dormant accounts</em>) archives internal users whose latest login is older than the dormancy period.</li>
+        <li>A daily scheduled action (<em>Users: deactivate dormant accounts</em>) archives internal users who have not used Odoo during the dormancy period.</li>
+        <li>A login, opening Odoo and being online all count as activity, because people who use Odoo every week do not have to log in again.</li>
+        <li>For at least 7 days after you install the app (longer if sessions last longer), nobody is archived: the app first learns who is active.</li>
+        <li>Accounts that only use an API key may never open Odoo. Mark them "Never Deactivate Automatically".</li>
         <li>To exempt someone, open their user form &rarr; <strong>Dormancy</strong> tab &rarr; tick <strong>Never Deactivate Automatically</strong>.</li>
         <li>To review what was archived, open <strong>Settings &rarr; Users</strong>, include archived records, and use the <strong>Deactivated by Dormancy</strong> filter.</li>
-        <li>Re-activating an archived user clears the dormancy flags &mdash; the account starts a fresh dormancy period.</li>
+        <li>Re-activating an archived user clears the dormancy flags and starts a new dormancy period, so it is not archived again the next night. The same applies when a portal user becomes an internal user.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Behavior is identical on every supported series (14.0 &ndash; 19.0). Only internal view markup differs per version.</p>
+    <p style="font-size: 15px;">The same features on 14.0 &ndash; 20.0.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

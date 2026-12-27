@@ -19,6 +19,8 @@ MAX_RETENTION_DAYS = 3650
 PREVIEW_LENGTH = 150
 # Batch size of the ORM deletion fallback (see _logging_viewer_delete).
 ORM_DELETE_BATCH = 1000
+# Far beyond any real log entry, and small enough for date arithmetic.
+MAX_CUTOFF_DAYS = 100000
 
 # ir_logging.level is a free Char. The database log handler writes the uppercase
 # python level name (INFO, WARNING, ERROR...) while an "Execute Python Code"
@@ -93,8 +95,8 @@ class IrLogging(models.Model):
         Boolean stored as "False" could never be read back correctly.
         """
         params = self.env['ir.config_parameter'].sudo()
-        raw_active = params.get_param(PARAM_RETENTION_ACTIVE, '')
-        raw_days = params.get_param(PARAM_RETENTION_DAYS, '')
+        raw_active = params.get_str(PARAM_RETENTION_ACTIVE, '')
+        raw_days = params.get_str(PARAM_RETENTION_DAYS, '')
         try:
             days = int(raw_days)
         except (TypeError, ValueError):
@@ -118,8 +120,8 @@ class IrLogging(models.Model):
                 'Keep log entries for a number of days between %(min)s and %(max)s.'
             ) % {'min': MIN_RETENTION_DAYS, 'max': MAX_RETENTION_DAYS})
         params = self.env['ir.config_parameter'].sudo()
-        params.set_param(PARAM_RETENTION_ACTIVE, 'True' if active else 'False')
-        params.set_param(PARAM_RETENTION_DAYS, str(days))
+        params.set_str(PARAM_RETENTION_ACTIVE, 'True' if active else 'False')
+        params.set_str(PARAM_RETENTION_DAYS, str(days))
 
     # ------------------------------------------------------------------
     # counting / deleting
@@ -129,6 +131,11 @@ class IrLogging(models.Model):
         """Number of log entries, or of entries created before ``cutoff``."""
         domain = [('create_date', '<', cutoff)] if cutoff else []
         return self.env['ir.logging'].search_count(domain)
+
+    @api.model
+    def _logging_viewer_cutoff(self, days):
+        """Entries created before this moment are older than ``days`` days."""
+        return fields.Datetime.now() - timedelta(days=min(days, MAX_CUTOFF_DAYS))
 
     @api.model
     def _logging_viewer_gc(self):
@@ -154,8 +161,7 @@ class IrLogging(models.Model):
             days = 0
         if days < MIN_RETENTION_DAYS:
             raise UserError(_('The retention window must be at least one day.'))
-        cutoff = fields.Datetime.now() - timedelta(days=days)
-        return self._logging_viewer_delete(cutoff=cutoff)
+        return self._logging_viewer_delete(cutoff=self._logging_viewer_cutoff(days))
 
     @api.model
     def _logging_viewer_delete(self, cutoff=None):
@@ -170,7 +176,8 @@ class IrLogging(models.Model):
         :return: the number of deleted entries.
         """
         self._logging_viewer_check_unlink()
-        if self.env['ir.rule'].sudo().search_count([('model_id.model', '=', 'ir.logging')]):
+        if self.env['ir.access'].sudo().search_count(
+                [('model_id.model', '=', 'ir.logging'), ('domain', '!=', False)]):
             # sudo() is used only to *read* the rule definitions, in order to be
             # more restrictive - never to widen what the caller may delete.
             return self._logging_viewer_delete_via_orm(cutoff=cutoff)

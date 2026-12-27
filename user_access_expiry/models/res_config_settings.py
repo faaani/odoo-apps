@@ -19,10 +19,10 @@ class ResConfigSettings(models.TransientModel):
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
         icp = self.env['ir.config_parameter'].sudo()
-        res['expiry_notify_admins'] = icp.get_param(PARAM_NOTIFY_ADMINS, 'True') == 'True'
+        res['expiry_notify_admins'] = icp.get_str(PARAM_NOTIFY_ADMINS, 'True') == 'True'
         return res
 
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_NOTIFY_ADMINS, str(bool(self.expiry_notify_admins)))
+        icp.set_str(PARAM_NOTIFY_ADMINS, str(bool(self.expiry_notify_admins)))

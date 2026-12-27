@@ -51,9 +51,9 @@ class ResUsers(models.Model):
     def _password_expiry_config(self):
         """Return ``(enabled, days)`` for the password rotation policy."""
         icp = self.env['ir.config_parameter'].sudo()
-        if icp.get_param(PARAM_ENABLED, 'False') != 'True':
+        if icp.get_str(PARAM_ENABLED, 'False') != 'True':
             return False, DEFAULT_DAYS
-        raw = icp.get_param(PARAM_DAYS, DEFAULT_DAYS)
+        raw = icp.get_str(PARAM_DAYS, DEFAULT_DAYS)
         try:
             days = int(raw)
         except (TypeError, ValueError):
@@ -75,20 +75,40 @@ class ResUsers(models.Model):
         # redirected to, and the change form is a backend page.
         if self.share or not self.has_group('base.group_user'):
             return True
-        return bool(self.password_expiry_exempt)
+        if self.password_expiry_exempt or not self._password_expiry_has_password():
+            return True
+        return self._password_expiry_is_only_admin()
+
+    def _password_expiry_is_only_admin(self):
+        """True for the only active administrator: if they could not set a new
+        password (forgotten, signed in another way), nobody could help them."""
+        self.ensure_one()
+        if not self.has_group('base.group_system'):
+            return False
+        group = self.env.ref('base.group_system').sudo()
+        # all_user_ids from 19.0 (includes implied groups), users before
+        admins = group.all_user_ids if 'all_user_ids' in group._fields else group.users
+        return not admins.filtered(
+            lambda user: user.active and user.id not in (SUPERUSER_ID, self.id))
+
+    def _password_expiry_has_password(self):
+        """False for people who only log in with Google, Microsoft, LDAP or
+        another provider: there is no Odoo password they could change."""
+        self.ensure_one()
+        self.env.cr.execute(
+            "SELECT 1 FROM res_users WHERE id = %s AND COALESCE(password, '') != ''", (self.id,))
+        return bool(self.env.cr.fetchone())
 
     def _password_is_expired(self):
         """True when this user must change their password before continuing."""
         self.ensure_one()
         enabled, days = self._password_expiry_config()
-        if not enabled:
-            return False
-        if self._password_expiry_is_exempt():
-            return False
-        if not self.password_write_date:
+        if not enabled or not self.password_write_date:
             # Unknown password age: fail open rather than lock the user out.
             return False
-        return fields.Datetime.now() >= self.password_write_date + timedelta(days=days)
+        if fields.Datetime.now() < self.password_write_date + timedelta(days=days):
+            return False
+        return not self._password_expiry_is_exempt()
 
     @api.depends('password_write_date', 'password_expiry_exempt', 'share')
     def _compute_password_expiry_date(self):

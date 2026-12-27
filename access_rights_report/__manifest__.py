@@ -2,7 +2,7 @@
 # Part of access_rights_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Access Rights Matrix',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.0',
     'summary': 'Read-only audit matrix of every access control line and record rule: model x group x read/write/create/delete.',
     'description': """
 Answering "which groups can delete invoices?" in standard Odoo means opening
@@ -21,10 +21,10 @@ What you get
 * Group by model or by group, so an auditor can export either shape.
 * **Rights by Group** - pick a group and see every model it can reach,
   including the rights it inherits from the groups it implies and the rights
-  every user gets from access control lines that have no group at all. Each row
+  every user gets from permissions of the group Everyone. Each row
   says whether the right is direct, inherited or global, and which group
   supplies it.
-* **Record Rules** - the ir.rule records with their domain, the operations they
+* **Record Rules** - the ir.access records that carry a domain, with it, the operations they
   apply to, whether they are global or attached to groups, and which groups.
 
 Honest limitations
@@ -48,23 +48,23 @@ Honest limitations
 
 Read-only by design
 -------------------
-The three reports are SQL views over ir.model.access, res.groups and ir.rule.
-The module never writes to ir.model.access or ir.rule, never creates, edits or
+The three reports are SQL views over ir.access and res.groups.
+The module never writes to ir.access, never creates, edits or
 deletes a rule, and never uses sudo. Every screen is restricted to Settings /
 Administration users.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
     'depends': ['base'],
     'data': [
-        'security/ir.model.access.csv',
         'views/access_rights_matrix_views.xml',
         'views/access_rights_group_views.xml',
         'views/access_rights_rule_views.xml',
         'views/access_rights_menus.xml',
+        'security/ir.access.csv',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,

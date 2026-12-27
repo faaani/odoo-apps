@@ -35,5 +35,5 @@ class ResConfigSettings(models.TransientModel):
                         MAX_THRESHOLD)
         # str() matters: set_param(0) would delete the parameter instead of
         # storing it, and the report would silently fall back to the default.
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             PARAM_THRESHOLD, str(threshold))

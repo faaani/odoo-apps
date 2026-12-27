@@ -26,7 +26,7 @@
                 <field name="json_value" optional="hide"/>
                 <field name="create_uid" optional="hide"/>
                 <field name="create_date" optional="hide"/>
-                <button name="action_delete_defaults" type="object" icon="fa-trash"
+                <button name="action_delete_defaults" type="object" icon="delete" icon_class="oi-filled"
                         title="Delete this default value"
                         groups="base.group_system"
                         confirm="Delete this default value? The field simply stops pre-filling. No record, no field and no other setting is modified, and records already created keep the value they were given."/>

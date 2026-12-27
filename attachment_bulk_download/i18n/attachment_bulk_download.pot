@@ -205,9 +205,7 @@ msgstr ""
 
 #. module: attachment_bulk_download
 #: model_terms:ir.ui.view,arch_db:attachment_bulk_download.attachment_bulk_download_wizard_view_form
-msgid ""
-"This selection is larger than the bulk download limit. Select fewer records,"
-" or ask your administrator to raise the limit in Settings."
+msgid "This selection is over the bulk download limit: the files are too large, or more than 5000 records are selected. Select fewer records, or ask your administrator to raise the limit in Settings."
 msgstr ""
 
 #. module: attachment_bulk_download

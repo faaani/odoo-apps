@@ -38,13 +38,13 @@ class ResConfigSettings(models.TransientModel):
         res = super(ResConfigSettings, self).get_values()
         icp = self.env['ir.config_parameter'].sudo()
         res.update(
-            password_expiry_enabled=icp.get_param(PARAM_ENABLED, 'False') == 'True',
-            password_expiry_days=_clamp_days(icp.get_param(PARAM_DAYS, DEFAULT_DAYS)),
+            password_expiry_enabled=icp.get_str(PARAM_ENABLED, 'False') == 'True',
+            password_expiry_days=_clamp_days(icp.get_str(PARAM_DAYS, DEFAULT_DAYS)),
         )
         return res
 
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_ENABLED, str(bool(self.password_expiry_enabled)))
-        icp.set_param(PARAM_DAYS, str(_clamp_days(self.password_expiry_days)))
+        icp.set_str(PARAM_ENABLED, str(bool(self.password_expiry_enabled)))
+        icp.set_str(PARAM_DAYS, str(_clamp_days(self.password_expiry_days)))

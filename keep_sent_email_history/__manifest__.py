@@ -2,7 +2,7 @@
 # Part of keep_sent_email_history. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Keep Sent Email History',
-    'version': '19.0.1.0.2',
+    'version': '20.0.1.0.3',
     'summary': 'Stop Odoo from deleting sent emails - keep a full, auditable outgoing email history with configurable retention.',
     'description': """
 Odoo deletes most notification and template emails from the queue right after
@@ -12,8 +12,8 @@ what was actually emailed, to whom, and when.
 This module keeps every sent email, with a configurable retention period and a
 daily cleanup job so your database does not grow forever.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Discuss',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

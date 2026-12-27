@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_bulk_tag_wizard_user,bulk.tag.wizard.user,bulk.tag.wizard,base.group_user,crud,
+access_bulk_tag_field_user,bulk.tag.field.user,bulk.tag.field,base.group_user,cr,

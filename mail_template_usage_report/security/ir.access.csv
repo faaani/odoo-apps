@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_mail_template_usage_report_system,mail.template.usage.report.system,mail.template.usage.report,base.group_system,r,

@@ -25,7 +25,7 @@
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_logs" type="object" class="oe_stat_button"
-                                icon="fa-archive">
+                                icon="archive">
                             <field name="log_count" widget="statinfo" string="Archives"/>
                         </button>
                     </div>

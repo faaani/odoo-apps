@@ -2,6 +2,8 @@
 
 Odoo lets anyone attach anything, of any size — executables, scripts and half-gigabyte videos land in your database and every backup you take. This module adds the upload policy Odoo does not ship: a blocked file-type list and a maximum size, enforced wherever users attach files, including the chatter and Discuss.
 
+Names ending in a dot or a space (file.exe.) and bare names such as .bat are checked like any other.
+
 ## Installation
 1. Open Apps, search for Attachment Upload Guard and click Install.
 2. Only standard base_setup is required. Sensible defaults apply immediately.
@@ -17,9 +19,9 @@ Odoo lets anyone attach anything, of any size — executables, scripts and half-
 3. To allow a one-off upload, temporarily adjust the policy in Settings.
 
 ## Notes
-Identical behavior on every supported series (14.0 – 19.0).
+Web assets and jobs run by Odoo itself are never blocked. A report that a user saves on a record follows the same limits.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

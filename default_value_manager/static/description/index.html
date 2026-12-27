@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Somebody once used <strong>&ldquo;Set Default&rdquo;</strong> in developer mode. Odoo wrote a row in <code>ir.default</code> and never showed it again. Months later a field arrives pre-filled with a value nobody recognises, and there is no screen to look it up. This module adds that screen: <strong>every default value in your database, in readable form, with its scope &mdash; and a confirmed delete for the ones that are obsolete.</strong>
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Every default, listed</strong> &mdash; model, field, technical name and label, all in one list.</li>
@@ -15,29 +15,31 @@
         <li><strong>Search, filter and group</strong> &mdash; filter by status or scope, search on the model, the field or even the readable value itself, group by model, field, user or company. Export to spreadsheet.</li>
         <li><strong>Delete, on purpose</strong> &mdash; one row at a time with a confirmation, or several at once through the Action menu with a preview of exactly what goes. Deleting a default only stops that field from pre-filling: no record, no field and no other setting is touched, and records already created keep the value they were given.</li>
         <li><strong>Add a default without developer mode</strong> &mdash; pick a model and a field, type the value (a record name or id for many2one, a key or a label for a selection) and it is validated and written through Odoo&rsquo;s own <code>ir.default.set()</code>.</li>
+        <li><strong>Wrong values are refused</strong> &mdash; a value that cannot work (such as NaN or a half-typed date) is not saved, nor is one company&rsquo;s record as a default that other companies would get. A default for one company can only be set while working in it.</li>
         <li><strong>Administrators only, multi-company aware</strong> &mdash; the screen is restricted to the Administration / Settings group, and an administrator restricted to some companies sees and deletes only the defaults of those companies, plus the ones that apply to every company.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-default-values-list.png" alt="List of default values" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every default value: model, field, the value in readable form, the user and the company it applies to. An empty User means &ldquo;all users&rdquo;; an empty Company means &ldquo;all companies&rdquo;.</p>
+        <img src="screen-1.png" alt="Every saved default, in words you can read" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every saved default, in words you can read</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-obsolete-defaults.png" alt="Obsolete defaults" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The <em>Obsolete Defaults</em> list: orphaned entries whose model or field is gone, and defaults pointing at a record that has been deleted.</p>
+        <img src="screen-2.png" alt="Find the ones that point at deleted records" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Find the ones that point at deleted records</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-default-value-form.png" alt="Default value detail" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The detail of one default: what it applies to, the readable value next to the raw JSON, its scope, and who set it when.</p>
+        <img src="screen-3.png" alt="Check what goes, then delete it" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Check what goes, then delete it</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-set-a-default.png" alt="Set a default value" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Adding a default: the expected value is explained per field type, an existing entry for the same scope is announced before it is replaced, and the value is validated before anything is written.</p>
+        <img src="screen-4.png" alt="Add a default for everyone or one user" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Add a default for everyone or one user</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-delete-selected.png" alt="Delete selected defaults" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Cleaning up: select the obsolete entries and use <em>Delete Default Values</em> in the Action menu. A confirmation screen lists exactly what will be removed.</p>
+        <img src="screen-5.png" alt="A value that cannot work is refused" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A value that cannot work is refused</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>

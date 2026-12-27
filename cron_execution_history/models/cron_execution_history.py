@@ -219,7 +219,7 @@ class CronExecutionHistory(models.Model):
         SQL on its own cursor (see ir_cron.py).
         """
         icp = self.env['ir.config_parameter'].sudo()
-        return parse_config({key: icp.get_param(key) for key in CONFIG_PARAMS})
+        return parse_config({key: icp.get_str(key) for key in CONFIG_PARAMS})
 
     @api.model
     def _gc_execution_history(self):

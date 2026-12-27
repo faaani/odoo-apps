@@ -2,8 +2,9 @@
 # Part of mail_bounce_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 import re
 
-from odoo import _, fields, models, tools
+from odoo import _, api, fields, models, tools
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 
 # A table name coming out of the registry must be a bare SQL identifier before
 # it is ever interpolated into a CREATE VIEW statement.
@@ -100,6 +101,7 @@ class MailBounceReport(models.Model):
 
     partner_id = fields.Many2one(
         'res.partner', string='Contact', readonly=True,
+        context={'active_test': False},
         help='The contact this line reports on. Open it to see the address in context.',
     )
     partner_name = fields.Char(string='Name', readonly=True)
@@ -178,6 +180,17 @@ class MailBounceReport(models.Model):
              '17.0 and later the "private" address type no longer exists.',
     )
 
+    @api.model
+    def _access_domain(self, operation):
+        """Apply the user's access rules on contacts to the bounce report too.
+
+        This covers rules added by other apps or by hand, which a fixed copy
+        of the standard rules in this module would miss.
+        """
+        domain = super()._access_domain(operation)
+        partner_domain = self.env['res.partner']._access_domain('read')
+        return domain & Domain('partner_id', 'any', partner_domain)
+
     def _report_query(self):
         """Return the SELECT backing this report, resolved for the running series.
 
@@ -215,7 +228,7 @@ class MailBounceReport(models.Model):
         exactly the pattern the SQL view applies, so the Settings page can never
         show a threshold the report does not use.
         """
-        raw = self.env['ir.config_parameter'].sudo().get_param(PARAM_THRESHOLD)
+        raw = self.env['ir.config_parameter'].sudo().get_str(PARAM_THRESHOLD)
         raw = (raw or '').strip()
         return int(raw) if THRESHOLD_RE.match(raw) else DEFAULT_THRESHOLD
 

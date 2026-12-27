@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 # Part of failed_mail_bulk_retry. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 import logging
+import threading
 
 from odoo import api, fields, models
+from odoo.modules import module as odoo_module
 
 _logger = logging.getLogger(__name__)
 
@@ -133,6 +135,26 @@ class MailMail(models.Model):
             requeued_ids.append(mail.id)
         return requeued_ids
 
+    @api.model
+    def _fmbr_commit(self):
+        """Make what was just delivered permanent (never inside a test).
+
+        The run happens inside one web request. Without a commit, a request
+        that dies part way (time limit, restart, lost database connection)
+        rolls back the 'sent' state of messages the mail server has already
+        accepted, and the next retry would deliver them a second time.
+        """
+        if not (getattr(threading.current_thread(), 'testing', False)
+                or getattr(odoo_module, 'current_test', False)):
+            self.env.cr.commit()
+
+    def _fmbr_forget_state(self):
+        """Drop the cached state, so the next read sees the database."""
+        if hasattr(self, 'invalidate_recordset'):
+            self.invalidate_recordset(['state'])
+        else:  # up to 15.0
+            self.invalidate_cache(['state'], self.ids)
+
     def _fmbr_retry(self, send_now=True):
         """Put the failed messages of ``self`` back in the sending queue.
 
@@ -155,29 +177,39 @@ class MailMail(models.Model):
         if not eligible:
             return counters
 
-        requeued_ids = eligible._fmbr_mark_outgoing(counters)
+        to_send = eligible[:MAX_SEND_NOW] if send_now else self.browse()
+        later = eligible - to_send
+        requeued_ids = later._fmbr_mark_outgoing(counters) if later else []
+        if send_now:
+            counters['send_now_left'] = len(requeued_ids)
+
+        for mail in to_send:
+            # One send(), one savepoint and one commit per message on purpose:
+            # a message the mail server has accepted must stay 'sent' whatever
+            # happens to the rest of the run. A message is re-queued only when
+            # its turn comes, so after an interrupted run the others are still
+            # in Delivery Failed state. This costs one SMTP connection per
+            # message, which is why MAX_SEND_NOW is kept small.
+            try:
+                with self.env.cr.savepoint():
+                    # somebody else may have handled it since the run started
+                    mail._fmbr_forget_state()
+                    if not mail._fmbr_eligible():
+                        counters['skipped'] += 1
+                        continue
+                    mail.mark_outgoing()
+                    # core's own send path; it records its own failures
+                    mail.send(raise_exception=False)
+            except Exception:  # noqa: BLE001 — one message must not kill the batch
+                _logger.exception(
+                    'failed_mail_bulk_retry: sending mail %s failed', mail.id)
+                counters['errors'] += 1
+                continue
+            requeued_ids.append(mail.id)
+            self._fmbr_commit()
+
         counters['requeued'] = len(requeued_ids)
         requeued = self.browse(requeued_ids)
-
-        if send_now and requeued:
-            to_send = requeued[:MAX_SEND_NOW]
-            counters['send_now_left'] = len(requeued) - len(to_send)
-            for mail in to_send:
-                # One send() and one savepoint per message on purpose. Core
-                # only rolls its own failures back per message; a batch that
-                # raises half way through would roll back messages the SMTP
-                # server has already accepted, and the queue cron would then
-                # deliver them a second time. A duplicate email in a customer's
-                # inbox is worse than an extra SMTP connection, so the cost is
-                # paid here and MAX_SEND_NOW is kept small.
-                try:
-                    with self.env.cr.savepoint():
-                        # core's own send path; it records its own failures
-                        mail.send(raise_exception=False)
-                except Exception:  # noqa: BLE001 — one message must not kill the batch
-                    _logger.exception(
-                        'failed_mail_bulk_retry: sending mail %s failed', mail.id)
-                    counters['errors'] += 1
 
         # Report the state the messages are actually in now.
         alive = requeued.exists()

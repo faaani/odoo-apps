@@ -2,12 +2,12 @@
 # Part of bulk_tag_manager. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Add and Remove Tags in Bulk',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.1',
     'summary': 'Add or remove tags on many records at once from the Action menu, '
                'without erasing the tags already there.',
     'description': """
-Tagging is how teams segment their data - but Odoo only lets you tag one record
-at a time. Labelling forty contacts as "Newsletter", or clearing a "Prospect"
+Tagging is how teams segment their data - but tagging one record
+at a time is slow. Labelling forty contacts as "Newsletter", or clearing a "Prospect"
 tag off a hundred leads, means opening every single record.
 
 This module adds "Add / Remove Tags" to the Action menu of the list views of
@@ -24,16 +24,16 @@ individual tags instead of replacing the whole tag set, so a colleague's tags
 survive your bulk update. Records you are not allowed to write are skipped and
 reported instead of raising an error in the middle of the batch.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Productivity',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
     'depends': ['base'],
     'data': [
-        'security/ir.model.access.csv',
         'wizard/bulk_tag_wizard_views.xml',
         'data/bulk_tag_bindings.xml',
+        'security/ir.access.csv',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,

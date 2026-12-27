@@ -2,7 +2,7 @@
 # Part of failed_mail_bulk_retry. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Retry Failed Emails in Bulk',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.1',
     'summary': 'Admin screen listing every email Odoo failed to deliver, with bulk retry, retry-since-date and bulk cancel.',
     'description': """
 After an SMTP outage, hundreds of messages sit in the Odoo mail queue in
@@ -28,15 +28,15 @@ savepoint, so one bad recipient address cannot abort the rest of the batch.
 
 Restricted to Settings / Administration users.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
     'depends': ['mail'],
     'data': [
-        'security/ir.model.access.csv',
         'wizard/failed_mail_retry_wizard_views.xml',
+        'security/ir.access.csv',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,

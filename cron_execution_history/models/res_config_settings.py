@@ -41,7 +41,7 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_ENABLED, str(bool(self.cron_history_enabled)))
-        icp.set_param(PARAM_LOG_SUCCESS, str(bool(self.cron_history_log_success)))
-        icp.set_param(PARAM_RETENTION_DAYS,
+        icp.set_str(PARAM_ENABLED, str(bool(self.cron_history_enabled)))
+        icp.set_str(PARAM_LOG_SUCCESS, str(bool(self.cron_history_log_success)))
+        icp.set_str(PARAM_RETENTION_DAYS,
                       str(max(self.cron_history_retention_days or 0, 0)))

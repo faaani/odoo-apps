@@ -144,15 +144,8 @@ class IrModelFields(models.Model):
         Called once per user action, never per record: emptying the caches
         signals every worker of the database.
         """
-        registry = self.env.registry
-        # 19.0 keeps the label caches in a separate bucket that the narrower
-        # clear_cache() does not touch, so clear everything where available.
-        if hasattr(registry, 'clear_all_caches'):
-            registry.clear_all_caches()
-        elif hasattr(registry, 'clear_caches'):
-            registry.clear_caches()
-        else:  # pragma: no cover - older API
-            self.clear_caches()
+        # labels and tooltips live in the 'stable' ORM cache
+        self.env.transaction.invalidate_ormcache('stable')
 
     @api.model
     def _fhe_assert_model_accessible(self, model_name):
@@ -195,15 +188,45 @@ class IrModelFields(models.Model):
         Customization = self.env['field.help.customization']
         known = Customization._fhe_for_fields(self.ids, lang).mapped('field_id').ids
         missing = [field for field in self if field.id not in known]
-        if missing:
-            Customization.create([{
+        rows = []
+        for field in missing:
+            original = {key: field[key] for key in LABEL_KEYS}
+            english = field._fhe_english_customization()
+            if lang != 'en_US' and english:
+                # a language without its own text shows the English one, which
+                # may already be customized: remember what Odoo shipped instead
+                for key, custom, shipped in (
+                        ('field_description', english.custom_description, english.original_description),
+                        ('help', english.custom_help, english.original_help)):
+                    if (original[key] or '') == (custom or ''):
+                        original[key] = shipped
+            rows.append({
                 'field_id': field.id,
                 'lang': lang,
-                'original_description': field.field_description,
-                'original_help': field.help,
+                'original_description': original['field_description'],
+                'original_help': original['help'],
                 'custom_description': field.field_description,
                 'custom_help': field.help,
-            } for field in missing])
+            })
+        if rows:
+            Customization.create(rows)
+
+    def _fhe_english_customization(self):
+        self.ensure_one()
+        return self.env['field.help.customization']._fhe_for_fields(self.ids, 'en_US')
+
+    def _fhe_refuse_inherited(self):
+        """A field borrowed through `_inherits` (a user's name is the contact's)
+        takes its label and tooltip from the model that owns it, so a change made
+        on the borrowed row would never be shown."""
+        if self.env.su:
+            return
+        for record in self:
+            field = self.env[record.model]._fields.get(record.name) if record.model in self.env else None
+            if field is not None and field.inherited:
+                raise UserError(
+                    _("'%s' comes from the model '%s'. Edit it there: the change is then shown on both.")
+                    % (record.name, field.base_field.model_name))
 
     def _fhe_sync_customizations(self, applied):
         """Record what is applied now, and drop entries back to the original."""
@@ -245,7 +268,16 @@ class IrModelFields(models.Model):
         if 'field_description' in empty:
             raise UserError(_("A field must keep a label; only the tooltip can be emptied."))
         if truthy:
+            # A field without a tooltip has no English value to fall back on:
+            # Odoo would then copy the first translation into English and show
+            # it to every language. Keep English empty.
+            no_english = [
+                (field, key) for field in self for key in truthy
+                if lang != 'en_US' and not field.with_context(lang='en_US')[key]]
             super().write(truthy)
+            for field, key in no_english:
+                with _suspend_bookkeeping():
+                    field.update_field_translations(key, {'en_US': ''})
         if empty:
             # On a single-language database nothing can be lost, so restore the
             # pristine empty column instead of leaving an empty string behind.
@@ -266,11 +298,25 @@ class IrModelFields(models.Model):
         self.ensure_one()
         self._fhe_check_customization_allowed()
         lang = customization.lang
+        language = self.env['res.lang'].sudo().with_context(active_test=False).search(
+            [('code', '=', lang)], limit=1)
+        if lang != 'en_US' and language and not language.active:
+            # the text of a deactivated language is kept and comes back with it
+            language.active = True
+            try:
+                return self._fhe_restore_original(customization)
+            finally:
+                language.active = False
         source = self.with_context(lang='en_US')
         values = {}
+        english = self._fhe_english_customization()
+        shipped = {
+            'field_description': english.original_description if english else source.field_description,
+            'help': english.original_help if english else source.help,
+        }
         for key, original in (('field_description', customization.original_description),
                               ('help', customization.original_help)):
-            if lang != 'en_US' and (source[key] or '') == (original or ''):
+            if lang != 'en_US' and (shipped[key] or '') == (original or ''):
                 # What was captured is the en_US value this language falls back
                 # to: dropping the entry restores the fallback, whereas writing
                 # the value would pin this language to today's English text.
@@ -291,11 +337,32 @@ class IrModelFields(models.Model):
                 or getattr(_reentrancy, 'active', False)):
             return super().write(vals)
         self._fhe_check_customization_allowed()
+        self._fhe_refuse_inherited()
         self._fhe_capture_originals()
         remaining = {key: value for key, value in vals.items() if key not in applied}
         result = super().write(remaining) if remaining else True
         self._fhe_apply_label_values(applied)
         self._fhe_sync_customizations(applied)
+        self._fhe_clear_caches()
+        return result
+
+    def update_field_translations(self, field_name, translations, *args, **kwargs):
+        """The translation pop-up next to a label or a tooltip saves through
+        here, not through write(): record it, so that it can be reset."""
+        if (field_name not in LABEL_KEYS or not self.env.registry.ready
+                or getattr(_reentrancy, 'active', False)):
+            return super().update_field_translations(field_name, translations, *args, **kwargs)
+        self._fhe_check_customization_allowed()
+        self._fhe_refuse_inherited()
+        for lang in translations:
+            self.with_context(lang=lang)._fhe_capture_originals()
+        with _suspend_bookkeeping():
+            result = super().update_field_translations(field_name, translations, *args, **kwargs)
+        for lang in translations:
+            records = self.with_context(lang=lang)
+            records.invalidate_recordset([field_name])
+            for record in records:
+                record._fhe_sync_customizations({field_name: record[field_name]})
         self._fhe_clear_caches()
         return result
 

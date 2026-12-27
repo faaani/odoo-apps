@@ -1,11 +1,6 @@
 # -*- coding: utf-8 -*-
 # Part of mail_autofollow_optout. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
-import logging
-
-from odoo import models
-
-_logger = logging.getLogger(__name__)
-
+from odoo import api, models
 
 class MailThread(models.AbstractModel):
     _inherit = 'mail.thread'
@@ -29,8 +24,42 @@ class MailThread(models.AbstractModel):
         mail_wizard_invite.py). Anything else — assignment, creation,
         tracked-field subscription — is automatic and honours the
         preference."""
+        if self.env.context.get('mail_autofollow_assigning'):
+            return False
         own = self.env.user.partner_id.id
-        return bool(partner_ids) and set(partner_ids) == {own}
+        if not partner_ids or set(partner_ids) != {own}:
+            return False
+        return not self._autofollow_just_created()
+
+    def _autofollow_just_created(self):
+        """Some apps subscribe you right after you create a record (project
+        tasks do). Nobody clicks Follow in the same database transaction."""
+        if not self or 'create_uid' not in self._fields:
+            return False
+        self.env.cr.execute("SELECT now() at time zone 'UTC'")
+        now = self.env.cr.fetchone()[0]
+        return all(
+            record.create_uid.id == self.env.uid and record.create_date == now
+            for record in self.sudo())
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super(
+            MailThread, self.with_context(mail_autofollow_creating=True)
+        ).create(vals_list)
+        return records.with_env(self.env)
+
+    def _message_auto_subscribe(self, updated_values, *args, **kwargs):
+        # Assignment. Remember the parent records named in the new values.
+        relation = self.env['mail.message.subtype']._get_auto_subscription_subtypes(self._name)[4]
+        parents = [
+            (res_model, updated_values[fname])
+            for res_model, fnames in relation.items()
+            for fname in fnames if updated_values.get(fname)
+        ]
+        return super(
+            MailThread, self.with_context(mail_autofollow_parents=parents)
+        )._message_auto_subscribe(updated_values, *args, **kwargs)
 
     # Fully signature-agnostic: the parameters of these hooks differ per series
     # (14.0 has channel_ids as its SECOND positional argument), so nothing is
@@ -45,12 +74,19 @@ class MailThread(models.AbstractModel):
     def _message_subscribe(self, *args, **kwargs):
         if self.env.context.get('mail_manual_subscribe'):
             return super(MailThread, self)._message_subscribe(*args, **kwargs)
-        try:
-            if args and args[0]:
-                args = (self._autofollow_optout_partners(args[0]),) + args[1:]
-            elif kwargs.get('partner_ids'):
-                kwargs = dict(kwargs, partner_ids=self._autofollow_optout_partners(
-                    kwargs['partner_ids']))
-        except Exception:  # noqa: BLE001 — never break posting over a preference
-            _logger.exception('mail_autofollow_optout: filtering failed.')
+        partner_ids = args[0] if args else kwargs.get('partner_ids')
+        if partner_ids:
+            kept = self._autofollow_optout_partners(partner_ids)
+            # Changing the notification types of an existing follower (the
+            # pencil next to a follower) is not a new follow.
+            kept = list(kept) + [
+                pid for pid in partner_ids
+                if pid not in kept and self and all(
+                    pid in record.sudo().message_follower_ids.mapped('partner_id').ids
+                    for record in self)
+            ]
+            if args:
+                args = (kept,) + args[1:]
+            else:
+                kwargs = dict(kwargs, partner_ids=kept)
         return super(MailThread, self)._message_subscribe(*args, **kwargs)

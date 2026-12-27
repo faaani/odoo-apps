@@ -22,6 +22,10 @@ switching it back off restores your exact previous configuration.
 - **Safe by design:** enabling twice never overwrites the original snapshot;
   records deleted meanwhile are skipped; records created while sandboxed are
   left untouched.
+- **Emails are really blocked:** also when no mail server is active and Odoo
+  would use the one of its configuration file.
+- **Stays safe after a cleanup:** when Odoo's own neutralize ran in the meantime,
+  switching Sandbox Mode off does not switch the real servers and jobs on again.
 - **Admin only:** everything is restricted to the Administration / Settings
   group, including direct RPC calls.
 - **Clean uninstall:** uninstalling the module while Sandbox Mode is active
@@ -46,8 +50,7 @@ switching it back off restores your exact previous configuration.
 1. After restoring a production copy, turn **Sandbox Mode** on and save. All
    mail servers and scheduled actions are snapshotted and deactivated, and the
    red banner appears.
-2. Test freely: no real emails leave through configured mail servers, no
-   scheduled action fires.
+2. Test freely: no email leaves Odoo, and the scheduled actions are off.
 3. To leave sandbox, turn the toggle off and save. The exact previous active
    flags are restored and the banner disappears.
 
@@ -55,8 +58,11 @@ switching it back off restores your exact previous configuration.
 
 - It deactivates **all** scheduled actions, with no exceptions - including
   Odoo's own maintenance crons, for as long as sandbox mode is on.
-- It cannot block mail sent through a local `sendmail` binary when no outgoing
-  mail server record is used.
+- Emails created in Sandbox Mode are not sent. Those Odoo tries to send at once
+  are marked as failed. Those still waiting in the queue are sent when you switch
+  it off, so cancel them first.
+- Something you do while sandboxed can switch a scheduled action on, for example
+  saving an automation rule. Saving the General Settings does not.
 - It does not neutralize payment providers, webhooks or any other outbound
   integration - only mail servers and scheduled actions.
 - The banner appears in the backend web client; it is not shown on

@@ -19,7 +19,11 @@
                     <div class="alert alert-info" role="status">
                         <strong>Scanning never deletes anything.</strong> Attachments are grouped by the
                         checksum Odoo already stores; the list below is a report. Clean-up is a separate,
-                        confirmed step that keeps the <strong>oldest</strong> copy of every group.
+                        confirmed step that keeps <strong>one copy on every record</strong> that has the file.
+                        <br/>
+                        A copy also stays when it is used by a message, a field, a template or a
+                        link, is public or shared, is not on a record, or has another name,
+                        description or company. <em>Remove</em> shows how many copies can go.
                         <br/>
                         Never reported and never deleted: attachments of the framework models
                         <code>ir.ui.view</code>, <code>ir.asset</code>, <code>ir.actions.report</code> and
@@ -27,12 +31,9 @@
                         that holds a binary field of a record — deleting those would empty the record's
                         field — and empty files.
                     </div>
-                    <div class="alert alert-warning" role="alert" invisible="scope != 'global'">
-                        <strong>Anywhere in the database:</strong> only one copy of each file survives for
-                        the whole database. Records whose own copy is removed keep no link to the file, and
-                        a link built on an attachment id (an image pasted into an email template, a website
-                        page or a description) breaks when that copy goes. Prefer
-                        <em>Same record only</em> unless you know these copies are interchangeable.
+                    <div class="alert alert-info" role="status" invisible="scope != 'global'">
+                        <strong>Anywhere in the database:</strong> identical files on different records
+                        are listed together. Clean-up still keeps one copy on every record.
                     </div>
                     <div class="alert alert-success" role="status"
                          invisible="state != 'done' or group_count != 0">
@@ -62,6 +63,7 @@
                                     <field name="selected" widget="boolean_toggle"/>
                                     <field name="file_name" readonly="1"/>
                                     <field name="copy_count" readonly="1"/>
+                                    <field name="removable_count" readonly="1"/>
                                     <field name="wasted_display" readonly="1"/>
                                     <field name="location_summary" readonly="1"/>
                                     <field name="keep_date" readonly="1"/>
@@ -88,14 +90,10 @@
                 <field name="scan_id" invisible="1"/>
                 <field name="scope" invisible="1"/>
                 <div class="alert alert-warning" role="alert">
-                    This deletes attachment records permanently. <strong>One copy of every group is
-                    kept</strong> — the oldest one — and only the extra copies are removed.
-                    The figures below come from the last scan; the copies to delete are recomputed
-                    from the database at that moment.
-                </div>
-                <div class="alert alert-danger" role="alert" invisible="scope != 'global'">
-                    This scan looked for identical files <strong>anywhere in the database</strong>:
-                    records whose own copy is removed keep no link to the file.
+                    This deletes attachment records permanently. <strong>One copy stays on every
+                    record</strong>, and so does every copy that is used somewhere.
+                    The figures below come from the last scan; the copies to delete are
+                    checked again at that moment.
                 </div>
                 <group>
                     <field name="group_count"/>

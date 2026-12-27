@@ -21,13 +21,18 @@ DEFAULT_RETENTION_DAYS = 30
 # a login longer than this is not a real account, only wasted index space
 LOGIN_MAX_LEN = 128
 IP_MAX_LEN = 64
+# upper limits: a lockout stays temporary, and huge values would break the
+# date arithmetic and so switch the protection off without a word
+MAX_ATTEMPTS_LIMIT = 1000
+LOCK_MINUTES_LIMIT = 1440
+RETENTION_DAYS_LIMIT = 3650
 # rows deleted per batch, and how many batches one purge run may chain, so the
 # cron drains a flood without ever holding an unbounded transaction
 GC_BATCH = 20000
 GC_MAX_BATCHES = 50
 
 
-def _clamp_int(value, default, minimum):
+def _clamp_int(value, default, minimum, maximum):
     """Read an integer config parameter defensively.
 
     A parameter that was never written, emptied by hand or corrupted must never
@@ -45,7 +50,7 @@ def _clamp_int(value, default, minimum):
         result = int(value)
     except (TypeError, ValueError):
         return default
-    return max(result, minimum)
+    return min(max(result, minimum), maximum)
 
 
 class AuthLoginAttempt(models.Model):
@@ -62,7 +67,22 @@ class AuthLoginAttempt(models.Model):
         ('failed', 'Failed'),
         ('success', 'Successful'),
         ('blocked', 'Blocked - locked out'),
+        ('pending', 'Being checked'),
     ], string='Result', required=True, index=True, readonly=True, default='failed')
+    step = fields.Selection([
+        ('password', 'Password'),
+        ('code', 'Two-factor code'),
+    ], string='Step', required=True, readonly=True, default='password')
+    user_ref = fields.Integer(
+        string='Account', readonly=True,
+        help='Id of the account the typed login belongs to, 0 if none.')
+    known = fields.Boolean(
+        string='Known Address', readonly=True,
+        help='The account had already logged in from this address. Such '
+             'attempts are counted apart, so strangers cannot lock it out there.')
+    cleared = fields.Boolean(
+        string='Cleared', readonly=True, copy=False,
+        help='A successful login from the same address cleared this failure.')
     released = fields.Boolean(
         string='Released', default=False, readonly=True, copy=False,
         help='A released failure no longer counts towards a lockout. Releasing '
@@ -83,17 +103,17 @@ class AuthLoginAttempt(models.Model):
         """
         icp = self.env['ir.config_parameter'].sudo()
         return {
-            'enabled': icp.get_param(PARAM_ENABLED, 'True') == 'True',
-            'alert': icp.get_param(PARAM_ALERT, 'False') == 'True',
+            'enabled': icp.get_str(PARAM_ENABLED, 'True') == 'True',
+            'alert': icp.get_str(PARAM_ALERT, 'False') == 'True',
             'max_attempts': _clamp_int(
-                icp.get_param(PARAM_MAX_ATTEMPTS, str(DEFAULT_MAX_ATTEMPTS)),
-                DEFAULT_MAX_ATTEMPTS, 1),
+                icp.get_str(PARAM_MAX_ATTEMPTS, str(DEFAULT_MAX_ATTEMPTS)),
+                DEFAULT_MAX_ATTEMPTS, 1, MAX_ATTEMPTS_LIMIT),
             'lock_minutes': _clamp_int(
-                icp.get_param(PARAM_LOCK_MINUTES, str(DEFAULT_LOCK_MINUTES)),
-                DEFAULT_LOCK_MINUTES, 1),
+                icp.get_str(PARAM_LOCK_MINUTES, str(DEFAULT_LOCK_MINUTES)),
+                DEFAULT_LOCK_MINUTES, 1, LOCK_MINUTES_LIMIT),
             'retention_days': _clamp_int(
-                icp.get_param(PARAM_RETENTION_DAYS, str(DEFAULT_RETENTION_DAYS)),
-                DEFAULT_RETENTION_DAYS, 1),
+                icp.get_str(PARAM_RETENTION_DAYS, str(DEFAULT_RETENTION_DAYS)),
+                DEFAULT_RETENTION_DAYS, 1, RETENTION_DAYS_LIMIT),
         }
 
     @api.model
@@ -127,14 +147,33 @@ class AuthLoginAttempt(models.Model):
 
     # ------------------------------------------------------------------
     # policy
+    #
+    # Reads run as superuser on purpose: these decisions are taken before anyone
+    # is authenticated, so there is no user whose access rights could apply.
     # ------------------------------------------------------------------
     @api.model
-    def _locked_until(self, login):
-        """Return when the lockout for ``login`` expires, or None if not locked.
+    def _is_known(self, login, ip, uid, step='password'):
+        """Has this account already passed this step from this address?"""
+        return bool(ip and uid and self.sudo().search_count(
+            [('login', '=', login), ('ip', '=', ip), ('user_ref', '=', uid),
+             ('step', '=', step), ('result', '=', 'success')]))
 
-        Reads run as superuser on purpose: this decision is taken before anyone
-        is authenticated, so there is no user whose access rights could apply.
-        """
+    @api.model
+    def _bucket(self, login, ip, known, step):
+        """Strangers share one counter per login; each known address has its own."""
+        domain = [('login', '=', login), ('step', '=', step), ('known', '=', known)]
+        if known:
+            domain.append(('ip', '=', ip))
+        return domain
+
+    @api.model
+    def _counting(self, login, ip, known, step):
+        return self._bucket(login, ip, known, step) + [
+            ('result', '=', 'failed'), ('released', '=', False), ('cleared', '=', False)]
+
+    @api.model
+    def _locked_until(self, login, ip='', uid=False, step='password'):
+        """Return when the running lockout expires, or None if not locked."""
         config = self._lockout_config()
         if not config['enabled']:
             return None
@@ -143,32 +182,39 @@ class AuthLoginAttempt(models.Model):
             # an empty login can never own a lockout, otherwise every blank
             # submission would count towards the same bucket
             return None
-
-        attempts = self.sudo()
-        max_attempts = config['max_attempts']
+        limit = config['max_attempts']
         window = timedelta(minutes=config['lock_minutes'])
-        since = fields.Datetime.now() - window
-
-        # a successful login clears the streak, so only failures newer than the
-        # last success can lock the account
-        last_success = attempts.search(
-            [('login', '=', login), ('result', '=', 'success')],
-            order='create_date desc', limit=1)
-        if last_success and last_success.create_date and last_success.create_date > since:
-            since = last_success.create_date
-
-        failures = attempts.search(
-            [('login', '=', login), ('result', '=', 'failed'),
-             ('released', '=', False), ('create_date', '>', since)],
-            order='create_date desc', limit=max_attempts)
-        if len(failures) < max_attempts:
+        now = fields.Datetime.now()
+        known = self._is_known(login, ip, uid, step)
+        failures = self.sudo().search(
+            self._counting(login, ip, known, step) + [('create_date', '>', now - window * 2)],
+            order='create_date desc, id desc', limit=limit)
+        if len(failures) < limit:
             return None
-        # every counted failure is inside the window, so the lock lifts as soon
-        # as the oldest of them ages out - never later, never permanently
-        return failures[-1].create_date + window
+        newest, oldest = failures[0].create_date, failures[-1].create_date
+        # enough failures close together lock the login for the whole duration,
+        # counted from the last of them
+        if newest - oldest > window or newest + window <= now:
+            return None
+        return newest + window
 
     @api.model
-    def _record_attempt(self, login, ip, result):
+    def _is_full(self, login, ip, known, step):
+        """No attempt left while other checks of this login are still running."""
+        config = self._lockout_config()
+        since = fields.Datetime.now() - timedelta(minutes=config['lock_minutes'])
+        attempts = self.sudo()
+        running = attempts.search_count(
+            self._bucket(login, ip, known, step)
+            + [('result', '=', 'pending'), ('create_date', '>', since)])
+        if not running:
+            return False
+        failed = attempts.search_count(
+            self._counting(login, ip, known, step) + [('create_date', '>', since)])
+        return failed + running >= config['max_attempts']
+
+    @api.model
+    def _record_attempt(self, login, ip, result, **values):
         """Write one attempt row.
 
         Created with ``sudo`` because the authentication layer writes this, not
@@ -183,31 +229,46 @@ class AuthLoginAttempt(models.Model):
         login = self._normalize_login(login)
         if not login:
             return self.browse()
-        if result == 'blocked' and self._blocked_already_recorded(login):
-            # One row per lockout, not one per knock. Somebody hammering a locked
-            # login would otherwise write an unbounded number of rows between two
-            # runs of the purge cron, which is a disk-fill vector on exactly the
-            # workload this module exists to survive.
-            return self.browse()
-        record = self.sudo().create({
-            'login': login,
-            'ip': (ip or '')[:IP_MAX_LEN],
-            'result': result,
-        })
+        values.update(login=login, ip=(ip or '')[:IP_MAX_LEN], result=result)
+        record = self.sudo().create(values)
         self._flush_attempts()
         return record
 
     @api.model
-    def _blocked_already_recorded(self, login):
-        """Has this lockout already been written down once?"""
+    def _record_blocked(self, login, ip, known, step):
+        """One row per lockout, not one per knock.
+
+        Somebody hammering a locked login would otherwise write an unbounded
+        number of rows between two runs of the purge, a disk-fill vector.
+        """
         config = self._lockout_config()
         since = fields.Datetime.now() - timedelta(minutes=config['lock_minutes'])
-        return bool(self.sudo().search_count(
-            [('login', '=', login), ('result', '=', 'blocked'),
-             ('create_date', '>', since)]))
+        if not self.sudo().search_count(
+                self._bucket(login, ip, known, step)
+                + [('result', '=', 'blocked'), ('create_date', '>', since)]):
+            self._record_attempt(login, ip, 'blocked', known=known, step=step)
 
     @api.model
-    def _notify_lockout(self, login, ip, locked_until):
+    def _attempt_passed(self, attempt_id):
+        """A success clears the failures of that account from that address only,
+        so the real user logging in does not hand a guesser a fresh allowance."""
+        row = self.sudo().browse(attempt_id).exists()
+        if not row:
+            return
+        row.write({'result': 'success'})
+        if not row.ip:
+            # RPC calls carry no address: nothing says it is the same person
+            self._flush_attempts()
+            return
+        self.sudo().search([
+            ('login', '=', row.login), ('ip', '=', row.ip), ('step', '=', row.step),
+            ('user_ref', 'in', [row.user_ref, 0, False]), ('result', '=', 'failed'),
+            ('cleared', '=', False),
+        ]).write({'cleared': True})
+        self._flush_attempts()
+
+    @api.model
+    def _notify_lockout(self, login, ip, locked_until, known=False, step='password'):
         """Mail every Settings administrator that a lockout just started."""
         if not self._lockout_config()['alert']:
             return
@@ -222,8 +283,8 @@ class AuthLoginAttempt(models.Model):
         # form being used to enumerate accounts - but mailing about them would
         # let an attacker turn N unauthenticated requests into N/5 messages to
         # every administrator. Nothing about this is visible to the attacker.
-        if not self.env['res.users'].sudo().search_count(
-                [('login', '=', login), ('active', '=', True)]):
+        if not self.sudo().search_count(
+                self._counting(login, ip, known, step) + [('user_ref', '>', 0)]):
             _logger.info(
                 'auth_login_lockout: %r locked out but matches no active user, '
                 'no alert sent', login)

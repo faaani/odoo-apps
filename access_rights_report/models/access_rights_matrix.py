@@ -2,43 +2,39 @@
 # Part of access_rights_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 from odoo import _, api, fields, models, tools
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
-# One row per model + group, built from ir.model.access.
+# One row per model + group, built from the permissions of ir.access.
 #
-# Odoo allows SEVERAL access control lines for the same model and the same
-# group, and grants a permission as soon as ONE active line grants it (see
-# ir.model.access._get_allowed_models). The matrix therefore aggregates with
-# BOOL_OR instead of listing raw lines, which is what makes it a matrix: exactly
-# one row per model/group pair, holding the effective read/write/create/delete
-# ticks for that pair.
+# Odoo 20 replaced ir.model.access and ir.rule by one model, ir.access. A record
+# with a group is a PERMISSION (optionally limited by a domain): permissions are
+# OR-ed, so the matrix aggregates them with BOOL_OR into exactly one row per
+# model/group pair. A record without a group is a RESTRICTION: it grants nothing
+# and therefore does not appear here, only in the record rules report.
 #
 # Two extra shapes of row exist and are flagged:
-#  * group_id IS NULL with at least one line  -> a "global" access control line,
-#    which Odoo grants to every user whatever their groups (is_global).
-#  * no active line at all for the model      -> nobody but the superuser can
-#    touch it (no_acl). Kept in the report on purpose: "no line" is an audit
-#    finding, not a reason to omit the model.
+#  * group_id = base.group_everyone -> granted to every user (is_global).
+#  * no active permission for the model -> nobody but the superuser can touch it
+#    (no_acl). Kept in the report on purpose: it is an audit finding.
 #
-# The id is derived from the pair itself (model x 1000000 + group, in bigint)
-# rather than from a window function, so a row keeps the same id when access
-# lines are added or removed elsewhere - opening a line from the list would
-# otherwise show a different row after any module install. A model that has no
-# line at all takes group 0, which no group ever uses, and a model cannot be in
-# both shapes at once. The scheme assumes fewer than 1,000,000 res.groups rows;
-# the product is a bigint and does exceed the int4 range on a database with many
-# models, which the ORM never narrows - but nothing outside this report should be
-# built on these ids.
+# The id is derived from the pair itself (model x 1000000 + group, in bigint) so
+# a row keeps the same id when access records change elsewhere. A model with no
+# permission takes group 0, which no group ever uses.
+EVERYONE_SQL = """(SELECT d.res_id FROM ir_model_data d
+                  WHERE d.module = 'base' AND d.name = 'group_everyone')"""
+
 MATRIX_VIEW_SQL = """
     WITH acl AS (
-        SELECT a.model_id                  AS model_id,
-               a.group_id                  AS group_id,
-               BOOL_OR(a.perm_read)        AS perm_read,
-               BOOL_OR(a.perm_write)       AS perm_write,
-               BOOL_OR(a.perm_create)      AS perm_create,
-               BOOL_OR(a.perm_unlink)      AS perm_unlink,
-               COUNT(*)                    AS acl_count
-          FROM ir_model_access a
+        SELECT a.model_id                          AS model_id,
+               a.group_id                          AS group_id,
+               BOOL_OR(a.operation LIKE '%r%')     AS perm_read,
+               BOOL_OR(a.operation LIKE '%u%')     AS perm_write,
+               BOOL_OR(a.operation LIKE '%c%')     AS perm_create,
+               BOOL_OR(a.operation LIKE '%d%')     AS perm_unlink,
+               COUNT(*)                            AS acl_count
+          FROM ir_access a
          WHERE a.active
+           AND a.group_id IS NOT NULL
       GROUP BY a.model_id, a.group_id
     ),
     matrix_rows AS (
@@ -60,8 +56,9 @@ MATRIX_VIEW_SQL = """
                FALSE, FALSE, FALSE, FALSE, 0
           FROM ir_model m
          WHERE NOT EXISTS (SELECT 1
-                             FROM ir_model_access a
+                             FROM ir_access a
                             WHERE a.model_id = m.id
+                              AND a.group_id IS NOT NULL
                               AND a.active)
     )
     SELECT CAST(r.model_id AS bigint) * 1000000
@@ -70,7 +67,7 @@ MATRIX_VIEW_SQL = """
            r.model_name                                AS model_name,
            r.is_wizard                                 AS is_wizard,
            r.group_id                                  AS group_id,
-           (r.group_id IS NULL AND NOT r.no_acl)       AS is_global,
+           COALESCE(r.group_id = """ + EVERYONE_SQL + """, FALSE) AS is_global,
            r.no_acl                                    AS no_acl,
            r.perm_read                                 AS perm_read,
            r.perm_write                                AS perm_write,
@@ -129,13 +126,13 @@ class AccessRightsMatrix(models.Model):
     )
     group_id = fields.Many2one(
         'res.groups', string='Group', readonly=True,
-        help='The group the access control lines are attached to. Empty on '
-             'global lines and on models that have no line at all.',
+        help='The group the access records are attached to. Empty on models '
+             'that have no permission at all.',
     )
     is_global = fields.Boolean(
         string='Global Line', readonly=True,
-        help='Ticked when the access control lines carry no group. Odoo grants '
-             'those rights to every user, whatever their groups.',
+        help='Ticked when the permission is given to the group Everyone: every '
+             'user has it, whatever their other groups.',
     )
     no_acl = fields.Boolean(
         string='No Access Rule', readonly=True,
@@ -194,8 +191,10 @@ class AccessRightsMatrix(models.Model):
         return MATRIX_VIEW_SQL
 
     def init(self):
-        # Read-only database view. The module never writes to ir.model.access:
+        # Read-only database view. The module never writes to ir.access:
         # the only value interpolated into the statement is self._table, which
         # comes from _name, and no user input reaches this SQL.
         tools.drop_view_if_exists(self.env.cr, self._table)
-        self.env.cr.execute('CREATE VIEW %s AS (%s)' % (self._table, self._view_sql()))
+        # the LIKE patterns hold % signs, so no parameters are passed
+        self.env.cr.execute(SQL('CREATE VIEW %s AS (%s)' % (
+            self._table, self._view_sql().replace('%', '%%'))))

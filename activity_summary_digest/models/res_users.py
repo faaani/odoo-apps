@@ -26,25 +26,11 @@ class ResUsers(models.Model):
     activity_digest_optin = fields.Boolean(
         string='Daily Activity Digest',
         default=False,
+        # Odoo 20: this is what lets users switch their own digest on and off
+        user_writeable=True,
         help='Receive one email every morning listing your activities that are '
              'due today or overdue. Nothing is sent on days you have none.',
     )
-
-    def _register_hook(self):
-        """Let every user switch their own digest on and off.
-
-        14.0/15.0 keep SELF_*_FIELDS as plain class lists while 16.0+ expose
-        them as properties; assigning a plain list on the registry class
-        shadows either shape safely.
-        """
-        res = super(ResUsers, self)._register_hook()
-        users = self.env['res.users']
-        cls = type(users)
-        for attr in ('SELF_READABLE_FIELDS', 'SELF_WRITEABLE_FIELDS'):
-            current = list(getattr(users, attr, []) or [])
-            if OPTIN_FIELD not in current:
-                setattr(cls, attr, current + [OPTIN_FIELD])
-        return res
 
     # ------------------------------------------------------------------
     # configuration
@@ -54,7 +40,7 @@ class ResUsers(models.Model):
         """Global on/off switch. Read explicitly: get_param() hands back the
         default for any falsy stored value, so a default-True boolean bound
         with config_parameter= could never be switched off."""
-        raw = self.env['ir.config_parameter'].sudo().get_param(PARAM_ENABLED, 'True')
+        raw = self.env['ir.config_parameter'].sudo().get_str(PARAM_ENABLED, 'True')
         try:
             return str2bool(raw)
         except ValueError:
@@ -89,7 +75,14 @@ class ResUsers(models.Model):
         gone (the record was deleted underneath the activity) or no longer
         readable, and are dropped from the digest.
         """
-        if not res_model or res_model not in self.env:
+        if not res_model:
+            # 19.0+: an activity can exist without any document; the search that
+            # found it already ran as the recipient, and it links to itself
+            return [self._activity_digest_row(
+                act, act.summary or act.activity_type_id.display_name or _('Activity'),
+                self._activity_digest_record_url(base_url, 'mail.activity', act.id),
+                today, summary='') for act in activities]
+        if res_model not in self.env:
             return []
         Model = self.env[res_model]
         if Model._abstract or Model._transient:
@@ -105,25 +98,30 @@ class ResUsers(models.Model):
             _logger.warning('Activity digest: skipping model %r for user %s.',
                             res_model, user.login, exc_info=True)
             return []
-        rows = []
-        for act in activities:
-            if act.res_id not in names:
-                continue
-            rows.append({
-                'name': names[act.res_id] or _('Untitled'),
-                'url': self._activity_digest_record_url(base_url, res_model, act.res_id),
-                'activity_type': act.activity_type_id.display_name or _('Activity'),
-                'summary': act.summary or '',
-                'deadline': act.date_deadline,
-                'overdue': bool(act.date_deadline and act.date_deadline < today),
-            })
-        return rows
+        return [self._activity_digest_row(
+            act, names[act.res_id] or _('Untitled'),
+            self._activity_digest_record_url(base_url, res_model, act.res_id),
+            today) for act in activities if act.res_id in names]
+
+    @api.model
+    def _activity_digest_row(self, act, name, url, today, summary=None):
+        return {
+            'id': act.id,
+            'name': name,
+            'url': url,
+            'activity_type': act.activity_type_id.display_name or _('Activity'),
+            'summary': (act.summary or '') if summary is None else summary,
+            'deadline': act.date_deadline,
+            'overdue': bool(act.date_deadline and act.date_deadline < today),
+        }
 
     @api.model
     def _activity_digest_record_url(self, base_url, res_model, res_id):
         """Direct link to a record's form view (18.0 introduced /odoo/...)."""
         if release.version_info[0] >= 18:
-            return '%s/odoo/%s/%s' % (base_url, res_model, res_id)
+            # the web client reads a model without a dot only as "m-<model>"
+            path = res_model if '.' in res_model else 'm-%s' % res_model
+            return '%s/odoo/%s/%s' % (base_url, path, res_id)
         return '%s/web#id=%s&model=%s&view_type=form' % (base_url, res_id, res_model)
 
     @api.model
@@ -141,7 +139,7 @@ class ResUsers(models.Model):
         by_model = OrderedDict()
         for act in activities:
             by_model.setdefault(act.res_model, []).append(act)
-        base_url = self.env['ir.config_parameter'].sudo().get_param(
+        base_url = self.env['ir.config_parameter'].sudo().get_str(
             'web.base.url', '')
         groups = []
         for res_model, model_activities in by_model.items():
@@ -159,14 +157,17 @@ class ResUsers(models.Model):
         # well be more activities than the ones we looked at
         truncated = count > MAX_ROWS or len(activities) == FETCH_LIMIT
         if count > MAX_ROWS:
-            capped, count = [], 0
+            # keep the oldest lines over all document types together, not the
+            # first document types that happen to fill the email
+            oldest = sorted((row['deadline'], row['id'])
+                            for group in groups for row in group['rows'])[:MAX_ROWS]
+            keep = {row_id for _deadline, row_id in oldest}
+            capped = []
             for group in groups:
-                room = MAX_ROWS - count
-                if room <= 0:
-                    break
-                rows = group['rows'][:room]
-                count += len(rows)
-                capped.append({'model_label': group['model_label'], 'rows': rows})
+                rows = [row for row in group['rows'] if row['id'] in keep]
+                if rows:
+                    capped.append({'model_label': group['model_label'], 'rows': rows})
+            count = MAX_ROWS
             groups = capped
         return {
             'today': today,
@@ -178,6 +179,8 @@ class ResUsers(models.Model):
     @api.model
     def _activity_digest_model_label(self, res_model):
         """Translated label of a document model, e.g. 'Sales Order'."""
+        if not res_model:
+            return _('Other activities')
         model = self.env['ir.model']._get(res_model)
         return model.display_name or res_model
 

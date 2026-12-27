@@ -34,5 +34,5 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_ENABLED, str(bool(self.keep_email_history)))
-        icp.set_param(PARAM_RETENTION_DAYS, str(max(self.keep_email_history_days, 0)))
+        icp.set_str(PARAM_ENABLED, str(bool(self.keep_email_history)))
+        icp.set_str(PARAM_RETENTION_DAYS, str(max(self.keep_email_history_days, 0)))

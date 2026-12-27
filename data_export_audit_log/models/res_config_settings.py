@@ -32,5 +32,5 @@ class ResConfigSettings(models.TransientModel):
             # negatives fall back to the default instead of silently
             # becoming 0 = "keep forever"
             days = DEFAULT_RETENTION_DAYS
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             PARAM_RETENTION_DAYS, str(days))

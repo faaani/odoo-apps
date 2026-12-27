@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_installed_module_report_system,installed.module.report.system,installed.module.report,base.group_system,r,

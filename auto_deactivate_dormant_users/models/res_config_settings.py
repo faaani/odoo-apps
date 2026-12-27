@@ -46,11 +46,11 @@ class ResConfigSettings(models.TransientModel):
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
         icp = self.env['ir.config_parameter'].sudo()
-        res['dormancy_notify_admins'] = icp.get_param(PARAM_NOTIFY_ADMINS, 'True') == 'True'
+        res['dormancy_notify_admins'] = icp.get_str(PARAM_NOTIFY_ADMINS, 'True') == 'True'
         # None as the sentinel for "never saved": get_param's default of False
         # would be int()-ed to 0 and a fresh database would show 0 instead of
         # the real default. A stored '0' on the other hand IS returned as 0.
-        raw_days = icp.get_param(PARAM_DAYS, None)
+        raw_days = icp.get_str(PARAM_DAYS, None)
         if raw_days is None:
             res['dormancy_days'] = DEFAULT_DAYS
         else:
@@ -63,7 +63,7 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_NOTIFY_ADMINS, str(bool(self.dormancy_notify_admins)))
+        icp.set_str(PARAM_NOTIFY_ADMINS, str(bool(self.dormancy_notify_admins)))
         # str(int(...)): '0' is a truthy STRING, so set_param stores it instead
         # of deleting the key — the value the user saved is the value read back.
-        icp.set_param(PARAM_DAYS, str(int(self.dormancy_days or 0)))
+        icp.set_str(PARAM_DAYS, str(int(self.dormancy_days or 0)))

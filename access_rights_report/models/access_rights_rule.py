@@ -1,48 +1,36 @@
 # -*- coding: utf-8 -*-
 # Part of access_rights_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 from odoo import fields, models, tools
+from odoo.tools import SQL
 
-# The record rules (ir.rule) side of the audit: access control lines say which
-# models a group may touch, record rules say WHICH RECORDS of those models it
-# sees. The report keeps ir_rule.id as its own id, so the many2many below can
-# reuse the very relation table ir.rule.groups uses (rule_group_rel) and stay
-# searchable, instead of copying group links into a second table.
-#
-# A rule with no group is global: Odoo applies it to every user and ANDs it with
-# the group rules, so a global rule can never be widened by a group rule. That
-# distinction is the "Global" tick.
-#
-# Because the model is _auto = False, Odoo skips the whole schema section of
-# _auto_init, so that many2many never reflects a relation or a foreign key of its
-# own: core's rule_group_rel keeps exactly the constraints ir.rule gave it. The
-# field is still writable at ORM level, though - the read-only access line in
-# security/ir.model.access.csv is the one thing that stops a write reaching that
-# core table. Never grant write on this model.
+# The record rules side of the audit. In Odoo 20 a record rule is the domain of
+# an ir.access record: on a permission (with a group) it says which records the
+# group reaches; without a group it is a global restriction, AND-ed on top of all
+# permissions. Permissions without a domain filter nothing and are not listed.
 RULE_VIEW_SQL = """
-    SELECT r.id                        AS id,
-           r.id                        AS rule_id,
-           r.name                      AS rule_name,
-           r.model_id                  AS model_id,
+    SELECT a.id                        AS id,
+           a.id                        AS rule_id,
+           a.name                      AS rule_name,
+           a.model_id                  AS model_id,
            m.model                     AS model_name,
            m.transient                 AS is_wizard,
-           r.domain_force              AS domain_force,
-           r."global"                  AS is_global,
-           r.active                    AS rule_active,
-           r.perm_read                 AS perm_read,
-           r.perm_write                AS perm_write,
-           r.perm_create               AS perm_create,
-           r.perm_unlink               AS perm_unlink,
-           CAST((SELECT COUNT(*)
-                   FROM rule_group_rel rg
-                  WHERE rg.rule_group_id = r.id) AS integer)   AS group_count,
-           CAST(r.perm_read::integer + r.perm_write::integer
-                + r.perm_create::integer + r.perm_unlink::integer AS integer) AS perm_count,
-           (CASE WHEN r.perm_read   THEN 'R' ELSE '-' END ||
-            CASE WHEN r.perm_write  THEN 'W' ELSE '-' END ||
-            CASE WHEN r.perm_create THEN 'C' ELSE '-' END ||
-            CASE WHEN r.perm_unlink THEN 'D' ELSE '-' END)     AS rights_code
-      FROM ir_rule r
-      JOIN ir_model m ON m.id = r.model_id
+           a.domain                    AS domain_force,
+           (a.group_id IS NULL)        AS is_global,
+           a.active                    AS rule_active,
+           a.group_id                  AS group_id,
+           (a.operation LIKE '%r%')     AS perm_read,
+           (a.operation LIKE '%u%')     AS perm_write,
+           (a.operation LIKE '%c%')     AS perm_create,
+           (a.operation LIKE '%d%')     AS perm_unlink,
+           CAST(CASE WHEN a.group_id IS NULL THEN 0 ELSE 1 END AS integer) AS group_count,
+           CAST(LENGTH(a.operation) AS integer)  AS perm_count,
+           (CASE WHEN a.operation LIKE '%r%' THEN 'R' ELSE '-' END ||
+            CASE WHEN a.operation LIKE '%u%' THEN 'W' ELSE '-' END ||
+            CASE WHEN a.operation LIKE '%c%' THEN 'C' ELSE '-' END ||
+            CASE WHEN a.operation LIKE '%d%' THEN 'D' ELSE '-' END)  AS rights_code
+      FROM ir_access a
+      JOIN ir_model m ON m.id = a.model_id
+     WHERE TRIM(COALESCE(a.domain, '')) <> ''
 """
 
 
@@ -54,8 +42,8 @@ class AccessRightsRule(models.Model):
     _order = 'model_name, rule_name'
 
     rule_id = fields.Many2one(
-        'ir.rule', string='Record Rule', readonly=True,
-        help='The ir.rule record this line reports on.',
+        'ir.access', string='Record Rule', readonly=True,
+        help='The ir.access record this line reports on.',
     )
     rule_name = fields.Char(
         string='Rule', readonly=True,
@@ -87,15 +75,15 @@ class AccessRightsRule(models.Model):
         string='Active', readonly=True,
         help='Unticked rules are disabled and enforce nothing.',
     )
-    group_ids = fields.Many2many(
-        'res.groups', 'rule_group_rel', 'rule_group_id', 'group_id',
-        string='Groups', readonly=True,
-        help='Groups the rule applies to. Group rules are combined with OR: a '
-             'user in several of them sees the union of their domains.',
+    group_id = fields.Many2one(
+        'res.groups', string='Group', readonly=True,
+        help='The group whose permission carries this domain. Permissions are '
+             'combined with OR: a user holding several sees the union of their '
+             'domains. Empty on a global rule.',
     )
     group_count = fields.Integer(
         string='# Groups', readonly=True, aggregator=False,
-        help='How many groups the rule is attached to. Zero means it is global.',
+        help='1 when the rule belongs to a group, 0 when it is global.',
     )
     perm_read = fields.Boolean(
         string='Read', readonly=True, help='The rule filters read access.')
@@ -120,8 +108,10 @@ class AccessRightsRule(models.Model):
         return RULE_VIEW_SQL
 
     def init(self):
-        # Read-only database view. The module never writes to ir.rule: the only
+        # Read-only database view. The module never writes to ir.access: the only
         # value interpolated into the statement is self._table, which comes from
         # _name, and no user input reaches this SQL.
         tools.drop_view_if_exists(self.env.cr, self._table)
-        self.env.cr.execute('CREATE VIEW %s AS (%s)' % (self._table, self._view_sql()))
+        # the LIKE patterns hold % signs, so no parameters are passed
+        self.env.cr.execute(SQL('CREATE VIEW %s AS (%s)' % (
+            self._table, self._view_sql().replace('%', '%%'))))

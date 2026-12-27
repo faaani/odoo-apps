@@ -39,6 +39,6 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super().set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_MODE, self.below_cost_mode or DEFAULT_MODE)
-        icp.set_param(PARAM_FLAG_ZERO,
+        icp.set_str(PARAM_MODE, self.below_cost_mode or DEFAULT_MODE)
+        icp.set_str(PARAM_FLAG_ZERO,
                       str(bool(self.below_cost_flag_zero_price)))

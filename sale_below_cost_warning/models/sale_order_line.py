@@ -2,6 +2,7 @@
 # Part of sale_below_cost_warning. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 
 from odoo import _, api, fields, models
+from odoo.tools import float_compare, float_is_zero
 
 PARAM_MODE = 'sale_below_cost_warning.mode'
 PARAM_FLAG_ZERO = 'sale_below_cost_warning.flag_zero_price'
@@ -22,18 +23,33 @@ class SaleOrderLine(models.Model):
         and the boolean is stored as 'True'/'False'.
         """
         icp = self.env['ir.config_parameter'].sudo()
-        mode = icp.get_param(PARAM_MODE)
+        mode = icp.get_str(PARAM_MODE)
         if mode not in MODES:
             mode = DEFAULT_MODE
         return {
             'mode': mode,
-            'flag_zero_price': icp.get_param(PARAM_FLAG_ZERO) == 'True',
+            'flag_zero_price': icp.get_str(PARAM_FLAG_ZERO) == 'True',
         }
 
+    def _below_cost_digits(self, currency):
+        """Decimals of a unit price: unit prices and costs can be finer than
+        the currency (decimal accuracy "Product Price")."""
+        return max(currency.decimal_places,
+                   self.env['decimal.precision'].precision_get('Product Price'))
+
     def _below_cost_effective_price(self):
-        """Unit price after the line discount, in the order currency."""
+        """Unit price after the line discount and without tax, in the order
+        currency. The cost has no tax either."""
         self.ensure_one()
-        return self.price_unit * (1.0 - (self.discount or 0.0) / 100.0)
+        price = self.price_unit * (1.0 - (self.discount or 0.0) / 100.0)
+        taxes = self.tax_ids
+        if any((taxes | taxes.children_tax_ids).mapped('price_include')):
+            order = self.order_id
+            price = taxes.compute_all(
+                price, currency=order.currency_id or self.env.company.currency_id,
+                quantity=10000.0, product=self.product_id,
+                partner=order.partner_shipping_id)['total_excluded'] / 10000.0
+        return price
 
     def _is_below_cost(self, config=None):
         """Single source of truth for the onchange warning and the
@@ -42,18 +58,20 @@ class SaleOrderLine(models.Model):
         of measure.
 
         Rules:
-        * section/note lines and lines without a product are never flagged;
+        * section/note lines and lines without a product are never flagged,
+          nor is the title line of a combo (its items carry the prices);
         * a product whose standard cost is zero is skipped (a zero cost
           usually means "not configured") unless zero-price flagging is on,
           in which case a zero or negative effective price is flagged;
         * otherwise the line is flagged when the effective unit price
-          (after discount) is below the converted cost, compared at the
-          order currency's rounding.
+          (after discount) is below the converted cost, compared with the
+          decimals of a unit price.
         """
         self.ensure_one()
         if config is None:
             config = self._below_cost_config()
-        if self.display_type or not self.product_id:
+        if self.display_type or not self.product_id \
+                or self.product_id.type == 'combo':
             return False, 0.0
         order = self.order_id
         company = (order.company_id or self.company_id)._origin
@@ -70,21 +88,21 @@ class SaleOrderLine(models.Model):
         if currency and company_currency and currency != company_currency:
             date = (order.date_order and order.date_order.date()
                     or fields.Date.context_today(self))
-            cost = company_currency._convert(cost, currency, company, date)
+            cost = company_currency._convert(
+                cost, currency, company, date, round=False)
         price = self._below_cost_effective_price()
-        if currency.is_zero(cost):
-            if config['flag_zero_price'] \
-                    and currency.compare_amounts(price, 0.0) <= 0:
+        digits = self._below_cost_digits(currency)
+        if float_is_zero(cost, precision_digits=digits):
+            if config['flag_zero_price'] and float_compare(
+                    price, 0.0, precision_digits=digits) <= 0:
                 return True, 0.0
             return False, 0.0
-        return currency.compare_amounts(price, cost) < 0, cost
+        return float_compare(price, cost, precision_digits=digits) < 0, cost
 
-    @api.model
     def _below_cost_format_amount(self, value, currency):
-        """Format an amount with the currency's own decimal places, so a
-        3-decimal currency (e.g. KWD) never shows two equal-looking
-        amounts that differ on the third decimal."""
-        return '%.*f' % (currency.decimal_places, currency.round(value))
+        """Format a unit amount with the decimals it is compared with, so two
+        different amounts never look equal."""
+        return '%.*f' % (self._below_cost_digits(currency), value)
 
     def _below_cost_line_message(self, cost):
         """One human-readable reason line, used by the warning and the
@@ -92,12 +110,13 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         currency = self.order_id.currency_id or self.env.company.currency_id
         name = self.product_id.display_name or self.name or _('this line')
-        if currency.is_zero(cost):
+        if float_is_zero(
+                cost, precision_digits=self._below_cost_digits(currency)):
             return _('"%(line)s" has a zero or negative unit price.') % {
                 'line': name}
         return _(
             '"%(line)s" sells at %(price)s %(currency)s per '
-            '%(uom)s after discount, below its cost of %(cost)s '
+            '%(uom)s after discount and without tax, below its cost of %(cost)s '
             '%(currency)s.'
         ) % {
             'line': name,
@@ -108,7 +127,7 @@ class SaleOrderLine(models.Model):
             'uom': self.product_uom_id.display_name or _('unit'),
         }
 
-    @api.onchange('product_id', 'price_unit', 'discount', 'product_uom_id')
+    @api.onchange('product_id', 'price_unit', 'discount', 'product_uom_id', 'tax_ids')
     def _onchange_warn_below_cost(self):
         config = self._below_cost_config()
         if config['mode'] == 'off':

@@ -13,7 +13,7 @@
                 <group string="Execution History">
                     <field name="execution_history_count"/>
                     <button name="action_open_execution_history" type="object"
-                            string="View Execution History" icon="fa-history"
+                            string="View Execution History" icon="history"
                             class="btn-link" colspan="2"/>
                 </group>
             </xpath>

@@ -16,9 +16,9 @@
                 <field name="fhe_lang_name" readonly="1" optional="show"/>
                 <field name="fhe_customized" readonly="1" optional="show"/>
                 <button name="action_fhe_open" type="object"
-                        icon="fa-expand" title="Open this field"/>
+                        icon="expand_content" title="Open this field"/>
                 <button name="action_fhe_reset" type="object" string="Reset"
-                        icon="fa-undo" invisible="not fhe_customized"
+                        icon="undo" invisible="not fhe_customized"
                         confirm="Restore the original label and tooltip of this field?"/>
             </list>
         </field>

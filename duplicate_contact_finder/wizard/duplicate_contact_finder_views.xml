@@ -16,7 +16,7 @@
                 <field name="is_most_active" string="Most Activity"/>
                 <field name="is_user" string="Login" optional="show"/>
                 <field name="is_company" optional="hide"/>
-                <button name="action_open_partner" type="object" icon="fa-external-link"
+                <button name="action_open_partner" type="object" icon="open_in_new"
                         title="Open this contact"/>
             </list>
         </field>
@@ -54,6 +54,10 @@
                         Only the first contacts of this group are listed. Use "Open
                         Contacts" to see all of them.
                     </div>
+                    <div class="alert alert-info" role="status" invisible="partner_count &lt;= 3">
+                        Odoo merges at most 3 contacts at a time. The Merge button takes the
+                        first 3 listed: scan again afterwards for the rest.
+                    </div>
                     <field name="member_ids" nolabel="1" readonly="1"/>
                 </sheet>
             </form>
@@ -73,9 +77,9 @@
                 <field name="first_created"/>
                 <field name="last_created"/>
                 <button name="action_open_contacts" type="object" string="Contacts"
-                        icon="fa-users" title="Open these contacts"/>
+                        icon="group" icon_class="oi-filled" title="Open these contacts"/>
                 <button name="action_open_merge_wizard" type="object" string="Merge"
-                        icon="fa-compress" title="Open Odoo's Merge Contacts wizard"/>
+                        icon="close_fullscreen" title="Open Odoo's Merge Contacts wizard"/>
             </list>
         </field>
     </record>

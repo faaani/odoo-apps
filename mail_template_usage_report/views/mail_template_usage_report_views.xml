@@ -20,9 +20,11 @@
                 <field name="usage_status"/>
                 <field name="never_used" optional="hide"/>
                 <field name="referenced"/>
+                <field name="used_by"/>
                 <field name="in_use" optional="hide"/>
                 <field name="server_action_count" optional="hide" sum="Server Actions"/>
                 <field name="activity_type_count" optional="hide" sum="Activity Types"/>
+                <field name="record_count" optional="hide" sum="Settings and Records"/>
                 <field name="message_count" optional="hide" sum="Messages Stored"/>
                 <field name="mail_count" optional="hide" sum="Emails Stored"/>
                 <field name="first_used" optional="hide"/>
@@ -47,10 +49,10 @@
                 <sheet>
                     <div class="alert alert-warning" role="alert">
                         <strong>"Never used" is not a permission to delete.</strong>
-                        Email templates are also called from Python code and from
-                        configuration fields of other apps. This report only detects
-                        sends recorded since it was installed, plus server actions,
-                        automated actions and activity types pointing at the template.
+                        Email templates are also called from Python code. This report
+                        detects sends recorded since it was installed, plus the
+                        actions, activity types, settings and records pointing at
+                        the template.
                         Always check a template before removing it.
                     </div>
                     <group>
@@ -82,6 +84,8 @@
                             <field name="mail_count"/>
                             <field name="server_action_count"/>
                             <field name="activity_type_count"/>
+                            <field name="record_count"/>
+                            <field name="used_by"/>
                             <field name="reference_count"/>
                             <field name="referenced"/>
                         </group>
@@ -116,7 +120,7 @@
                         domain="[('in_use', '=', True)]"/>
                 <filter string="Unused and Unreferenced" name="unused_unreferenced"
                         domain="[('in_use', '=', False)]"/>
-                <filter string="Referenced by an Action" name="referenced"
+                <filter string="Set Up Somewhere" name="referenced"
                         domain="[('referenced', '=', True)]"/>
                 <separator/>
                 <filter string="Shipped by a Module" name="from_module"

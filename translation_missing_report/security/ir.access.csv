@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_translation_missing_report_system,translation.missing.report.system,translation.missing.report,base.group_system,crud,
+access_translation_missing_summary_system,translation.missing.summary.system,translation.missing.summary,base.group_system,crud,
+access_translation_missing_line_system,translation.missing.line.system,translation.missing.line,base.group_system,crud,

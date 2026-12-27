@@ -159,3 +159,33 @@ msgstr ""
 #: code:addons/partner_bank_change_alert/models/res_partner_bank.py:0
 msgid "moved from partner %(old)s to %(new)s"
 msgstr ""
+
+#. module: partner_bank_change_alert
+#. odoo-python
+#: code:addons/partner_bank_change_alert/models/res_partner_bank.py:0
+msgid "BIC"
+msgstr ""
+
+#. module: partner_bank_change_alert
+#. odoo-python
+#: code:addons/partner_bank_change_alert/models/res_partner_bank.py:0
+msgid "clearing number"
+msgstr ""
+
+#. module: partner_bank_change_alert
+#. odoo-python
+#: code:addons/partner_bank_change_alert/models/res_partner_bank.py:0
+msgid "routing number"
+msgstr ""
+
+#. module: partner_bank_change_alert
+#. odoo-python
+#: code:addons/partner_bank_change_alert/models/res_partner_bank.py:0
+msgid "archived"
+msgstr ""
+
+#. module: partner_bank_change_alert
+#. odoo-python
+#: code:addons/partner_bank_change_alert/models/res_partner_bank.py:0
+msgid "unarchived"
+msgstr ""

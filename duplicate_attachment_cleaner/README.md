@@ -1,19 +1,19 @@
 # Find Duplicate Attachments
 
-The same quotation PDF gets emailed, re-attached and re-uploaded dozens of times, and Odoo keeps every copy as its own attachment. This module groups attachments by the checksum Odoo already stores and shows every group of identical files: how many copies exist, the space the redundant copies account for, and where the copies are attached. Clean-up is a second, explicitly confirmed step that keeps the oldest copy of every group and removes only the extras.
+The same PDF gets attached to the same record again and again, and Odoo keeps every copy as its own attachment. This module groups attachments by the checksum Odoo already stores and shows every group of identical files: how many copies exist, the space the extra copies account for, where they are and how many can be removed. Clean-up is a second, explicitly confirmed step that keeps one copy on every record that has the file.
 
 ## Two scopes
-- **Same record only (default)** — a group is the same file attached several times to the same record. Removing the extras can never leave a record without its file.
-- **Anywhere in the database** — identical files wherever they are. Only one copy survives for the whole database, so records whose own copy is removed keep no link to the file. The wizard says so before you confirm.
+- **Same record only (default)** — a group is the same file attached several times to the same record.
+- **Anywhere in the database** — also lists identical files on different records. Clean-up still keeps one copy on every record.
 
-## What is never reported and never deleted
-- Attachments that store a binary field of a record (`res_field` is set) — deleting one would empty that field on the record.
-- Attachments of the framework models `ir.ui.view`, `ir.asset`, `ir.actions.report` and `ir.module.module` — the asset bundles and the module plumbing Odoo keeps for itself.
-- Empty files: there is nothing to reclaim, and a zero-byte row is usually evidence of a failed upload.
-- Unique files. A file is only ever touched when another copy of the exact same bytes exists inside the same group, and only after the oldest copy of that group has been secured.
-- Anything you untick, and everything at all until you tick the confirmation box.
+## What is never deleted
+- The last copy on a record. Copies count as the same only with the same record, company, file name and description, and their bytes are compared before deleting.
+- A copy used by a message, a template, a document or any other relational field.
+- A copy whose link (`/web/image/<id>`, `/web/content/<id>` and the like) is written in text stored in the database.
+- Public files, files shared by an access link, URL attachments and files that are not attached to a record.
+- Files that store a binary field of a record, attachments of `ir.ui.view`, `ir.asset`, `ir.actions.report` and `ir.module.module`, and empty files.
 
-Two things to know before deleting: a copy that was posted in a chatter message disappears from that message as well, and a link built on an attachment id — an image pasted into an email template, a website page or a description — breaks if that particular copy is the one removed. The default same-record scope is the conservative choice for both.
+So copies that were each sent in their own message are reported but stay. A link saved outside the database (a browser bookmark, another program) cannot be seen by the module: if it points at an extra copy without an access token, it stops working.
 
 ## Installation
 1. Copy the `duplicate_attachment_cleaner` folder into your addons path.
@@ -30,18 +30,18 @@ Two things to know before deleting: a copy that was posted in a chatter message 
 ## Usage
 1. Go to Settings &rarr; Attachments &rarr; Find Duplicate Attachments.
 2. Pick the scope, then click Scan for Duplicates. The result is a report: no attachment is modified.
-3. Read the groups: file name, number of copies, redundant space, where the copies belong and the date of the oldest copy.
+3. Read the groups: file name, number of copies, how many can be removed, redundant space and where the copies are.
 4. Untick any group you want to keep as it is.
 5. Click "Clean Up Ticked Groups...", check the numbers, tick the confirmation box and click Delete Extra Copies.
-6. The oldest copy of every ticked group stays, the extras are deleted, and the scan is refreshed with a summary. Groups you may not write, or that changed during the run, are left alone and reported.
+6. The extra copies that nothing uses are deleted, and the scan is refreshed with a summary. Copies that Odoo does not let you delete, or whose contents cannot be confirmed, stay.
 
 ## Good to know
-Odoo stores one physical file per checksum in the filestore, so the immediate win is a smaller attachment table, shorter attachment lists and lighter database dumps; disk space is reclaimed for attachments stored in the database and once the filestore garbage collector has run. Deletions go through the standard attachment access rules.
+Odoo stores one physical file per checksum in the filestore, so the gain is a smaller attachment table and shorter attachment lists; files kept in the database also free their space. To find links, the scan and the clean-up read the text stored in the database, which takes longer on a large one.
 
 ## Notes
-Identical behavior on every supported series (14.0 – 19.0).
+Identical behavior on every supported series (14.0 – 20.0).
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

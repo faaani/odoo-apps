@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_mass_field_update_wizard_system,mass.field.update.wizard.system,mass.field.update.wizard,base.group_system,crud,

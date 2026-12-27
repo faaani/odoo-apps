@@ -2,7 +2,7 @@
 # Part of duplicate_contact_finder. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Find Duplicate Contacts',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.1',
     'summary': 'Read-only scan grouping probable duplicate contacts by email, phone or name, with a link to Odoo\'s merge wizard.',
     'description': """
 Every long-lived Odoo database ends up with the same customer entered three
@@ -30,22 +30,23 @@ one to keep is obvious at a glance.
 **Nothing is ever merged, edited, archived or deleted by this module.** Merging
 rewrites foreign keys and destroys records, and Odoo already ships a wizard for
 it: each group has a button that opens Odoo's standard Merge Contacts wizard
-with exactly those contacts pre-selected, where you pick the destination
-contact and confirm.
+with the contacts of the group pre-selected (at most 3 at a time, Odoo's limit),
+where you pick the destination contact and confirm. A company and its own contact
+persons are not reported for sharing its data.
 
 The whole scan is a handful of grouped SQL statements - the contact table is
 never read record by record - and the number of reported groups is capped, with
 a clear warning when the result was truncated.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Productivity',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
     'depends': ['contacts'],
     'data': [
-        'security/ir.model.access.csv',
         'wizard/duplicate_contact_finder_views.xml',
+        'security/ir.access.csv',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,

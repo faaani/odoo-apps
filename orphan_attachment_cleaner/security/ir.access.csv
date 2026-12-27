@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_orphan_attachment_scan,orphan.attachment.scan,orphan.attachment.scan,base.group_erp_manager,crud,
+access_orphan_attachment_scan_line,orphan.attachment.scan.line,orphan.attachment.scan.line,base.group_erp_manager,crud,

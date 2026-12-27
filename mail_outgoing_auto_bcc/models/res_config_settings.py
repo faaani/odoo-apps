@@ -31,8 +31,8 @@ class ResConfigSettings(models.TransientModel):
         icp = self.env['ir.config_parameter'].sudo()
         company_id = self.env.company.id
         res.update(
-            mail_auto_cc=icp.get_param(PARAM_CC % company_id, '') or '',
-            mail_auto_bcc=icp.get_param(PARAM_BCC % company_id, '') or '',
+            mail_auto_cc=icp.get_str(PARAM_CC % company_id, '') or '',
+            mail_auto_bcc=icp.get_str(PARAM_BCC % company_id, '') or '',
         )
         return res
 
@@ -42,5 +42,5 @@ class ResConfigSettings(models.TransientModel):
         company_id = self.env.company.id
         # set_param deletes the key for an empty value, which is exactly the
         # disabled state read back by get_param(..., '').
-        icp.set_param(PARAM_CC % company_id, (self.mail_auto_cc or '').strip())
-        icp.set_param(PARAM_BCC % company_id, (self.mail_auto_bcc or '').strip())
+        icp.set_str(PARAM_CC % company_id, (self.mail_auto_cc or '').strip())
+        icp.set_str(PARAM_BCC % company_id, (self.mail_auto_bcc or '').strip())

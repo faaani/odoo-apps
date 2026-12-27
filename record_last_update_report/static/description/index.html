@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Data quality rots quietly. Leads nobody touched in a year, contacts last edited in 2019, products untouched since the import &mdash; nothing warns you, and Odoo has no screen that answers the question. This module adds a <strong>read-only report</strong> you can point at any model: pick the model, an age in days and (optionally) an extra filter, and get the counts by age together with the oldest records, their last-update date and their last writer.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Any model</strong> &mdash; contacts, leads, products, projects, your own custom models: anything that keeps a last-update date.</li>
@@ -20,25 +20,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-criteria.png" alt="Report criteria" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick the model, the age and how many rows to list, then press <em>Analyse</em>.</p>
+        <img src="screen-1.png" alt="Pick a model and an age in days" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick a model and an age in days</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-result.png" alt="Report result" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Counts by age bucket, then the oldest records with their last-update date and last writer.</p>
+        <img src="screen-2.png" alt="Counts by age: over 30, 90, 180 and 365 days" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Counts by age: over 30, 90, 180 and 365 days</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-capped.png" alt="Capped result" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">When more records are stale than the list can show, the result says so instead of hiding them.</p>
+        <img src="screen-3.png" alt="The oldest first, with who wrote them last" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The oldest first, with who wrote them last</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-refused.png" alt="Refused model" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">A model that keeps no last-update date is refused with a plain explanation &mdash; not a zero, and not a traceback.</p>
+        <img src="screen-4.png" alt="Open every stale record as a list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Open every stale record as a list</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-open-records.png" alt="Open all stale records" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;"><em>Open All Stale Records</em> hands the whole selection over to the ordinary list view, where you can filter, group and export it.</p>
+        <img src="screen-5.png" alt="Now work through them" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Now work through them</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -52,7 +53,7 @@
     <ol style="font-size: 15px; line-height: 1.7;">
         <li>No configuration is needed &mdash; the report works as soon as the module is installed.</li>
         <li>The menu <strong>Settings &rarr; Stale Records Report</strong> is shown to <strong>Administration / Settings</strong> users.</li>
-        <li>The report itself may be used by any internal user, because it can never show more than that user is already allowed to see. If you want a data-quality team to use it, point a menu or an action of your own at the <code>stale.records.wizard</code> model &mdash; no code change is needed.</li>
+        <li>To run a report a user must be able to read Odoo's list of models. Ordinary internal users cannot, so in practice the report is for Settings administrators. A result locks its criteria: press <strong>Change Criteria</strong> to edit them.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Usage</h2>
@@ -77,7 +78,7 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 19.0). No developer mode is required.</p>
+    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 20.0). No developer mode is required.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

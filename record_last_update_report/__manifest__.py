@@ -2,7 +2,7 @@
 # Part of record_last_update_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Stale Records Report',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.1',
     'summary': 'Find the records nobody has touched: counts by age and the oldest records of any model, with their last writer.',
     'description': """
 Data quality rots quietly. Leads nobody touched in a year, contacts last edited
@@ -27,16 +27,15 @@ want to act on what it finds, the companion module "Automatic Archiving Rules"
 (auto_archive_stale_records) archives records on a schedule; it is a separate,
 optional install and this module does not depend on it.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
     'depends': ['base'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/stale_records_security.xml',
         'wizard/stale_records_wizard_views.xml',
+        'security/ir.access.csv',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,

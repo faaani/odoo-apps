@@ -23,10 +23,10 @@
                 <field name="noupdate" optional="hide"/>
                 <field name="created_on" optional="hide"/>
                 <field name="created_by" optional="hide"/>
-                <button name="action_open_record" type="object" icon="fa-external-link"
+                <button name="action_open_record" type="object" icon="open_in_new"
                         title="Open the referenced record"
                         invisible="record_status != 'ok'"/>
-                <button name="action_delete_broken" type="object" icon="fa-trash"
+                <button name="action_delete_broken" type="object" icon="delete" icon_class="oi-filled"
                         title="Delete this broken external ID"
                         groups="base.group_system"
                         confirm="This external ID points to a record that no longer exists, so deleting it removes a dead reference only. Live external IDs are never deleted here: deleting a live one silently breaks module upgrades, because the next upgrade of its module no longer finds the record and creates a duplicate instead of updating it. Delete this broken entry?"

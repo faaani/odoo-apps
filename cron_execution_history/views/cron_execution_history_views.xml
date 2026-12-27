@@ -29,7 +29,7 @@
             <form string="Scheduled Action Run" create="false" edit="false" delete="false">
                 <header>
                     <button name="action_open_cron" type="object" class="btn-secondary"
-                            string="Open Scheduled Action" icon="fa-external-link"
+                            string="Open Scheduled Action" icon="open_in_new"
                             invisible="not cron_id"/>
                 </header>
                 <sheet>

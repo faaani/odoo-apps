@@ -36,7 +36,7 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_ENABLED, str(bool(self.attachment_guard_enabled)))
-        icp.set_param(PARAM_BLOCKED_EXT,
+        icp.set_str(PARAM_ENABLED, str(bool(self.attachment_guard_enabled)))
+        icp.set_str(PARAM_BLOCKED_EXT,
                       self.attachment_guard_extensions or NO_BLOCKED_SENTINEL)
-        icp.set_param(PARAM_MAX_MB, str(max(self.attachment_guard_max_mb, 0)))
+        icp.set_str(PARAM_MAX_MB, str(max(self.attachment_guard_max_mb, 0)))

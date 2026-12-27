@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_record_owner_reassign_wizard_user,record.owner.reassign.wizard.user,record.owner.reassign.wizard,base.group_user,crud,

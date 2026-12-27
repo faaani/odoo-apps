@@ -6,7 +6,7 @@ records, choose a reason from a list you configure, add an explanation when the
 reason asks for one, and the reason is stored on each record, posted once in its
 chatter and written to a searchable log.
 
-Supported series: **14.0, 15.0, 16.0, 17.0, 18.0, 19.0**. License: **LGPL-3**.
+Supported series: **14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0**. License: **LGPL-3**.
 Only depends on `mail`.
 
 ## Features
@@ -21,6 +21,8 @@ Only depends on `mail`.
   *Restored* with the date and the user; the history row is kept. The log is the
   source of truth: it closes correctly even if the record's own reason column was
   cleared by an import or a script.
+* Records are archived through Odoo's own `action_archive`, like the standard
+  Archive button, so each app's checks and clean-up still run.
 * Per-record savepoint: one record that refuses to archive never aborts the
   batch, and the result reports how many failed and the first error.
 * Up to 500 records per run. Beyond that the wizard refuses with a clear message

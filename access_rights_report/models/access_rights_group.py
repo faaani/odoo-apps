@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 # Part of access_rights_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 from odoo import api, fields, models, tools
+from odoo.tools import SQL
 
 # Effective rights of a GROUP over every model it can reach.
 #
 # Unlike the matrix, this view resolves inheritance. A member of a group also
 # belongs to every group that group implies (res.groups.implied_ids), and Odoo
 # grants the union of their access control lines; on top of that, a line with no
-# group at all is granted to every user (ir.model.access._get_allowed_models
-# accepts "a.group_id IS NULL OR a.group_id IN <user groups>").
+# permission of the group Everyone (ir.access) is granted to every user.
 #
 # The recursive term walks implied_ids transitively. UNION - not UNION ALL -
 # de-duplicates, so a cycle in the implication graph terminates instead of
@@ -35,6 +35,20 @@ GROUP_VIEW_SQL = """
               FROM implied i
               JOIN res_groups_implied_rel rel ON rel.gid = i.source_id
     ),
+    everyone AS (
+        SELECT d.res_id AS id FROM ir_model_data d
+         WHERE d.module = 'base' AND d.name = 'group_everyone'
+    ),
+    permissions AS (
+        SELECT a.model_id, a.group_id,
+               a.operation LIKE '%r%' AS perm_read,
+               a.operation LIKE '%u%' AS perm_write,
+               a.operation LIKE '%c%' AS perm_create,
+               a.operation LIKE '%d%' AS perm_unlink
+          FROM ir_access a
+         WHERE a.active
+           AND a.group_id IS NOT NULL
+    ),
     grants AS (
         SELECT i.group_id                        AS group_id,
                a.model_id                        AS model_id,
@@ -48,15 +62,15 @@ GROUP_VIEW_SQL = """
                CASE WHEN i.source_id <> i.group_id
                     THEN i.source_id END         AS source_id
           FROM implied i
-          JOIN ir_model_access a ON a.group_id = i.source_id AND a.active
+          JOIN permissions a ON a.group_id = i.source_id
+         WHERE i.source_id NOT IN (SELECT id FROM everyone)
         UNION ALL
         SELECT g.id, a.model_id,
                a.perm_read, a.perm_write, a.perm_create, a.perm_unlink,
                FALSE, FALSE, TRUE, NULL::integer
           FROM res_groups g
-    CROSS JOIN ir_model_access a
-         WHERE a.group_id IS NULL
-           AND a.active
+    CROSS JOIN permissions a
+         WHERE a.group_id IN (SELECT id FROM everyone)
     ),
     effective AS (
         SELECT gr.group_id                      AS group_id,
@@ -136,9 +150,8 @@ class AccessRightsGroup(models.Model):
     )
     via_global = fields.Boolean(
         string='Global', readonly=True,
-        help='Ticked when the rights come, wholly or partly, from an access '
-             'control line that carries no group and is therefore granted to '
-             'every user.',
+        help='Ticked when the rights come, wholly or partly, from a permission '
+             'of the group Everyone, which every user has.',
     )
     source_group_ids_text = fields.Char(
         string='Inherited From (technical)', readonly=True,
@@ -175,8 +188,10 @@ class AccessRightsGroup(models.Model):
         return GROUP_VIEW_SQL
 
     def init(self):
-        # Read-only database view. The module never writes to ir.model.access or
+        # Read-only database view. The module never writes to ir.access or
         # res.groups: the only value interpolated into the statement is
         # self._table, which comes from _name, and no user input reaches it.
         tools.drop_view_if_exists(self.env.cr, self._table)
-        self.env.cr.execute('CREATE VIEW %s AS (%s)' % (self._table, self._view_sql()))
+        # the LIKE patterns hold % signs, so no parameters are passed
+        self.env.cr.execute(SQL('CREATE VIEW %s AS (%s)' % (
+            self._table, self._view_sql().replace('%', '%%'))))

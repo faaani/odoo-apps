@@ -2,11 +2,10 @@
 # Part of crm_lead_round_robin. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Round-Robin Lead Assignment',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.1',
     'summary': 'Fair automatic lead distribution - every new CRM lead without a salesperson is assigned to the team members in strict rotation.',
     'description': """
-Automatic lead distribution is an Enterprise-only feature in standard Odoo.
-This module adds a simple, fair alternative for Community: enable a
+This module adds a simple, fair way to distribute leads: enable a
 "Round Robin" checkbox on any sales team and every new lead or opportunity
 created on that team without a salesperson is assigned to the team members
 in strict rotation - first member, second member, ..., then back to the
@@ -15,8 +14,8 @@ other channels (email gateway, imports, website forms).
 
 Leads that already have a salesperson are never touched.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Sales/CRM',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

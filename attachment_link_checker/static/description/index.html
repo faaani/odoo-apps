@@ -6,7 +6,7 @@
 
     <p style="font-size: 16px; margin-top: 24px;">A database restored without its filestore, a half-finished migration, a backup that only covered PostgreSQL: the rows in <code>ir.attachment</code> survive, the files behind them do not. Odoo says nothing about it. The damage surfaces months later, when somebody clicks <strong>Download</strong> and gets an error.
         This module adds an administrator scan that walks the filestore-backed attachments, checks that each file really exists, and reports what was lost &mdash; grouped by model, with the record, the owner, the date and the exact path that could not be read.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Missing files</strong> &mdash; every attachment whose file is not on disk any more, with the filestore path it points at.</li>
@@ -21,28 +21,33 @@
 
     <div style="font-size: 15px; background: #fff8e8; border-left: 4px solid #f0a830; padding: 14px 18px; margin: 20px 0;">
         <strong>What this module never does.</strong> It never deletes an attachment on its own. The scan itself never reads, writes or deletes a file &mdash; with checksum verification off it does not open a single one, and with it on it only reads. A missing file is usually recoverable: restoring the filestore brings it straight back, and a scan that had deleted the database rows would have thrown that recovery away.
-        There <em>is</em> an optional cleanup for the case where you know the files are gone for good: you tick individual rows, confirm an explicit dialog, and only those records are removed. It refuses any row whose file is still on disk, it re-checks the disk immediately before deleting so a restore that happened since the report can never be undone, it refuses rows that are the value of a binary field on a record, and it deletes with your own access rights rather than as superuser. Deleting rows makes Odoo enqueue their (already missing) filestore entries for its standard garbage collector &mdash; no file content is removed by this module, and core skips any file still referenced by another attachment.
+        There <em>is</em> an optional cleanup for the case where you know the files are gone for good: you tick individual rows, confirm an explicit dialog, and only those records are removed. It refuses any row whose file is still on disk or can still be read by Odoo (a storage add-on), it deletes nothing while the filestore folder is missing or empty or none of a sample of other files is in it (the scan shows a warning then), it re-checks the disk immediately before deleting so a restore that happened since the report can never be undone, it refuses rows that are the value of a binary field on a record, and it deletes with your own access rights rather than as superuser. Deleting rows makes Odoo enqueue their (already missing) filestore entries for its standard garbage collector &mdash; no file content is removed by this module, and core skips any file still referenced by another attachment.
     </div>
 
     <p style="font-size: 14px; color: #555; background: #f6f6f6; border-left: 4px solid #12304d; padding: 12px 16px;"><strong>Honest limitations.</strong> <strong>The scan only sees what your user is allowed to see.</strong> Odoo removes from every attachment search the attachments whose linked record belongs to a model the current user has no access to, so a Settings administrator who does not also hold the Accounting or HR groups would never be shown a broken invoice PDF. Rather than leave that gap silent, every report counts the attachments it was not allowed to examine and says so, in the summary (<strong>Hidden From You</strong>) and in the result note &mdash; run the scan as a user with access to every app to bring that number to zero.
-    Only attachments backed by the filestore can be checked on disk: attachments stored inside the database (<code>db_datas</code>) and link/URL attachments hold no file, so they are counted separately and excluded, and they appear in the summary so the numbers always add up. The scan reads the local filesystem through Odoo's own path resolution, so it follows a custom filestore location; if a third-party module stores attachment content somewhere else entirely (S3 and similar), that content is outside what this module can verify. Checksum verification needs a checksum stored on the attachment; rows that have none are reported as such instead of being silently passed, and size comparison is skipped for rows whose recorded size is zero. With checksums on, the scan reads the whole filestore inside one web request &mdash; combine it with <strong>Stop After</strong> on a very large filestore. Access is restricted to the Settings group because the report exposes filestore paths and file names across the whole database.</p>
+    Attachments whose record or model no longer exists are examined and listed too; deleting such a row can be refused by your own access rights, and the message then says so. Only attachments backed by the filestore can be checked on disk: attachments stored inside the database (<code>db_datas</code>) and link/URL attachments hold no file, so they are counted separately and excluded, and they appear in the summary so the numbers always add up. The scan reads the local filesystem through Odoo's own path resolution, so it follows a custom filestore location; if a third-party module stores attachment content somewhere else entirely (S3 and similar), that content is outside what this module can verify. Checksum verification needs a checksum stored on the attachment; rows that have none are reported as such instead of being silently passed, and size comparison is skipped for rows whose recorded size is zero. With checksums on, the scan reads the whole filestore inside one web request &mdash; combine it with <strong>Stop After</strong> on a very large filestore. Access is restricted to the Settings group because the report exposes filestore paths and file names across the whole database.</p>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="02-broken-files.png" alt="Broken attachments with record, owner, date and filestore path" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every attachment whose file is missing, with its record, owner, date and the exact filestore path that could not be read.</p>
+        <img src="screen-1.png" alt="One click checks every file on disk" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One click checks every file on disk</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="01-summary.png" alt="Summary of a scan: what was examined and what was found" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">What was examined and what was found, the filters used, and the filestore the scan looked in.</p>
+        <img src="screen-2.png" alt="See the record, file name and problem" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See the record, file name and problem</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-by-model.png" alt="Broken attachments summarised per model" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The same broken attachments summarised per model, with the content each model lost.</p>
+        <img src="screen-3.png" alt="Gone for good? Tick only those rows" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Gone for good? Tick only those rows</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-clean-scan.png" alt="A scan that found nothing broken" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">A scan that found nothing wrong says so plainly, instead of leaving you guessing.</p>
+        <img src="screen-4.png" alt="You confirm first; the disk is checked again" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">You confirm first; the disk is checked again</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Only the ticked record is removed" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Only the ticked record is removed</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -74,7 +79,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical features and identical results on every supported series (14.0 &ndash; 19.0). The number of pages reported is a property of each series' ORM paging and is not comparable between them.</p>
+    <p style="font-size: 15px;">Identical features and identical results on every supported series (14.0 &ndash; 20.0). The number of pages reported is a property of each series' ORM paging and is not comparable between them.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

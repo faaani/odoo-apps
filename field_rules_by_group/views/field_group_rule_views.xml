@@ -47,8 +47,8 @@
                     </group>
                     <div class="text-muted">
                         Read-only rules are also enforced on the server, so they
-                        cannot be bypassed through RPC. Invisible and required
-                        act on form views only.
+                        cannot be bypassed through import or API. Invisible and
+                        required act on screens only and do not protect data.
                     </div>
                 </sheet>
             </form>
@@ -83,7 +83,7 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create your first field rule</p>
             <p>Pick a model and a field, choose the user groups, and make the
-               field read-only, invisible or required on its form views.
+               field read-only, invisible or required on forms, lists and kanban.
                Read-only rules are also enforced server-side.</p>
         </field>
     </record>

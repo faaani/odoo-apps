@@ -19,7 +19,7 @@
                 <field name="model_id" optional="hide"/>
                 <field name="res_model" optional="hide"/>
                 <button name="action_open_followed_records" type="object"
-                        string="Open Followed Records" icon="fa-external-link"
+                        string="Open Followed Records" icon="open_in_new"
                         title="Open these records in their standard view, where the chatter manages followers"/>
             </list>
         </field>
@@ -121,7 +121,7 @@
                 <field name="res_model" optional="hide"/>
                 <field name="model_id" optional="hide"/>
                 <button name="action_open_record" type="object"
-                        string="Open Record" icon="fa-external-link"
+                        string="Open Record" icon="open_in_new"
                         title="Open this record, where the chatter manages its followers"/>
             </list>
         </field>
@@ -178,7 +178,7 @@
                 <separator/>
                 <filter string="Existing Records" name="only_available"
                         domain="[('record_available', '=', True)]"/>
-                <filter string="Deleted Or Unreadable Records" name="only_missing"
+                <filter string="Deleted Records" name="only_missing"
                         domain="[('record_available', '=', False)]"/>
                 <group name="group_by">
                     <filter string="Document Type" name="group_model"

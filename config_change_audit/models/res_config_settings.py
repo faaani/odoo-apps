@@ -25,7 +25,9 @@ class ResConfigSettings(models.TransientModel):
         string='Mask Keys Containing',
         help='Comma-separated, case-insensitive fragments. A parameter whose key '
              'contains one of them has its values stored as ******** instead of '
-             'the real content. Leave empty to mask nothing.')
+             'the real content. Keys containing passwd, passphrase, pwd, '
+             'credential, private or account_info, and values that hold a password '
+             'or private key, are masked too. Leave empty to mask nothing.')
 
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
@@ -40,7 +42,7 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_ENABLED, str(bool(self.config_audit_enabled)))
-        icp.set_param(PARAM_RETENTION, str(max(self.config_audit_retention_days, 0)))
-        icp.set_param(PARAM_SECRET_PATTERNS,
+        icp.set_str(PARAM_ENABLED, str(bool(self.config_audit_enabled)))
+        icp.set_str(PARAM_RETENTION, str(max(self.config_audit_retention_days, 0)))
+        icp.set_str(PARAM_SECRET_PATTERNS,
                       self.config_audit_secret_patterns or NO_SECRET_SENTINEL)

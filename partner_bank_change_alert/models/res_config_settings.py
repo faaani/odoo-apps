@@ -38,6 +38,6 @@ class ResConfigSettings(models.TransientModel):
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(PARAM_ENABLED, str(bool(self.bank_alert_enabled)))
+        icp.set_str(PARAM_ENABLED, str(bool(self.bank_alert_enabled)))
         # 0 = "use the dynamic default group"
-        icp.set_param(PARAM_GROUP_ID, str(self.bank_alert_group_id.id or 0))
+        icp.set_str(PARAM_GROUP_ID, str(self.bank_alert_group_id.id or 0))

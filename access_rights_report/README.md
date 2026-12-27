@@ -1,11 +1,13 @@
 # Access Rights Matrix
 
-A read-only audit matrix over `ir.model.access` and `ir.rule`: one row per model
+A read-only audit matrix over `ir.access`: one row per model
 and group with read / write / create / delete ticks, filters by model, by group
 and by permission, the effective rights of a group once inherited groups are
 resolved, and the record rules with their domains.
 
-Free and open source (LGPL-3). Odoo 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0.
+Free and open source (LGPL-3). Odoo 14.0 to 20.0. On Odoo 20 the reports read `ir.access`: a global line is a
+permission of the group Everyone, a record rule is an access with a domain (at
+most one group), and "Grants Nothing" stays empty.
 
 ## Why
 
@@ -24,13 +26,13 @@ Three reports under **Settings → Users & Companies → Access Rights Matrix**:
   many lines it merged and a compact `RWCD` code.
 * **Rights by Group** — every model a group can reach, including the rights it
   inherits from the groups it implies (resolved transitively) and the rights every
-  user gets from access lines that carry no group. Each row says whether the right
+  user gets from permissions of the group Everyone. Each row says whether the right
   is direct, inherited or global, and names the groups that supply it.
-* **Record Rules Report** — every `ir.rule` with its domain, the operations it
-  applies to, whether it is global or attached to groups, and which groups.
+* **Record Rules Report** — every `ir.access` record that carries a domain, with the
+  operations it applies to, whether it is global or belongs to a group, and which group.
 
 Filters ship for each permission ("grants Delete", "grants Create", …), for
-"Full Access", "Read Only" and "Grants Nothing", for global access lines, for
+"Full Access", "Read Only" and "Grants Nothing", for global lines, for
 models with no access line at all, and for wizards and abstract models. Group by
 model or by group and export either shape.
 
@@ -54,12 +56,13 @@ model or by group and export either shape.
 
 1. Go to **Settings → Users & Companies → Access Rights Matrix**.
 2. In **Access Rights Matrix**, type a model in the search bar (for example
-   `account.move`) and apply the **Grants Delete** filter to see exactly which
-   groups may delete it.
+   `account.move`) and apply the **Grants Delete** filter to see which
+   groups have a line that allows deleting it (groups that imply them can delete
+   too: see **Rights by Group**).
 3. Group by **Model** or by **Group**, select all and use **Export** to hand the
    auditor either shape.
 4. In **Rights by Group**, expand a group — or select groups in *Users &
-   Companies → Groups* and use **Action → Effective Access Rights** — to see
+   Companies → Groups* (a developer mode menu) and use **Action → Effective Access Rights** — to see
    every model that group reaches and where each right comes from.
 5. In **Record Rules Report**, filter by model or group to read the domains that
    decide which records those groups actually see.
@@ -70,8 +73,8 @@ model or by group and export either shape.
   access lines exactly as recorded and does **not** expand implied groups.
   **Rights by Group** is the report that expands them — it walks
   `res.groups.implied_ids` transitively (a cycle in the implication graph
-  terminates instead of looping) and adds the access lines that carry no group,
-  because Odoo grants those to every user.
+  terminates instead of looping) and adds the permissions of the group
+  Everyone, which every user has.
 * **Active lines only.** An unticked access line is ignored by Odoo, so it is
   ignored here. Record rules are listed whether enabled or not; disabled ones are
   hidden behind the default *Active* filter.

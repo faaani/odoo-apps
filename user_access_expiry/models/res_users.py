@@ -44,7 +44,7 @@ class ResUsers(models.Model):
             if flagged:
                 clear = {'deactivated_by_expiry': False, 'expiry_deactivation_date': False}
                 stale = flagged.filtered(
-                    lambda u: u.access_expiry_date and u.access_expiry_date <= today)
+                    lambda u: u.access_expiry_date and u.access_expiry_date < today)
                 fresh = flagged - stale
                 if stale:
                     super(ResUsers, stale).write(dict(clear, access_expiry_date=False))
@@ -62,7 +62,7 @@ class ResUsers(models.Model):
         users = self.search([
             ('active', '=', True),
             ('access_expiry_date', '!=', False),
-            ('access_expiry_date', '<=', today),
+            ('access_expiry_date', '<', today),
             ('id', '!=', SUPERUSER_ID),
         ])
         return users.filtered(
@@ -87,7 +87,7 @@ class ResUsers(models.Model):
                              user.login, user.access_expiry_date)
             except Exception:  # noqa: BLE001 — one bad record must not abort the run
                 _logger.exception('Could not archive expired user %r.', user.login)
-        notify = self.env['ir.config_parameter'].sudo().get_param(
+        notify = self.env['ir.config_parameter'].sudo().get_str(
             PARAM_NOTIFY_ADMINS, 'True') == 'True'
         if archived and notify:
             self._expiry_notify_admins(archived)

@@ -14,9 +14,9 @@
                 <field name="original_help" optional="hide"/>
                 <field name="custom_help" optional="hide"/>
                 <field name="write_date" string="Last Change" optional="show"/>
-                <button name="action_reset" type="object" string="Reset" icon="fa-undo"
+                <button name="action_reset" type="object" string="Reset" icon="undo"
                         confirm="Restore the original label and tooltip of this field?"/>
-                <button name="action_reapply" type="object" string="Re-apply" icon="fa-repeat"/>
+                <button name="action_reapply" type="object" string="Re-apply" icon="redo"/>
             </list>
         </field>
     </record>

@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+scheduled_export_rule_own,Scheduled Export: own exports,scheduled.export,base.group_erp_manager,crud,"[('create_uid', '=', user.id)]"
+scheduled_export_rule_admin,Scheduled Export: all exports (administrators),scheduled.export,base.group_system,crud,
+scheduled_export_line_rule_own,Scheduled Export Column: own exports,scheduled.export.line,base.group_erp_manager,crud,"[('export_id.create_uid', '=', user.id)]"
+scheduled_export_line_rule_admin,Scheduled Export Column: all exports (administrators),scheduled.export.line,base.group_system,crud,

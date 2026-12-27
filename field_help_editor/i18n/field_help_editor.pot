@@ -399,3 +399,9 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:field_help_editor.view_fhe_field_form
 msgid "values; the other languages keep their own."
 msgstr ""
+
+#. module: field_help_editor
+#: code:addons/field_help_editor/models/ir_model_fields.py:0
+#, python-format
+msgid "'%s' comes from the model '%s'. Edit it there: the change is then shown on both."
+msgstr ""

@@ -5,11 +5,11 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Running Odoo in a second language always leaves gaps &mdash; a menu here, a field label there, a report heading nobody exported. Finding them normally means clicking around the interface in that language until something looks wrong. This module adds an <strong>administrator report</strong> that answers the question directly: pick an installed language and it lists the terms that still have <strong>no translation</strong>, grouped <strong>by module</strong> and <strong>by kind</strong>, with a <strong>count per module</strong> so you know where the work actually is.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Untranslated terms, listed</strong> &mdash; menus, field labels and help, model names, selection values, action and report names, view / QWeb template content, access group labels and translatable record content.</li>
-        <li><strong>Identical-to-source terms, optionally</strong> &mdash; a &ldquo;translation&rdquo; that is character for character the same as the source is usually a term nobody has looked at yet. Off by default, one tick to include it, always counted separately.</li>
+        <li><strong>Identical-to-source terms, optionally</strong> &mdash; a &ldquo;translation&rdquo; that is character for character the same as the source is usually a term nobody has looked at yet. Off by default, one tick to include it, always counted separately, also for a module that has nothing else to translate.</li>
         <li><strong>Counts per module and per kind</strong> &mdash; how many terms are reported, how many were scanned and the share already translated, so you can start with the module that matters.</li>
         <li><strong>Scope switch</strong> &mdash; audit the user interface only, business record content only, or everything.</li>
         <li><strong>It handles both Odoo translation storages</strong> &mdash; the <code>ir.translation</code> table on 14.0 / 15.0 and the JSONB columns introduced in 16.0 &mdash; and it tells you on screen which one it used.</li>
@@ -29,25 +29,22 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-report-options.png" alt="Report options" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick an installed language and a scope. The dialog states which translation storage this Odoo version uses and exactly what can and cannot be reported on it.</p>
+        <img src="screen-1.png" alt="Pick a language and what to check" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick a language and what to check</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-per-module.png" alt="Counts per module" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Counts per module and per kind: reported terms, terms not translated, terms identical to the source, terms scanned and the share already translated.</p>
+        <img src="screen-2.png" alt="One click: counts per module and per kind" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One click: counts per module and per kind</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-terms.png" alt="Reported terms" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The terms themselves: module, kind, the source text, why it is reported and where it comes from.</p>
+        <img src="screen-3.png" alt="Every term that is not translated yet" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every term that is not translated yet</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-coverage.png" alt="Coverage on this version" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The report spells out what it can and cannot see on the running version &mdash; including what only 14.0 / 15.0 can offer.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="05-grouped-terms.png" alt="Terms grouped by module" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The same terms in a full list, grouped by module and filterable by kind or status &mdash; ready to export to a spreadsheet for your translator.</p>
+        <img src="screen-4.png" alt="Or as a full list, grouped by module" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Or as a full list, grouped by module</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Installation</h2>
@@ -77,7 +74,7 @@
     </ol>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px; line-height: 1.7;">Same report, same options and same output structure on 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0. The one deliberate difference is coverage: <strong>Python / JavaScript source terms are listed on 14.0 and 15.0 only</strong>, because 16.0 and later do not store them in the database. The report names the storage it used and repeats this limitation on the <em>Coverage</em> tab, so the number you read is never more than the number it can actually stand behind. The report is a wizard: its results are temporary records that Odoo cleans up automatically, and nothing is added to your data.</p>
+    <p style="font-size: 15px; line-height: 1.7;">Same report, same options and same output structure on 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 and 20.0. The one deliberate difference is coverage: <strong>Python / JavaScript source terms are listed on 14.0 and 15.0 only</strong>, because 16.0 and later do not store them in the database. The report names the storage it used and repeats this limitation on the <em>Coverage</em> tab, so the number you read is never more than the number it can actually stand behind. The report is a wizard: its results are temporary records that Odoo cleans up automatically, and nothing is added to your data.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

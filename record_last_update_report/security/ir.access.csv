@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_stale_records_wizard_user,stale.records.wizard.user,stale.records.wizard,base.group_user,crud,
+stale_records_wizard_own_rule,Stale Records Report: own reports only,stale.records.wizard,,crud,"[('create_uid', '=', user.id)]"
+access_stale_records_line_user,stale.records.line.user,stale.records.line,base.group_user,crud,
+stale_records_line_own_rule,Stale Records Report: own report lines only,stale.records.line,,crud,"[('create_uid', '=', user.id)]"

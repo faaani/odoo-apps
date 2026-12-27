@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_duplicate_contact_finder_system,duplicate.contact.finder.system,duplicate.contact.finder,base.group_system,crud,"[('create_uid', '=', user.id)]"
+access_duplicate_contact_group_system,duplicate.contact.group.system,duplicate.contact.group,base.group_system,crud,"[('create_uid', '=', user.id)]"
+access_duplicate_contact_member_system,duplicate.contact.member.system,duplicate.contact.member,base.group_system,crud,"[('create_uid', '=', user.id)]"

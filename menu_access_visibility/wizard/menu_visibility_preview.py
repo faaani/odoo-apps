@@ -7,6 +7,7 @@ from odoo.exceptions import AccessError
 
 from ..models.ir_ui_menu import (
     MAX_PREVIEW_LINES,
+    can_read,
     menu_groups_field,
     user_group_ids,
     visible_menu_ids,
@@ -24,6 +25,7 @@ SHOW_SELECTION = [
 class MenuVisibilityPreview(models.TransientModel):
     _name = 'menu.visibility.preview'
     _description = 'Preview The Menu Of A User'
+    _rec_name = 'user_id'
 
     user_id = fields.Many2one(
         'res.users', string='User', required=True, ondelete='cascade',
@@ -63,7 +65,7 @@ class MenuVisibilityPreview(models.TransientModel):
     def _check_operator(self):
         """Only a Settings administrator may inspect somebody else's menu.
 
-        security/ir.model.access.csv already restricts the models to
+        security/ir.access.csv already restricts the models to
         base.group_system; this is the second lock, on the method itself.
         """
         if not self.env.user.has_group('base.group_system'):
@@ -127,8 +129,6 @@ class MenuVisibilityPreview(models.TransientModel):
         allowed_ids = visible_menu_ids(self.env, user)
         allowed_ids &= set(menus.ids)
         target_groups = user_group_ids(user)
-        access = self.env['ir.model.access'].with_user(user)
-
         parent_of = {menu.id: menu.parent_id.id for menu in menus}
         names = {menu.id: menu.name for menu in menus}
 
@@ -154,7 +154,9 @@ class MenuVisibilityPreview(models.TransientModel):
             node = parent_of.get(menu_id)
             while node and node not in seen:
                 if node not in allowed_ids:
-                    return names.get(node) or _('Unnamed menu')
+                    # an archived parent is not among the searched menus
+                    return (names.get(node)
+                            or self.env['ir.ui.menu'].browse(node).name)
                 seen.add(node)
                 node = parent_of.get(node)
             return ''
@@ -192,7 +194,7 @@ class MenuVisibilityPreview(models.TransientModel):
                 'in_menu_tree': in_tree,
                 'reason': self._explain(
                     action_state, own, target_groups, is_allowed, in_tree,
-                    model_name, access, blocking_parent(menu.id)),
+                    model_name, user, blocking_parent(menu.id)),
             })
             if len(values) >= MAX_PREVIEW_LINES and menu != menus[-1]:
                 # only a list that really stopped short is truncated: a tree of
@@ -214,7 +216,7 @@ class MenuVisibilityPreview(models.TransientModel):
         return False
 
     def _explain(self, action_state, own_groups, target_groups, is_allowed,
-                 in_tree, model_name, access, parent_name):
+                 in_tree, model_name, user, parent_name):
         """Why this item is or is not on that user's menu, in one sentence."""
         if not is_allowed:
             if own_groups and not (set(own_groups.ids) & target_groups):
@@ -223,7 +225,7 @@ class MenuVisibilityPreview(models.TransientModel):
                     'of them.', ', '.join(sorted(own_groups.mapped('display_name')))))
             if model_name:
                 try:
-                    readable = access.check(model_name, 'read', False)
+                    readable = can_read(self.env, model_name, user)
                 except Exception as error:  # pylint: disable=broad-except
                     # never fall through to a confident wrong diagnosis: say
                     # that the check itself could not be made

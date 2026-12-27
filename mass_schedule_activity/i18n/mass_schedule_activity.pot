@@ -155,3 +155,52 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:mass_schedule_activity.mass_activity_wizard_view_form
 msgid "selected record(s)."
 msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "Activities can only be assigned to internal users."
+msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "%(user)s has no access to %(records)s."
+msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "You are not allowed to schedule activities on %s."
+msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "%s selected record(s) no longer exist."
+msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "No activity was scheduled."
+msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "%s record(s)"
+msgstr ""
+
+#. module: mass_schedule_activity
+#. odoo-python
+#: code:addons/mass_schedule_activity/wizard/mass_activity_wizard.py:0
+#, python-format
+msgid "%s more"
+msgstr ""

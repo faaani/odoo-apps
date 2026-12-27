@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_archive_reason_user,archive.reason.user,archive.reason,base.group_user,r,
+access_archive_reason_system,archive.reason.system,archive.reason,base.group_system,crud,
+archive_reason_log_rule_own,Archive log: own entries,archive.reason.log,base.group_user,r,"[('user_id', '=', user.id)]"
+archive_reason_log_rule_system,Archive log: all entries for administrators,archive.reason.log,base.group_system,crud,
+access_archive_reason_wizard_user,archive.reason.wizard.user,archive.reason.wizard,base.group_user,crud,

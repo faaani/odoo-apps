@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_access_rights_matrix_system,access.rights.matrix.system,access.rights.matrix,base.group_system,r,
+access_access_rights_group_system,access.rights.group.system,access.rights.group,base.group_system,r,
+access_access_rights_rule_system,access.rights.rule.system,access.rights.rule,base.group_system,r,

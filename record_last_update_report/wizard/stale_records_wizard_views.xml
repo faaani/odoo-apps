@@ -13,7 +13,7 @@
                 <field name="last_writer_id"/>
                 <field name="res_id" string="ID" optional="hide"/>
                 <field name="res_model" optional="hide"/>
-                <button name="action_open_record" type="object" icon="fa-external-link"
+                <button name="action_open_record" type="object" icon="open_in_new"
                         title="Open this record"/>
             </list>
         </field>
@@ -49,15 +49,15 @@
                     </div>
                     <group>
                         <group string="What to Analyse">
-                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_id" readonly="state == 'done'" options="{'no_create': True}"/>
                             <field name="model_name"/>
-                            <field name="extra_domain"
+                            <field name="extra_domain" readonly="state == 'done'"
                                    placeholder="[(&quot;customer_rank&quot;, &quot;&gt;&quot;, 0)]"/>
                         </group>
                         <group string="How Old, How Many">
-                            <field name="age_days"/>
-                            <field name="include_archived"/>
-                            <field name="sample_limit"/>
+                            <field name="age_days" readonly="state == 'done'"/>
+                            <field name="include_archived" readonly="state == 'done'"/>
+                            <field name="sample_limit" readonly="state == 'done'"/>
                         </group>
                     </group>
                     <group invisible="state != 'done'">

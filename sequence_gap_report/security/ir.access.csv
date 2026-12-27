@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_sequence_gap_report_user,sequence.gap.report.user,sequence.gap.report,base.group_erp_manager,crud,
+access_sequence_gap_line_user,sequence.gap.line.user,sequence.gap.line,base.group_erp_manager,crud,

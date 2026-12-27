@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_cron_execution_history_system,cron.execution.history.system,cron.execution.history,base.group_system,r,

@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_followers_audit_partner_system,followers.audit.partner.system,followers.audit.partner,base.group_system,crud,
+followers_audit_partner_own_rule,Followers Audit by Person: own generated lines only,followers.audit.partner,,crud,"[('create_uid', '=', user.id)]"
+access_followers_audit_record_system,followers.audit.record.system,followers.audit.record,base.group_system,crud,
+followers_audit_record_own_rule,Followers Audit by Record: own generated lines only,followers.audit.record,,crud,"[('create_uid', '=', user.id)]"

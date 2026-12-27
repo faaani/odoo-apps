@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_attachment_storage_report,attachment.storage.report,attachment.storage.report,base.group_system,crud,
+access_attachment_storage_report_model_line,attachment.storage.report.model.line,attachment.storage.report.model.line,base.group_system,crud,
+access_attachment_storage_report_user_line,attachment.storage.report.user.line,attachment.storage.report.user.line,base.group_system,crud,
+access_attachment_storage_report_attachment_line,attachment.storage.report.attachment.line,attachment.storage.report.attachment.line,base.group_system,crud,

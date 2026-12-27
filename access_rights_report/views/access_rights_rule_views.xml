@@ -11,7 +11,7 @@
                 <field name="model_name"/>
                 <field name="rule_name"/>
                 <field name="is_global"/>
-                <field name="group_ids" widget="many2many_tags" optional="show"/>
+                <field name="group_id" optional="show"/>
                 <field name="domain_force" optional="show"/>
                 <field name="perm_read"/>
                 <field name="perm_write"/>
@@ -53,7 +53,7 @@
                         </group>
                         <group string="Groups">
                             <field name="group_count"/>
-                            <field name="group_ids" widget="many2many_tags"/>
+                            <field name="group_id"/>
                         </group>
                     </group>
                     <group string="Domain">
@@ -72,7 +72,7 @@
                 <field name="model_name" string="Model"
                        filter_domain="['|', ('model_name', 'ilike', self), ('model_id', 'ilike', self)]"/>
                 <field name="rule_name" string="Rule"/>
-                <field name="group_ids"/>
+                <field name="group_id"/>
                 <field name="domain_force"/>
                 <filter string="Applies To Read" name="filter_read"
                         domain="[('perm_read', '=', True)]"/>

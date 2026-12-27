@@ -72,6 +72,33 @@ class ActivityBulkReassign(models.TransientModel):
             return activities._filtered_access('write')
         return activities._filter_access_rules_python('write')
 
+    def _filter_followable(self, activities):
+        """Drop the activities Odoo would refuse to hand to somebody else.
+
+        Writing ``user_id`` makes Odoo add the new assignee as a follower of
+        the document, and adding another person needs write access on it. A
+        single such document would otherwise abort the whole reassignment.
+        Taking activities over yourself has no such requirement.
+        """
+        if not activities or self.to_user_id == self.env.user:
+            return activities
+        documents = {}
+        for activity in activities.sudo():
+            if activity.res_model in self.env and activity.res_id:
+                documents.setdefault(activity.res_model, {}).setdefault(activity.res_id, []).append(activity.id)
+        refused = []
+        for res_model, activity_ids in documents.items():
+            records = self.env[res_model].browse(list(activity_ids)).exists()
+            if hasattr(records, '_filtered_access'):
+                writable = records._filtered_access('write')
+            elif records.check_access_rights('write', raise_exception=False):
+                writable = records._filter_access_rules('write')
+            else:
+                writable = records.browse()
+            for res_id in (records - writable).ids:
+                refused += activity_ids[res_id]
+        return activities - activities.browse(refused)
+
     def _get_activities(self):
         """Open activities of the source user that this user is allowed to move.
 
@@ -82,9 +109,9 @@ class ActivityBulkReassign(models.TransientModel):
         if not self.from_user_id:
             return self.env['mail.activity']
         activities = self.env['mail.activity'].search(self._activity_domain())
-        return self._filter_writable(activities)
+        return self._filter_followable(self._filter_writable(activities))
 
-    @api.depends('from_user_id', 'activity_type_ids', 'date_from', 'date_to')
+    @api.depends('from_user_id', 'to_user_id', 'activity_type_ids', 'date_from', 'date_to')
     def _compute_activity_count(self):
         for wizard in self:
             wizard.activity_count = len(wizard._get_activities())
@@ -110,7 +137,7 @@ class ActivityBulkReassign(models.TransientModel):
                 notification_type='warning')
 
         matching = self.env['mail.activity'].search(self._activity_domain())
-        activities = self._filter_writable(matching)
+        activities = self._filter_followable(self._filter_writable(matching))
         if not activities:
             if matching:
                 # tell the two cases apart: widening the filters would not help
@@ -137,10 +164,16 @@ class ActivityBulkReassign(models.TransientModel):
             'source': self.from_user_id.display_name,
             'target': self.to_user_id.display_name,
         }
+        warnings = []
+        left = len(matching) - len(activities)
+        if left:
+            warnings.append(
+                _('%(count)s activity(ies) stayed with %(source)s because you are not allowed to reassign them.')
+                % {'count': left, 'source': self.from_user_id.display_name})
         if skipped:
-            return self._notification(
-                message + ' ' + (_('%s document(s) could not be annotated.') % skipped),
-                notification_type='warning')
+            warnings.append(_('%s document(s) could not be annotated.') % skipped)
+        if warnings:
+            return self._notification(' '.join([message] + warnings), notification_type='warning')
         return self._notification(message)
 
     def _collect_documents(self, activities):

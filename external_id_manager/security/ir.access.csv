@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_external_id_entry_system,external.id.entry.system,external.id.entry,base.group_system,r,

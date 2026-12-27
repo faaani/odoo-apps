@@ -287,3 +287,14 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:record_owner_bulk_reassign.record_owner_reassign_wizard_view_form
 msgid "will be set on"
 msgstr ""
+
+#. module: record_owner_bulk_reassign
+#: model:ir.model.fields,field_description:record_owner_bulk_reassign.field_record_owner_reassign_wizard__denied_count
+msgid "New Owner Cannot Read"
+msgstr ""
+
+#. module: record_owner_bulk_reassign
+#. odoo-python
+#: code:addons/record_owner_bulk_reassign/wizard/record_owner_reassign_wizard.py:0
+msgid "%(count)s record(s) not reassigned because %(user)s may not read them: %(names)s."
+msgstr ""

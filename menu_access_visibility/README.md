@@ -27,6 +27,10 @@ Free and open source (LGPL-3). Odoo 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0.
 * **The caches are cleared for you** after every change, including a change
   written from the group side (`res.groups` → Access Menu).
 
+## Hiding a menu is not security
+
+Hiding a menu is not security: the user keeps every access right and can still reach the records through links, search, other screens or the API. To protect data, change access rights or record rules.
+
 ## How "who sees this menu" is worked out
 
 Odoo hides a back end menu item for three different reasons, and this screen
@@ -40,7 +44,7 @@ reports all three — only the first is visible in the standard form:
 3. **Read access on the action's model.** When an item carries an action, Odoo
    hides it from anybody who cannot READ the model that action opens, whatever
    groups the item carries. The screen names the model and the groups an access
-   control line grants read on it.
+   line grants read on it.
 
 A folder is a fourth case, handled by Odoo itself: a menu with no action is only
 drawn when at least one item below it is visible.
@@ -86,6 +90,9 @@ builds the menu tree.
 
 ## Limitations, stated up front
 
+* Administrators cannot lock themselves out: a group that would take
+  Settings, *Users & Companies*, *Users* or this module's two screens away from
+  them is refused. Other menus can be restricted freely.
 * It covers **back end menu items** (`ir.ui.menu`). Website menus, portal pages,
   buttons inside a form and fields hidden by `groups=` are different mechanisms
   and are not touched.
@@ -113,8 +120,8 @@ builds the menu tree.
 * If this screen ever cannot read a menu's action, it says so on the line instead
   of reporting the item as a folder. It never turns "I could not check" into
   "there is nothing to check".
-* On **Odoo 19.0** the field is called `group_ids` instead of `groups_id`; the
-  module reads the name from the registry, so it behaves identically on all six
+* On **Odoo 19.0 and 20.0** the field is called `group_ids` instead of `groups_id`; the
+  module reads the name from the registry, so it behaves identically on all seven
   series.
 
 ## Support

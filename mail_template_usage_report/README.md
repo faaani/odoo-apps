@@ -7,14 +7,14 @@ A database that has been live for a while ends up with dozens of email
 templates, and nobody can tell which ones still matter. Odoo cannot tell you
 either: core keeps **no link at all** between a sent email and the template that
 produced it — neither `mail.mail` nor `mail.message` has a template field, on
-any version from 14.0 to 19.0.
+any version from 14.0 to 20.0.
 
 This module adds that link, records every send as it happens, and turns it into
 a read-only report: one line per template, with how many emails it produced,
 when it was last used, whether it was customised since installation, and whether
 an automated action points at it.
 
-Free and open source (LGPL-3), Odoo 14.0 through 19.0.
+Free and open source (LGPL-3), Odoo 14.0 through 20.0.
 
 ## What the report shows
 
@@ -29,12 +29,14 @@ Free and open source (LGPL-3), Odoo 14.0 through 19.0.
 * **Customised since installation** — flagged when the template was edited after
   the module that ships it was last installed or upgraded. Those are the edits a
   cleanup would throw away.
-* **Referenced by an action** — server actions, automated actions and activity
-  types pointing at the template. That makes it *in use* even with zero recorded
-  sends.
+* **Set up somewhere** — server actions (also their Python code, when it names
+  the template), automated actions, activity types, stages and other records,
+  company settings, per-company values, default values and system parameters.
+  Such a template is *in use* even with zero recorded sends, and *Used By* says
+  what points at it.
 * **Ready-made filters** — Never Used, Used in the Last 90 Days, Not Used in 90+
-  Days, Customized, Standard, In Use, Unused and Unreferenced, Referenced by an
-  Action, Shipped by a Module, Created in this Database, Enabled, Archived.
+  Days, Customized, Standard, In Use, Unused and Unreferenced, Set Up
+  Somewhere, Shipped by a Module, Created in this Database, Enabled, Archived.
   Group by usage, model, source, module, language or last used.
 * **One query, whatever the size** — the report is a single SQL view with grouped
   sub-selects, never a query per template.
@@ -48,12 +50,11 @@ It never creates, edits, archives or deletes an email template, and it never
 touches your emails. The report itself is a database view: create, write and
 delete on it are refused, for administrators too.
 
-The usage counters are written in raw SQL inside a savepoint, for two deliberate
-reasons. First, a failure while recording statistics must never be the reason an
-email fails to go out — if the update cannot be applied it is logged and the
-send continues. Second, going through `write()` would move
-`mail.template.write_date` on every single send and destroy the "customised
-since installation" signal the whole report is built on.
+The usage counters are written after the sending transaction is committed, in a
+short transaction of their own, so sending never waits for them and a failure
+there cannot stop an email. They are written in raw SQL, because `write()` would
+move `mail.template.write_date` on every send and destroy the "customised since
+installation" signal.
 
 The module adds two fields to your database: a read-only *Source Email Template*
 link on `mail.mail` and on `mail.message`. Both are set to empty if the template
@@ -66,10 +67,8 @@ is later deleted; no existing field is modified.
   module can never be counted — there is no history to recover. The *First Used*
   column tells you when tracking actually started to see each template.
 * **"Never used" is not a permission to delete.** Templates are also called
-  straight from Python code, from the Python part of server actions, and from
-  configuration fields of other apps (stage-change emails, event registration,
-  website and portal settings). Of those, only `ir.actions.server` and activity
-  types are detected here. Always check a template before removing it.
+  straight from Python code, which this report cannot see. Always check a
+  template before removing it.
 * Send detection covers `mail.template.send_mail()` (and `send_mail_batch()` on
   17.0+), and the *Send Message* / mass-mail composer when a template is
   selected in it. A module that renders a template by hand and builds its own
@@ -119,7 +118,7 @@ is later deleted; no existing field is modified.
 1. Go to **Settings → Technical → Email → Email Template Usage**.
 2. Read the list: **Emails Produced** and **Last Used** tell you what is alive,
    **Source** and **Customized** tell you what a module upgrade would overwrite,
-   **Referenced** tells you what an automated action still needs.
+   **Used By** tells you what still needs a template.
 3. Use **Group By → Usage** to split the templates into used recently, unused for
    90+ days and never used.
 4. Apply **Unused and Unreferenced** to get the shortlist of templates worth
@@ -128,7 +127,7 @@ is later deleted; no existing field is modified.
 5. Open a line to see the full picture, and use **Stored Emails** / **Stored
    Messages** to read what the template actually produced.
 6. Optional columns — language, module, first used, auto delete, archived,
-   server actions, activity types, stored counts — are available from the column
+   server actions, activity types, settings and records, stored counts — are available from the column
    picker at the top right of the list.
 7. Before deleting anything: check the template's name in your own
    customisations and in the settings of your other apps. This report cannot see
@@ -136,7 +135,7 @@ is later deleted; no existing field is modified.
 
 ## Version notes
 
-The same features on every supported series (14.0 – 19.0). Two differences come
+The same features on every supported series (14.0 – 20.0). Two differences come
 from Odoo itself: `mail.template` has no *active* field before 16.0, so the
 *Enabled* column is always ticked on 14.0 and 15.0; and `send_mail_batch()` only
 exists from 17.0, so only that entry point is hooked on 17.0 and later.

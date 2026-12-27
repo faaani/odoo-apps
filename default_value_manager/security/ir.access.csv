@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_default_value_entry_system,default.value.entry.system,default.value.entry,base.group_system,r,
+default_value_entry_company_rule,Default Values: own companies only,default.value.entry,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_default_value_add_wizard_system,default.value.add.wizard.system,default.value.add.wizard,base.group_system,crud,
+access_default_value_delete_wizard_system,default.value.delete.wizard.system,default.value.delete.wizard,base.group_system,crud,

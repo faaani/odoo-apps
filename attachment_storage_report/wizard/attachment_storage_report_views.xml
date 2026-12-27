@@ -51,7 +51,7 @@
                                     <field name="total_size_mb" sum="Total (MB)"/>
                                     <field name="percentage" widget="progressbar"/>
                                     <button name="action_view_attachments" type="object"
-                                            string="Open" icon="fa-external-link"
+                                            string="Open" icon="open_in_new"
                                             title="Open these attachments"/>
                                 </list>
                             </field>
@@ -65,7 +65,7 @@
                                     <field name="total_size_mb" sum="Total (MB)"/>
                                     <field name="percentage" widget="progressbar"/>
                                     <button name="action_view_attachments" type="object"
-                                            string="Open" icon="fa-external-link"
+                                            string="Open" icon="open_in_new"
                                             title="Open these attachments"/>
                                 </list>
                             </field>
@@ -90,7 +90,7 @@
                                     <field name="file_size_mb" sum="Total (MB)" readonly="1"/>
                                     <field name="to_delete" widget="boolean_toggle"/>
                                     <button name="action_open_attachment" type="object"
-                                            string="Open" icon="fa-external-link"
+                                            string="Open" icon="open_in_new"
                                             title="Open this attachment"/>
                                 </list>
                             </field>

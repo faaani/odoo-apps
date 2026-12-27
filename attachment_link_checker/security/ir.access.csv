@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_attachment_link_check,attachment.link.check,attachment.link.check,base.group_system,crud,
+access_attachment_link_check_line,attachment.link.check.line,attachment.link.check.line,base.group_system,crud,
+access_attachment_link_check_model_line,attachment.link.check.model.line,attachment.link.check.model.line,base.group_system,crud,

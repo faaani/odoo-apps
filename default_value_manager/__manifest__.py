@@ -2,7 +2,7 @@
 # Part of default_value_manager. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Manage Default Values',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.1',
     'summary': 'List, search and clean up the user and company default values stored in ir.default.',
     'description': """
 "Set Default" writes a row in ir.default and there is no screen to look at it
@@ -35,18 +35,17 @@ and the entry is written through the supported ir.default.set() API.
 
 Restricted to the Administration / Settings group.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
     'depends': ['base'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/default_value_manager_rules.xml',
         'views/default_value_entry_views.xml',
         'wizard/default_value_wizard_views.xml',
         'views/default_value_menus.xml',
+        'security/ir.access.csv',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,
