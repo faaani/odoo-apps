@@ -1,7 +1,7 @@
 # Email Bounce Report
 
-Odoo counts bounces per contact and quietly stops treating a bouncing address as usable —
-but it never shows you *who* is bouncing. This module adds the missing screen, and changes
+Odoo counts bounces per contact, and its Discuss app drops a contact from a channel once
+that counter reaches 10 — but it never shows you *who* is bouncing. This module adds the missing screen, and changes
 nothing at all.
 
 ## The problem
@@ -23,7 +23,7 @@ filter and no total — so a mailing list decays invisibly.
   test against a threshold you set in Settings (default **10**).
 * The date of the most recent message to that contact that is recorded as bounced, and how
   many such messages survive.
-* Whether the address is on the **active** email blacklist, and when it was put there —
+* Whether the address is on the **active** email blacklist, and when that entry was created —
   with a button that opens the blacklist entry.
 * Filters for bounced at all, at or above threshold, below threshold, blacklisted, not
   blacklisted, with or without an address, active or archived contacts.
@@ -59,8 +59,8 @@ an administrator cannot write through it.
 * Contacts with no email address are listed if they carry a bounce counter (an address can
   be cleared after the fact) and are flagged accordingly. They can never match a blacklist
   entry.
-* The report mirrors Odoo's own multi-company rule on contacts: it will never show a contact
-  that the standard Contacts list would hide from that user.
+* The record rules you have on contacts apply to the report too, including rules added by
+  other apps or by hand: a contact hidden from you in *Contacts* is not listed here either.
 * The report reads live data every time you open it, so it is always current, but on a
   database with a very large number of contacts the first page can take a moment. There is
   no cache and no scheduled job to go stale.
@@ -104,6 +104,6 @@ an administrator cannot write through it.
 ## Support
 
 * Email: f.ashraf.dev1@gmail.com
-* Source and issues: https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf
+* Source and issues: https://apps.odoo.com/apps/modules/browse?author=Adminwell
 
-Author: Farhan Ashraf · Licence: LGPL-3 · Supported: Odoo 14.0, 15.0, 16.0, 17.0, 18.0, 19.0
+Author: Adminwell · Licence: LGPL-3 · Supported: Odoo 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0

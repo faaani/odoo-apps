@@ -1,9 +1,9 @@
 # Cron Watchdog Alerts
 
-Scheduled actions fail silently: the queue stalls, a worker dies, an action
-gets disabled — and you find out days later when invoices were never mailed.
-This module emails administrators as soon as any scheduled action is overdue
-beyond a configurable lag. Free, LGPL-3, Odoo 14.0 – 19.0.
+Scheduled actions fail silently: the queue stalls, a worker dies, a job raises
+an error every night — and you find out days later when invoices were never mailed.
+This module emails administrators when a scheduled action fails, hangs, or is
+overdue beyond a configurable lag. Actions you switched off are not reported. Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Installation
 1. Install from **Apps** (search "Cron Watchdog Alerts").
@@ -19,20 +19,24 @@ Per-action: open a Scheduled Action → **Watchdog** section → tick
 **Exclude from Watchdog** for jobs you don't care about.
 
 ## Usage
-- A watchdog job checks every 30 minutes; overdue actions trigger one email to
+- A watchdog job checks every 30 minutes; failing and overdue actions trigger one email to
   all Settings administrators (sent immediately, not queued — the mail queue
   itself may be the thing that is down).
 - A lightweight, throttled check also runs on normal backend page loads, so
   **even a fully dead cron worker is caught** while people keep using Odoo.
-- Each stalled action re-alerts at most once per 24 hours; the last alert time
-  is visible on the action's form.
+- An action that is still running is reported when it is overdue and was already
+  seen running one lag earlier.
+- Each action re-alerts at most once per 24 hours; the last alert time is
+  visible on the action's form (not updated while the action is still running).
+- If the email cannot be sent, it is tried again at the next check.
 
 ## Honest limits
 If the cron worker is dead AND nobody opens Odoo, no in-Odoo mechanism can
 alert you — pair this with an external uptime check if you need that guarantee.
+Page loads served from a read-only database replica do not run the check.
 
 ## Notes per version
-Identical behavior on all supported series (14.0 – 19.0).
+Same behaviour on 14.0 – 20.0. Tests run on 17.0 – 20.0.
 
 ## Support
 

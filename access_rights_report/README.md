@@ -5,7 +5,9 @@ and group with read / write / create / delete ticks, filters by model, by group
 and by permission, the effective rights of a group once inherited groups are
 resolved, and the record rules with their domains.
 
-Free and open source (LGPL-3). Odoo 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0.
+Free and open source (LGPL-3). Odoo 14.0 to 20.0. On Odoo 20 the reports read `ir.access`: a global line is a
+permission of the group Everyone, a record rule is an access with a domain (at
+most one group), and "Grants Nothing" stays empty.
 
 ## Why
 
@@ -54,12 +56,13 @@ model or by group and export either shape.
 
 1. Go to **Settings → Users & Companies → Access Rights Matrix**.
 2. In **Access Rights Matrix**, type a model in the search bar (for example
-   `account.move`) and apply the **Grants Delete** filter to see exactly which
-   groups may delete it.
+   `account.move`) and apply the **Grants Delete** filter to see which
+   groups have a line that allows deleting it (groups that imply them can delete
+   too: see **Rights by Group**).
 3. Group by **Model** or by **Group**, select all and use **Export** to hand the
    auditor either shape.
 4. In **Rights by Group**, expand a group — or select groups in *Users &
-   Companies → Groups* and use **Action → Effective Access Rights** — to see
+   Companies → Groups* (a developer mode menu) and use **Action → Effective Access Rights** — to see
    every model that group reaches and where each right comes from.
 5. In **Record Rules Report**, filter by model or group to read the domains that
    decide which records those groups actually see.

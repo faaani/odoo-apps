@@ -2,7 +2,7 @@
 
 Set an end date on any user account. A daily job archives accounts whose date
 has passed — contractors, interns, auditors and temporary staff lose access on
-schedule instead of whenever someone remembers. Free, LGPL-3, Odoo 14.0 – 19.0.
+schedule instead of whenever someone remembers. Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Installation
 1. Install from **Apps** (search "User Access Expiry Date").
@@ -28,7 +28,7 @@ Optionally, in **Settings → General Settings → Users** section, toggle
    users list.
 
 ## Notes per version
-Identical behavior on all supported series (14.0 – 19.0); only view markup
+Identical behavior on all supported series (14.0 – 20.0); only view markup
 differs internally.
 
 ## Support

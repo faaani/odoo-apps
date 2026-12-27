@@ -15,7 +15,7 @@
                         <div class="o_setting_right_pane">
                             <label for="attachment_guard_enabled"/>
                             <div class="text-muted">
-                                Refuse risky file types and oversized attachments. Reports, assets and imports are never affected.
+                                Refuse risky file types and oversized attachments. Web assets and jobs run by Odoo itself are never affected.
                             </div>
                             <div class="content-group" attrs="{'invisible': [('attachment_guard_enabled', '=', False)]}">
                                 <div class="row mt16">

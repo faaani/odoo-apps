@@ -33,11 +33,27 @@ class ArchiveReasonWizard(models.TransientModel):
     excluded_count = fields.Integer(string='Skipped records', readonly=True)
     reason_id = fields.Many2one(
         'archive.reason', string='Reason', required=True,
-        domain="['|', ('model_ids', '=', False), ('model_ids.model', '=', res_model)]")
+        domain="[('id', 'in', allowed_reason_ids)]")
+    allowed_reason_ids = fields.Many2many(
+        'archive.reason', compute='_compute_allowed_reason_ids')
     note_mode = fields.Selection(
         related='reason_id.note_mode', string='Explanation Policy', readonly=True)
     reason_description = fields.Char(related='reason_id.description', readonly=True)
     note = fields.Text(string='Explanation')
+
+    @api.depends('res_model')
+    def _compute_allowed_reason_ids(self):
+        reasons = self.env['archive.reason'].search([])
+        for wizard in self:
+            wizard.allowed_reason_ids = reasons.filtered(
+                lambda reason: reason._allows_model(wizard.res_model))
+
+    @api.onchange('reason_id')
+    def _onchange_reason_id(self):
+        # the box is hidden for such a reason: text typed before the switch
+        # could not be cleared any more and would block the dialog
+        if self.reason_id.note_mode == 'forbidden':
+            self.note = False
 
     # ------------------------------------------------------------------
     # eligibility
@@ -154,7 +170,7 @@ class ArchiveReasonWizard(models.TransientModel):
             raise UserError(
                 _('The reason "%s" does not accept a free-text explanation. '
                   'Clear the Explanation box, or pick another reason.') % reason.name)
-        if reason.model_ids and model_name not in reason.model_ids.mapped('model'):
+        if not reason._allows_model(model_name):
             raise UserError(
                 _('The reason "%(reason)s" cannot be used on %(model)s.')
                 % {'reason': reason.name, 'model': model_name})
@@ -187,8 +203,13 @@ class ArchiveReasonWizard(models.TransientModel):
                 with self.env.cr.savepoint():
                     record_name = record.display_name or (
                         '%s,%s' % (model_name, record.id))
-                    record.with_context(**{SKIP_AUDIT_CTX: True}).write({
-                        'active': False,
+                    # action_archive(), like Odoo's own Archive button: models
+                    # put their own checks and clean-up there
+                    archiving = record.with_context(**{SKIP_AUDIT_CTX: True})
+                    archiving.action_archive()
+                    if record.active:
+                        raise UserError(_('Odoo did not archive this record.'))
+                    archiving.write({
                         'archive_reason': reason.name,
                         'archive_reason_note': note or False,
                     })
@@ -309,9 +330,14 @@ class ArchiveReasonWizard(models.TransientModel):
             if not ir_model or name in already_bound:
                 continue
             xmlid = 'binding_%s' % name.replace('.', '_')
-            if IrModelData.search_count([('module', '=', 'archive_reason_log'),
-                                         ('name', '=', xmlid)]):
-                continue
+            data = IrModelData.search([('module', '=', 'archive_reason_log'),
+                                       ('name', '=', xmlid)], limit=1)
+            if data:
+                if Action.browse(data.res_id).exists():
+                    continue
+                # left behind when the model's app was uninstalled: the database
+                # removed the action but not its external id
+                data.unlink()
             action = Action.create({
                 'name': template.name,
                 'res_model': 'archive.reason.wizard',

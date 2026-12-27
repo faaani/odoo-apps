@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of config_change_audit. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 import logging
+import re
 from datetime import timedelta
 
 from odoo import api, fields, models, SUPERUSER_ID
@@ -25,6 +26,20 @@ DEFAULT_RETENTION_DAYS = 365
 NO_SECRET_SENTINEL = '__none__'
 # What a masked value is stored as. The real value never reaches this table.
 MASKED_PLACEHOLDER = '********'
+# Credential names the default list does not cover, such as the service account
+# JSON in "cloud_storage_google_account_info". Applied while masking is on.
+EXTRA_SECRET_PATTERNS = (
+    'passwd', 'passphrase', 'pwd', 'credential', 'private', 'account_info')
+# A credential inside the value of an innocent-looking key: a PEM private key,
+# user:password@host in a URL, a bearer token, or a "password=..." / "token": ...
+# pair in a query string or JSON.
+SECRET_VALUE_RE = re.compile(
+    r'-----BEGIN [A-Z ]*PRIVATE KEY'
+    r'|://[^/\s:@]*:[^/\s@]+@'
+    r'|\bbearer\s+[\w.~+/=-]{8,}'
+    r'|(?:password|passwd|pwd|secret|token|api_?key|private_key)[\w-]*'
+    r'["\']?\s*[=:]\s*["\']?[^\s"\',&}]',
+    re.IGNORECASE)
 # Values longer than this are stored truncated (and flagged as such): a single
 # parameter can legitimately hold a whole certificate or JSON blob, and an audit
 # table is not a place to duplicate them.
@@ -76,8 +91,8 @@ class ConfigChangeAudit(models.Model):
     )
     is_masked = fields.Boolean(
         string='Masked', readonly=True,
-        help='The key looks like a secret (API key, token, password), so the '
-             'values are stored as %s instead of the real content.' % MASKED_PLACEHOLDER,
+        help='The key or a value looks like a secret (API key, token, password), '
+             'so the values are stored as %s instead of the real content.' % MASKED_PLACEHOLDER,
     )
     is_truncated = fields.Boolean(
         string='Truncated', readonly=True,
@@ -144,7 +159,47 @@ class ConfigChangeAudit(models.Model):
     def _config_audit_is_secret(self, key, patterns):
         """True when the key looks like it holds a credential."""
         low = (key or '').lower()
-        return any(pattern in low for pattern in patterns)
+        if not patterns:  # "mask nothing"
+            return False
+        return any(p in low for p in tuple(patterns) + EXTRA_SECRET_PATTERNS)
+
+    @api.model
+    def _config_audit_is_masked(self, key, previous_key, old_value, new_value,
+                                patterns):
+        """True when the values of this change must not be stored."""
+        # The module's own settings are configuration, not credentials: one of
+        # them contains "secret" in its name, and masking it would hide exactly
+        # the change that weakens the masking rules.
+        if any(k not in AUDITED_ALWAYS and self._config_audit_is_secret(k, patterns)
+               for k in (key, previous_key)):
+            return True
+        return bool(patterns) and any(
+            SECRET_VALUE_RE.search(str(value))
+            for value in (old_value, new_value) if value)
+
+    @api.model
+    def _config_audit_mask_stored(self):
+        """Mask rows that an earlier version of the rules stored readable."""
+        patterns = self._config_audit_settings()['secret_patterns']
+        last_id = count = 0
+        while True:
+            rows = self.sudo().search(
+                [('id', '>', last_id), ('is_masked', '=', False)],
+                order='id', limit=GC_BATCH_SIZE)
+            if not rows:
+                return count
+            last_id = rows[-1].id
+            for row in rows:
+                if self._config_audit_is_masked(
+                        row.key, row.previous_key, row.old_value,
+                        row.new_value, patterns):
+                    row.write({
+                        'old_value': row.old_value and MASKED_PLACEHOLDER,
+                        'new_value': row.new_value and MASKED_PLACEHOLDER,
+                        'is_masked': True,
+                        'is_truncated': False,
+                    })
+                    count += 1
 
     @api.model
     def _config_audit_store(self, value, masked):
@@ -183,12 +238,8 @@ class ConfigChangeAudit(models.Model):
     def _config_audit_prepare(self, operation, key, old_value, new_value,
                               previous_key=None, patterns=()):
         """Build the values of one audit row (masking and truncation applied)."""
-        # The module's own settings are configuration, not credentials: one of
-        # them contains "secret" in its name, and masking it would hide exactly
-        # the change that weakens the masking rules.
-        masked = key not in AUDITED_ALWAYS and (
-            self._config_audit_is_secret(key, patterns)
-            or self._config_audit_is_secret(previous_key, patterns))
+        masked = self._config_audit_is_masked(
+            key, previous_key, old_value, new_value, patterns)
         stored_old, old_cut = self._config_audit_store(old_value, masked)
         stored_new, new_cut = self._config_audit_store(new_value, masked)
         return {

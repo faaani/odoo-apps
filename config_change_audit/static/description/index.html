@@ -6,12 +6,12 @@
 
     <p style="font-size: 16px; margin-top: 24px;">System parameters silently control half of Odoo&rsquo;s behaviour: the base URL, mail size limits, feature switches, integration endpoints. Nothing in Odoo records who changed one, when, or what the value used to be &mdash; the row is simply overwritten and the previous value is gone.
         This module records every system parameter that is <strong>created, changed or deleted</strong>, with the key, the old value, the new value, the author and the timestamp.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Old value and new value</strong> &mdash; side by side, for every create, update and delete.</li>
-        <li><strong>Author and timestamp</strong> &mdash; who did it and exactly when, including changes made through <code>set_param()</code> by other modules and by the Settings pages.</li>
-        <li><strong>Secrets are masked</strong> &mdash; parameters whose key contains <code>key</code>, <code>secret</code>, <code>token</code> or <code>password</code> (the list is configurable) are stored as <code>********</code> in both the old and the new value. The real value is never copied into the audit table, so the trail never becomes a second place where your API keys are readable.</li>
+        <li><strong>Author and timestamp</strong> &mdash; who did it and exactly when, including changes made through <code>set_param()</code> (from Odoo 20: <code>set_str()</code> and the other typed setters) by other modules and by the Settings pages.</li>
+        <li><strong>Secrets are masked</strong> &mdash; parameters whose key contains <code>key</code>, <code>secret</code>, <code>token</code> or <code>password</code> (the list is configurable) are stored as <code>********</code> in both the old and the new value. Other credential names (passwd, pwd, passphrase, credential, private, account_info) and values holding a private key, a password in a URL or a token are masked too. The real value is never copied into the audit table, so the trail never becomes a second place where your API keys are readable.</li>
         <li><strong>Long values are truncated</strong> &mdash; anything over 512 characters is stored cut down to its first 512 characters and the row is flagged <em>Truncated</em>, so a certificate or a JSON blob is not duplicated into the trail.</li>
         <li><strong>Filters that answer real questions</strong> &mdash; created / updated / deleted, today / last 7 days / last 30 days, masked keys, renamed keys, or one parameter name; group by parameter, operation, author or date; export to spreadsheet with Odoo&rsquo;s standard export permission.</li>
         <li><strong>Retention with a daily clean-up</strong> &mdash; keep the history for the number of days you choose (365 by default, 0 keeps it for ever); a scheduled action removes the rest.</li>
@@ -20,21 +20,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-audit-trail.png" alt="System parameter audit trail list" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every change to a system parameter: date, parameter, operation, old value, new value and author &mdash; most recent first.</p>
+        <img src="screen-1.png" alt="Every change, with the old and new value" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Every change, with the old and new value</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-masked-secret.png" alt="A masked secret parameter" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">A key that looks like a credential: the change is recorded and attributed, but both values are stored masked and the row says so.</p>
+        <img src="screen-2.png" alt="See who changed it, and when" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See who changed it, and when</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-filters.png" alt="Filters and group by" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Ready-made filters and groupings: operation, date window, masked keys, renamed keys, by parameter or by author.</p>
+        <img src="screen-3.png" alt="An API key is stored only as ********" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">An API key is stored only as ********</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-settings.png" alt="Settings" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Three settings: switch the trail on or off, how many days of history to keep, and which key fragments mean &ldquo;secret&rdquo;.</p>
+        <img src="screen-4.png" alt="Filter by date: today, 7 or 30 days" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Filter by date: today, 7 or 30 days</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="Choose what to mask and how long to keep" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose what to mask and how long to keep</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -49,7 +54,7 @@
         <li>Go to <strong>Settings &rarr; General Settings &rarr; System Parameters</strong>.</li>
         <li><strong>System Parameter Audit Trail</strong> &mdash; tick to record changes (on by default).</li>
         <li><strong>Keep History (days)</strong> &mdash; how long rows are kept; the daily scheduled action removes older ones. Set <code>0</code> to keep them for ever.</li>
-        <li><strong>Mask Keys Containing</strong> &mdash; comma-separated, case-insensitive fragments; default <code>key,secret,token,password</code>. Leave empty to mask nothing.</li>
+        <li><strong>Mask Keys Containing</strong> &mdash; comma-separated, case-insensitive fragments; default <code>key,secret,token,password</code>. Leave empty to mask nothing. A secret that looks like ordinary text under an ordinary key name can not be recognised: add part of its key to the list.</li>
         <li>Changes to these three settings are always recorded, even while auditing is switched off, so the trail can not be turned off silently.</li>
     </ol>
 
@@ -69,7 +74,7 @@
         <li>Masked values are stored as <code>********</code>: the trail proves that a secret changed and who changed it, never what it was changed to.</li>
         <li>Values longer than 512 characters are stored cut down to their first 512 characters, and the row is flagged <em>Truncated</em>.</li>
         <li>The author is the user who made the change, including when a module writes the parameter with <code>sudo()</code> on their behalf. Changes made by scheduled actions, by the command line or during a module installation are recorded as OdooBot, since no user is behind them; when code genuinely runs as OdooBot inside a web request, the logged-in user of that request is recorded instead.</li>
-        <li>Identical behaviour on every supported series (14.0 &ndash; 19.0).</li>
+        <li>Identical behaviour on every supported series (14.0 &ndash; 20.0).</li>
     </ul>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">

@@ -29,6 +29,10 @@ MODEL_LINE_LIMIT = 500
 # checksums on, a full re-read - but the cache itself must stay bounded.
 STAT_CACHE_MAX = 50000
 
+# How many of the oldest, and of the newest, attachments are looked up to tell
+# whether the filestore is really there.
+FOLDER_SAMPLE = 20
+
 PROBLEM_MISSING = 'missing'
 PROBLEM_NOT_A_FILE = 'not_a_file'
 PROBLEM_UNREADABLE = 'unreadable'
@@ -113,6 +117,8 @@ class AttachmentLinkCheck(models.TransientModel):
     scan_date = fields.Datetime(string='Checked On', readonly=True)
     storage_backend = fields.Char(string='Storage Backend', readonly=True)
     filestore_path = fields.Char(string='Filestore Directory', readonly=True)
+
+    filestore_warning = fields.Char(string='Filestore Warning', readonly=True)
 
     scanned_count = fields.Integer(string='Attachments Examined', readonly=True)
     hidden_count = fields.Integer(
@@ -203,33 +209,36 @@ class AttachmentLinkCheck(models.TransientModel):
     def _page_domain(static_domain, last_id):
         """One page of attachments, taken after ``last_id``.
 
-        Paging is done on the id rather than on an offset: ir.attachment filters
-        the result of its own ``_search`` against the access rules of the linked
-        records, so a page can come back shorter than the limit and offsets would
-        silently skip rows. Naming ``id`` also disables the implicit
-        ``res_field = False`` filter that ir.attachment adds to every search,
-        which is what we want - binary field values are attachments whose file
-        can go missing too.
+        Paging is done on the id rather than on an offset, so no row is skipped.
+        Naming ``id`` also disables the implicit ``res_field = False`` filter
+        that ir.attachment adds to every search, which is what we want - binary
+        field values are attachments whose file can go missing too.
         """
         return list(static_domain) + [('id', '>', last_id)]
 
-    def _coverage_total(self, static_domain):
-        """How many attachments match the filters in total, hidden ones included.
+    def _orphan_ids(self, attachments):
+        """Ids of attachments whose record, or whole model, no longer exists.
 
-        ir.attachment removes from every non-superuser search the attachments
-        whose linked record belongs to a model the user has no access to. A
-        Settings administrator who does not also hold the Accounting or HR
-        groups therefore never sees those rows, and a scan could report a clean
-        bill of health on a filestore that has lost every invoice PDF.
-
-        sudo() here runs a COUNT and nothing else: no attachment row, no field
-        and no file content is ever read through it. It exists so the report can
-        say how much it was not allowed to look at, instead of quietly leaving
-        it out.
+        Odoo hides these from attachment searches too (which of them depends on
+        the series), although no access rule can protect a record that is gone,
+        and they are what a half-finished migration leaves behind.
         """
-        self.ensure_one()
-        return self.env['ir.attachment'].sudo().search_count(
-            self._page_domain(static_domain, 0))
+        wanted = {}
+        for attachment in attachments.sudo():
+            if attachment.res_model and attachment.res_id:
+                wanted.setdefault(attachment.res_model, {}).setdefault(
+                    attachment.res_id, []).append(attachment.id)
+        orphans = []
+        for model_name, by_res_id in wanted.items():
+            model = self.env.get(model_name)
+            gone = set(by_res_id)
+            if model is not None:
+                if model._abstract:
+                    continue
+                gone -= set(model.sudo().browse(list(by_res_id)).exists().ids)
+            for res_id in gone:
+                orphans.extend(by_res_id[res_id])
+        return orphans
 
     def _ids_stored_in_database(self, attachment_ids):
         """Ids of the given attachments whose content sits in the database.
@@ -284,6 +293,41 @@ class AttachmentLinkCheck(models.TransientModel):
                     break
                 digest.update(block)
         return digest.hexdigest()
+
+    def _filestore_problem(self, exclude_ids=()):
+        """Why the filestore as a whole looks unavailable or incomplete, or ''.
+
+        A disk that is not mounted makes every file look missing although none
+        is lost. Only a small sample is looked up, so this stays fast on a large
+        database. Generated web assets are left out: Odoo writes them again into
+        whatever folder it finds.
+        """
+        Attachment = self.env['ir.attachment']
+        folder = Attachment._filestore()
+        try:
+            if not os.path.isdir(folder):
+                return _('the filestore folder %s does not exist') % folder
+            if not os.listdir(folder):
+                return _('the filestore folder %s is empty') % folder
+        except OSError:
+            return _('the filestore folder %s cannot be read') % folder
+        domain = [('id', 'not in', list(exclude_ids)), ('store_fname', '!=', False),
+                  '|', ('url', '=', False), '!', ('url', '=like', '/web/%')]
+        found_any = sample_any = False
+        for order in ('id', 'id desc'):
+            for attachment in Attachment.sudo().search(domain, limit=FOLDER_SAMPLE, order=order):
+                sample_any = True
+                try:
+                    path = self._resolve_path(attachment, attachment.store_fname)
+                    found_any = os.path.isfile(path)
+                except Exception:  # noqa: BLE001 - a broken row proves nothing
+                    _logger.info('attachment_link_checker: cannot look up attachment %s',
+                                 attachment.id, exc_info=True)
+                if found_any:
+                    return ''
+        if sample_any:
+            return _('none of a sample of other attachments has its file in %s') % folder
+        return ''
 
     def _resolve_record_names(self, wanted):
         """Best effort display name for the records the broken files belong to.
@@ -359,6 +403,7 @@ class AttachmentLinkCheck(models.TransientModel):
         batch_count = 0
         last_id = 0
         stopped_early = False
+        hidden = 0
 
         while True:
             limit = batch_size
@@ -366,17 +411,25 @@ class AttachmentLinkCheck(models.TransientModel):
                 remaining = max_scan - counters['scanned']
                 if remaining <= 0:
                     # only claim we stopped early if something was really left
-                    stopped_early = bool(Attachment.search(
+                    stopped_early = bool(Attachment.sudo().search(
                         self._page_domain(static_domain, last_id), limit=1))
                     break
                 limit = min(batch_size, remaining)
 
-            batch = Attachment.search(
+            # sudo() pages over the ids only. A row is read further if the
+            # user's own search returns it, or if its record is gone; the rest
+            # is just counted, so the report can say what it did not examine
+            page = Attachment.sudo().search(
                 self._page_domain(static_domain, last_id), limit=limit, order='id')
-            if not batch:
+            if not page:
                 break
             batch_count += 1
-            last_id = max(batch.ids)
+            last_id = max(page.ids)
+            allowed = set(Attachment.search([('id', 'in', page.ids)]).ids)
+            denied = page.filtered(lambda a: a.id not in allowed)
+            allowed.update(self._orphan_ids(denied))
+            hidden += len(page) - len(allowed)
+            batch = page.filtered(lambda a: a.id in allowed)
             in_database = self._ids_stored_in_database(batch.ids)
 
             for attachment in batch:
@@ -426,17 +479,7 @@ class AttachmentLinkCheck(models.TransientModel):
                     if res_model and attachment.res_id:
                         wanted_names.setdefault(res_model, set()).add(attachment.res_id)
 
-            # a short page does not mean the end: ir.attachment filters its own
-            # search result against the access rules of the linked records, so
-            # the loop stops on an empty page only
-            self._forget(batch)
-
-        # how much of the table the current user was not allowed to see; with a
-        # "Stop After" cap the difference would be the rows we skipped on
-        # purpose, so the question is only meaningful for a complete pass
-        hidden = 0
-        if not stopped_early:
-            hidden = max(self._coverage_total(static_domain) - counters['scanned'], 0)
+            self._forget(page)
 
         self._store_results(counters, problems, per_model, broken_rows, wanted_names,
                             lost_bytes, batch_count, hidden, stopped_early)
@@ -574,7 +617,14 @@ class AttachmentLinkCheck(models.TransientModel):
             'Nothing was deleted: this scan only reports. Restoring the filestore may '
             'bring the missing files back.'))
 
+        problem = counters['filestore'] and self._filestore_problem()
+        warning = problem and _(
+            'The filestore looks unavailable or incomplete: %s. Files listed as '
+            'missing may not be lost. Check that the disk is mounted and run the '
+            'check again. Deleting is blocked.') % problem
+
         self.write({
+            'filestore_warning': warning or False,
             'scan_date': fields.Datetime.now(),
             'storage_backend': self.env['ir.attachment']._storage(),
             'filestore_path': self.env['ir.attachment']._filestore(),
@@ -669,7 +719,10 @@ class AttachmentLinkCheck(models.TransientModel):
             attachment = line.attachment_id.exists()
             if not attachment:
                 continue
-            store_fname = attachment.store_fname
+            # sudo() to look only: a row whose record is gone may be unreadable
+            # to the user, and then the unlink below refuses it by itself
+            source = attachment.sudo()
+            store_fname = source.store_fname
             if not store_fname:
                 # the content is no longer on disk at all: it came back inside
                 # the database, so this record is not dangling any more
@@ -677,12 +730,14 @@ class AttachmentLinkCheck(models.TransientModel):
                 continue
             try:
                 info = self._stat_file(self._resolve_path(attachment, store_fname))
+                # a storage add-on may keep the content elsewhere: ask Odoo too
+                found = info['state'] == PROBLEM_MISSING and bool(source._file_read(store_fname))
             except Exception:  # noqa: BLE001 - fail closed, never delete on a doubt
                 _logger.info('attachment_link_checker: cannot re-check attachment %s',
                              attachment.id, exc_info=True)
                 unresolved |= line
                 continue
-            if info['state'] != PROBLEM_MISSING:
+            if found or info['state'] != PROBLEM_MISSING:
                 recovered |= line
                 continue
             targets.append((line, attachment))
@@ -698,6 +753,15 @@ class AttachmentLinkCheck(models.TransientModel):
                 'nothing was deleted. A storage backend may be unavailable:\n%(rows)s'
             ) % {'rows': '\n'.join('- %s' % line.name for line in unresolved[:20])})
 
+        # last look before the first unlink: a folder that is offline would make
+        # every file above look missing
+        problem = self._filestore_problem(lines.mapped('attachment_id').ids)
+        if problem:
+            raise UserError(_(
+                'Nothing was deleted: the filestore looks unavailable or incomplete '
+                '(%s). Check that the disk is mounted, then run the check again.'
+            ) % problem)
+
         deleted, refused = 0, []
         for line, attachment in targets:
             # one failure must not abort the whole cleanup
@@ -709,7 +773,11 @@ class AttachmentLinkCheck(models.TransientModel):
             except Exception as exc:  # noqa: BLE001
                 _logger.info('attachment_link_checker: cannot delete attachment %s',
                              attachment.id, exc_info=True)
-                refused.append('%s (%s)' % (line.name, exc))
+                reason = exc
+                if isinstance(exc, AccessError) and self._orphan_ids(attachment):
+                    reason = _('the record it was linked to no longer exists, and '
+                               'Odoo does not let your user delete it')
+                refused.append('%s (%s)' % (line.name, reason))
 
         self._run_check()
         message = _('%(count)s dangling attachment record(s) deleted. No file was '

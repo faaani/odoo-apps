@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 # Part of mail_template_usage_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
+import hashlib
 import logging
 
 from odoo import fields, models, tools
-from odoo.tools.sql import table_exists
+from odoo.tools.sql import column_exists, table_exists
 
 _logger = logging.getLogger(__name__)
 
@@ -26,8 +27,10 @@ BASE_QUERY = """
                     msg.last_date, ml.last_date)       AS last_used,
            COALESCE(msg.row_count, 0)                  AS message_count,
            COALESCE(ml.row_count, 0)                   AS mail_count,
-           COALESCE(act.row_count, 0)                  AS server_action_count,
-           {activity_count}                            AS activity_type_count,
+           COALESCE(ref.actions, 0)                    AS server_action_count,
+           COALESCE(ref.activities, 0)                 AS activity_type_count,
+           COALESCE(ref.records, 0)                    AS record_count,
+           ref.used_by                                 AS used_by,
            d.module                                    AS module,
            CASE WHEN d.module IS NULL
                 THEN 'database' ELSE 'module' END      AS source,
@@ -54,12 +57,14 @@ BASE_QUERY = """
             GROUP BY mail_template_id
            ) ml ON ml.mail_template_id = t.id
       LEFT JOIN (
-              SELECT template_id, COUNT(*) AS row_count
-                FROM ir_act_server
-               WHERE template_id IS NOT NULL
+              SELECT template_id,
+                     SUM(CASE WHEN kind = 'action' THEN 1 ELSE 0 END)   AS actions,
+                     SUM(CASE WHEN kind = 'activity' THEN 1 ELSE 0 END) AS activities,
+                     SUM(CASE WHEN kind = 'record' THEN 1 ELSE 0 END)   AS records,
+                     string_agg(DISTINCT label, ', ')                   AS used_by
+                FROM ({references}) u
             GROUP BY template_id
-           ) act ON act.template_id = t.id
-      {activity_join}
+           ) ref ON ref.template_id = t.id
       LEFT JOIN (
               SELECT res_id, MIN(module) AS module
                 FROM ir_model_data
@@ -73,21 +78,35 @@ BASE_QUERY = """
 REPORT_QUERY = """
     WITH base AS (
     {base}
+    ), counted AS (
+    SELECT base.*,
+           (server_action_count + activity_type_count
+            + record_count)                                    AS reference_count
+      FROM base
     )
     SELECT b.*,
-           (b.last_used IS NULL AND b.send_count = 0)          AS never_used,
-           (b.server_action_count + b.activity_type_count)     AS reference_count,
-           (b.server_action_count + b.activity_type_count > 0) AS referenced,
+           (b.last_used IS NULL AND b.send_count = 0
+            AND b.reference_count = 0)                         AS never_used,
+           (b.reference_count > 0)                             AS referenced,
            (b.last_used IS NOT NULL OR b.send_count > 0
-            OR b.server_action_count + b.activity_type_count > 0) AS in_use,
+            OR b.reference_count > 0)                          AS in_use,
            CASE
-               WHEN b.last_used IS NULL AND b.send_count = 0 THEN 'never'
                WHEN b.last_used >= (now() AT TIME ZONE 'UTC') - interval '90 days'
                     THEN 'recent'
-               ELSE 'stale'
+               WHEN b.last_used IS NOT NULL OR b.send_count > 0 THEN 'stale'
+               WHEN b.reference_count > 0 THEN 'configured'
+               ELSE 'never'
            END                                                 AS usage_status
-      FROM base b
+      FROM counted b
 """
+
+# System parameters that hold the id of a template without being declared by
+# a settings field, e.g. sale.default_invoice_email_template.
+PARAMETER_PATTERN = '(mail|confirmation)[a-z_]*template|template[a-z_]*mail'
+
+
+def _quote(text):
+    return "'%s'" % str(text).replace("'", "''")
 
 
 class MailTemplateUsageReport(models.Model):
@@ -148,29 +167,38 @@ class MailTemplateUsageReport(models.Model):
     server_action_count = fields.Integer(
         string='Server Actions', readonly=True,
         help='Server actions and automated actions configured to send this '
-             'template.')
+             'template, or whose Python code names it.')
     activity_type_count = fields.Integer(
         string='Activity Types', readonly=True,
         help='Activity types offering this template when an activity is '
              'scheduled.')
+    record_count = fields.Integer(
+        string='Settings and Records', readonly=True,
+        help='Places where this template is chosen: stages and other records, '
+             'company settings, per-company values, default values and system '
+             'parameters.')
+    used_by = fields.Char(
+        string='Used By', readonly=True,
+        help='What points at this template.')
     reference_count = fields.Integer(string='References', readonly=True)
     referenced = fields.Boolean(
         string='Referenced', readonly=True,
-        help='Ticked when a server action, an automated action or an activity '
-             'type points at this template.')
+        help='Ticked when an action, an activity type, a setting or a record '
+             'points at this template.')
 
     never_used = fields.Boolean(
         string='Never Used', readonly=True,
-        help='No send was recorded and no mail or message produced from this '
-             'template is stored. This is NOT a permission to delete it: '
-             'templates are also called from Python code and from settings of '
-             'other apps, which this report cannot see.')
+        help='No send was recorded, no mail or message produced from this '
+             'template is stored and nothing points at it. This is NOT a '
+             'permission to delete it: templates are also called from Python '
+             'code, which this report cannot see.')
     in_use = fields.Boolean(
         string='In Use', readonly=True,
-        help='Ticked when the template was used at least once, or when a '
-             'server action / automated action / activity type points at it.')
+        help='Ticked when the template was used at least once, or when '
+             'something points at it.')
     usage_status = fields.Selection(
         [('never', 'Never Used'),
+         ('configured', 'Set Up, Nothing Sent Yet'),
          ('recent', 'Used in the Last 90 Days'),
          ('stale', 'Not Used in 90+ Days')],
         string='Usage', readonly=True)
@@ -192,54 +220,121 @@ class MailTemplateUsageReport(models.Model):
 
     # ------------------------------------------------------------------
 
-    def _mtur_activity_type_sources(self):
-        """Return the ``(count expression, join)`` for activity types offering
-        a template.
+    def _mtur_reference_sources(self):
+        """Return one ``SELECT template_id, kind, label`` for every place of
+        this database that can point at a template.
 
-        The many2many table is read from the live registry instead of being
-        hard-coded, because its name is generated by Odoo and has moved
-        between versions. When the relation is not usable the report reports 0
-        rather than guessing.
+        The fields are read from the live registry, so that the stage, company,
+        website... fields of whatever apps are installed are all covered.
         """
-        field = self.env['mail.activity.type']._fields.get('mail_template_ids')
-        if not field or field.type != 'many2many' or not field.store:
-            return '0', ''
-        relation = getattr(field, 'relation', None)
-        column2 = getattr(field, 'column2', None)
-        if not relation or not column2 or not table_exists(self.env.cr, relation):
-            _logger.info(
-                "mail_template_usage_report: activity-type references are not "
-                "available on this database, reporting 0 for them.")
-            return '0', ''
-        join = (
-            "LEFT JOIN (\n"
-            "        SELECT %(column2)s AS template_id, COUNT(*) AS row_count\n"
-            "          FROM %(relation)s\n"
-            "      GROUP BY %(column2)s\n"
-            "     ) att ON att.template_id = t.id"
-        ) % {'column2': column2, 'relation': relation}
-        return 'COALESCE(att.row_count, 0)', join
+        cr = self.env.cr
+        sources = []
+
+        def add(template, kind, label, source):
+            sources.append(
+                'SELECT %s AS template_id, %s::text AS kind, %s::text AS label %s'
+                % (template, _quote(kind), _quote(label), source))
+
+        add('template_id', 'action', 'Server Action',
+            'FROM ir_act_server WHERE template_id IS NOT NULL')
+        add('x.res_id', 'action', 'Server Action Code',
+            "FROM ir_model_data x JOIN ir_act_server a ON a.state = 'code' "
+            "AND strpos(a.code, x.module || '.' || x.name) > 0 "
+            "WHERE x.model = 'mail.template'")
+        if 'ref_ir_act_window' in self.env['mail.template']._fields:
+            add('id', 'record', 'Action Menu Button',
+                'FROM mail_template WHERE ref_ir_act_window IS NOT NULL')
+
+        # before 18.0, per company values are kept in ir_property
+        properties = table_exists(cr, 'ir_property')
+        if properties:
+            add("split_part(value_reference, ',', 2)::int", 'record',
+                'Company Property',
+                "FROM ir_property WHERE value_reference ~ '^mail[.]template,[0-9]+$'")
+
+        parameter_keys = []
+        for model_name in sorted(self.env.registry.models):
+            model = self.env[model_name]
+            if model_name == 'res.config.settings':
+                parameter_keys += [
+                    field.config_parameter for field in model._fields.values()
+                    if getattr(field, 'comodel_name', None) == 'mail.template'
+                    and getattr(field, 'config_parameter', None)]
+            if model._abstract or model._transient or not model._auto:
+                continue
+            for name, field in sorted(model._fields.items()):
+                if getattr(field, 'comodel_name', None) != 'mail.template':
+                    continue
+                # counted above as a server action
+                if name == 'template_id' and model_name == 'ir.actions.server':
+                    continue
+                # our own history columns are not a setting
+                if name == 'mail_template_id' and model_name in ('mail.mail', 'mail.message'):
+                    continue
+                kind = ('activity' if model_name == 'mail.activity.type'
+                        else 'record')
+                label = model._description or model_name
+                if field.type == 'many2many' and field.store:
+                    if table_exists(cr, field.relation):
+                        add('"%s"' % field.column2, kind, label,
+                            'FROM "%s"' % field.relation)
+                elif field.type != 'many2one':
+                    continue
+                elif getattr(field, 'company_dependent', False):
+                    if not properties and column_exists(cr, model._table, name):
+                        add('v.value::int', kind, label,
+                            'FROM "%s" r, jsonb_each_text(r."%s") v '
+                            "WHERE v.value ~ '^[0-9]+$'" % (model._table, name))
+                elif field.store and column_exists(cr, model._table, name):
+                    add('"%s"' % name, kind, label,
+                        'FROM "%s" WHERE "%s" IS NOT NULL' % (model._table, name))
+
+        add('d.json_value::int', 'record', 'Default Value',
+            'FROM ir_default d JOIN ir_model_fields f ON f.id = d.field_id '
+            "WHERE f.relation = 'mail.template' AND f.ttype = 'many2one' "
+            "AND d.json_value ~ '^[0-9]+$'")
+
+        condition = 'key ~ %s' % _quote(PARAMETER_PATTERN)
+        if parameter_keys:
+            condition += ' OR key IN (%s)' % ', '.join(map(_quote, parameter_keys))
+        add('value::int', 'record', 'System Parameter',
+            "FROM ir_config_parameter WHERE value ~ '^[0-9]{1,9}$' AND (%s)" % condition)
+        return ' UNION ALL '.join(sources)
 
     def _mtur_view_sql(self):
         """Build the SELECT the report view is made of."""
-        activity_count, activity_join = self._mtur_activity_type_sources()
         base = BASE_QUERY.format(
             # mail.template only gained `active` in 16.0.
             active_column='t.active' if 'active' in self.env['mail.template']._fields else 'TRUE',
-            activity_count=activity_count,
-            activity_join=activity_join,
+            references=self._mtur_reference_sources(),
         )
         return REPORT_QUERY.format(base=base)
 
-    def init(self):
+    def _mtur_create_view(self, force=True):
         # Read-only database view: this module never writes to mail.template
-        # through the report. Everything interpolated below comes from the
-        # running registry (the view name derived from _name, the mail.template
-        # column layout and the auto-generated many2many table); no user input
-        # reaches this SQL.
-        tools.drop_view_if_exists(self.env.cr, self._table)
-        self.env.cr.execute(
-            'CREATE VIEW %s AS (%s)' % (self._table, self._mtur_view_sql()))
+        # through the report. Everything interpolated comes from the running
+        # registry; no user input reaches this SQL.
+        cr = self.env.cr
+        query = self._mtur_view_sql()
+        signature = hashlib.sha1(query.encode()).hexdigest()
+        if not force:
+            cr.execute("SELECT obj_description(to_regclass(%s), 'pg_class')",
+                       (self._table,))
+            if cr.fetchone()[0] == signature:
+                return
+        tools.drop_view_if_exists(cr, self._table)
+        cr.execute('CREATE VIEW %s AS (%s)' % (self._table, query))
+        cr.execute("COMMENT ON VIEW %s IS '%s'" % (self._table, signature))
+
+    def init(self):
+        self._mtur_create_view()
+
+    def _register_hook(self):
+        # Apps installed or removed later bring or take away fields that point
+        # at templates, and init() does not run again for them.
+        res = super(MailTemplateUsageReport, self)._register_hook()
+        self._mtur_create_view(force=False)
+        return res
 
     def action_view_source_mails(self):
         """Open the emails still stored for this template."""

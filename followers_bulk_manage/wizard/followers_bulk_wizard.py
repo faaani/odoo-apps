@@ -48,15 +48,33 @@ class FollowersBulkWizard(models.TransientModel):
             raise UserError(_('The selected records no longer exist.'))
         if 'message_follower_ids' not in records._fields:
             raise UserError(_('Followers cannot be managed on %s.') % model)
-        # Changing someone else's subscription is a write on the record: check it
-        # up-front so the user gets one clean error instead of a partial run.
-        # No sudo() anywhere — the user's own access rights decide.
-        if hasattr(records, 'check_access'):
-            records.check_access('write')       # 18.0+
-        else:
-            records.check_access_rights('write')
-            records.check_access_rule('write')
         return records
+
+    def _writable_records(self, records):
+        """Changing someone's subscription counts as a write on the record: keep
+        only the records the user may write, so one refused record does not stop
+        the others. No sudo() here - the user's own access rights decide."""
+        if hasattr(records, '_filtered_access'):    # 18.0+
+            return records._filtered_access('write')
+        if not records.check_access_rights('write', raise_exception=False):
+            return records.browse()
+        return records._filter_access_rules('write')
+
+    def _subscribe(self, records, partner_ids):
+        if not self.subtype_ids:
+            # Odoo itself leaves existing followers alone here
+            records.message_subscribe(partner_ids=partner_ids)
+            return
+        # With explicit subtypes message_subscribe *replaces* the subscription of
+        # existing followers: pass it only the records not followed yet.
+        for partner_id in partner_ids:
+            followed = self.env['mail.followers'].search([
+                ('res_model', '=', records._name),
+                ('res_id', 'in', records.ids),
+                ('partner_id', '=', partner_id),
+            ]).mapped('res_id')
+            records.browse(set(records.ids) - set(followed)).message_subscribe(
+                partner_ids=[partner_id], subtype_ids=self.subtype_ids.ids)
 
     def _follower_count(self, model, res_ids, partner_ids):
         if not partner_ids:
@@ -79,7 +97,11 @@ class FollowersBulkWizard(models.TransientModel):
                 _('%s cannot be added and removed at the same time.')
                 % ', '.join(overlap.mapped('display_name')))
 
-        records = self._selected_records()
+        selected = self._selected_records()
+        records = self._writable_records(selected)
+        if not records:
+            raise UserError(_('You are not allowed to change any of the selected records.'))
+        skipped = len(selected) - len(records)
         model = records._name
         res_ids = records.ids
 
@@ -93,20 +115,25 @@ class FollowersBulkWizard(models.TransientModel):
         added = 0
         if add_ids:
             before = self._follower_count(model, res_ids, add_ids)
-            records.message_subscribe(partner_ids=add_ids,
-                                      subtype_ids=self.subtype_ids.ids or None)
+            self._subscribe(records, add_ids)
             added = self._follower_count(model, res_ids, add_ids) - before
+
+        message = _(
+            '%(added)s follower(s) added and %(removed)s removed '
+            'across %(records)s record(s).'
+        ) % {'added': added, 'removed': removed, 'records': len(records)}
+        if skipped:
+            message += ' ' + _(
+                '%s record(s) skipped because you may not change them.') % skipped
 
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'type': 'success',
+                'type': 'warning' if skipped else 'success',
+                'sticky': bool(skipped),
                 'title': _('Followers updated'),
-                'message': _(
-                    '%(added)s follower(s) added and %(removed)s removed '
-                    'across %(records)s record(s).'
-                ) % {'added': added, 'removed': removed, 'records': len(records)},
+                'message': message,
                 'next': {'type': 'ir.actions.act_window_close'},
             },
         }

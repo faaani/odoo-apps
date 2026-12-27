@@ -9,7 +9,7 @@ Nobody knows why they get so many Odoo notifications. Follower subscriptions pil
 - Minimum-count filters on both reports: ready-made thresholds (5 / 25 / 100 records followed, 5 / 10 / 25 followers per record) plus a free "at least N" input.
 - Filter and group by document type, follower, or follower type; export either report to spreadsheet.
 - Drill-down: **Open Followed Records** opens those records in their standard view, **Open Record** opens a single record — where the chatter's *Followers* button is Odoo's normal way to unsubscribe someone.
-- Aggregated with `read_group` over `mail.followers`, ranked and limited by the database itself — no per-record loop, and no million-row result assembled in memory just to display the top of it. Partner names, model labels and record names are resolved in bulk.
+- Aggregated with `read_group` over `mail.followers`, ranked and limited by the database itself — record access is checked in batches, and no million-row result assembled in memory just to display the top of it. Partner names, model labels and record names are resolved in bulk.
 - Restricted to the Administration / Settings group (`base.group_system`), because follower data spans every model in the database.
 
 ## Installation
@@ -35,12 +35,12 @@ Nobody knows why they get so many Odoo notifications. Follower subscriptions pil
 - Each report is a snapshot rebuilt every time you open the menu. It is not a live view and it is not stored.
 - Follower rows can outlive the record they point at, or point at a model whose module was uninstalled. Those lines are reported with *Record Exists* unticked and cannot be opened — they are shown, never cleaned up.
 - *Internal User* means the contact owns a non-portal user account (archived accounts included). Portal and public users are reported as contacts.
-- Counts come from the follower rows, which carry no access rules of their own. A record your own rights hide from you is therefore still counted — but it is shown as *Document #id*, flagged *Record Exists* unticked, and cannot be opened from the report. Only the count leaks, never the content.
+- Both reports contain only records and contacts that you yourself may read. A record hidden from you by access rights or record rules is left out completely: not counted, not listed, not exported.
 
 ## Notes
-Identical behaviour on every supported series (14.0 – 19.0). Follower rows without a partner (the channel followers that existed in 14.0) are excluded, since they do not notify a person.
+Identical behaviour on every supported series (14.0 – 20.0). Follower rows without a partner (the channel followers that existed in 14.0) are excluded, since they do not notify a person.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

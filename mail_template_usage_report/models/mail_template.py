@@ -1,12 +1,41 @@
 # -*- coding: utf-8 -*-
 # Part of mail_template_usage_report. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
+import functools
 import logging
 
 from odoo import api, fields, models
 
 _logger = logging.getLogger(__name__)
 
-USAGE_FIELDS = ('mtur_send_count', 'mtur_first_used', 'mtur_last_used')
+
+def _write_usage(registry, pending):
+    """Add the sends of a committed transaction to the templates.
+
+    Written in raw SQL on purpose: going through ``write()`` would move
+    ``mail.template.write_date`` on every send and destroy the "customised
+    since installation" signal the report is built on. Each try is a short
+    transaction of its own, so a concurrent sender only costs a retry, and
+    statistics are never the reason an email fails.
+    """
+    for attempt in range(5, 0, -1):
+        try:
+            with registry.cursor() as cr:
+                for template_id in sorted(pending):
+                    count, first, last = pending[template_id]
+                    cr.execute("""
+                        UPDATE mail_template
+                           SET mtur_send_count = COALESCE(mtur_send_count, 0) + %s,
+                               mtur_first_used = LEAST(mtur_first_used, %s),
+                               mtur_last_used = GREATEST(mtur_last_used, %s)
+                         WHERE id = %s
+                    """, (count, first, last, template_id))
+            pending.clear()
+            return
+        except Exception:  # pylint: disable=broad-except
+            if attempt == 1:
+                _logger.warning(
+                    "mail_template_usage_report: could not record usage for "
+                    "templates %s", sorted(pending), exc_info=True)
 
 
 class MailTemplate(models.Model):
@@ -16,7 +45,7 @@ class MailTemplate(models.Model):
     # ------------------------------
     # Odoo core keeps NO link between a sent email and the template that
     # produced it: neither mail.mail nor mail.message has a template field on
-    # 14.0-19.0 (checked, not assumed). This module adds that link, but a
+    # 14.0-20.0 (checked, not assumed). This module adds that link, but a
     # stored link alone is not enough: mail.template.auto_delete defaults to
     # True and mail.mail.unlink() cascades onto its mail.message, so the most
     # heavily used templates erase their own evidence seconds after sending.
@@ -49,41 +78,25 @@ class MailTemplate(models.Model):
 
     @api.model
     def _mtur_register_use(self, counts):
-        """Record ``{template_id: number_of_new_messages}`` on the templates.
+        """Remember ``{template_id: number_of_new_messages}`` and record it
+        once the transaction is committed.
 
-        Written in raw SQL on purpose: going through ``write()`` would move
-        ``mail.template.write_date`` on every single send and destroy the
-        "customised since installation" signal the whole report is built on.
-        Templates are updated in ascending id order so two senders working on
-        the same pair of templates cannot deadlock, and the whole thing sits in
-        a savepoint: statistics must never be the reason an email fails.
+        Updating the template inside the sending transaction would lock its row
+        until the end: everybody else sending the same template would wait, and
+        then lose their count on the concurrent update.
         """
         if not counts:
             return
-        template_ids = sorted(counts)
+        callbacks = self.env.cr.postcommit
+        pending = callbacks.data.get('mtur_usage')
+        if pending is None:
+            pending = callbacks.data['mtur_usage'] = {}
+            callbacks.add(functools.partial(
+                _write_usage, self.env.registry, pending))
         now = fields.Datetime.now()
-        try:
-            with self.env.cr.savepoint():
-                for template_id in template_ids:
-                    self.env.cr.execute("""
-                        UPDATE mail_template
-                           SET mtur_send_count = COALESCE(mtur_send_count, 0) + %s,
-                               mtur_first_used = LEAST(mtur_first_used, %s),
-                               mtur_last_used = GREATEST(mtur_last_used, %s)
-                         WHERE id = %s
-                    """, (counts[template_id], now, now, template_id))
-        except Exception:  # pylint: disable=broad-except
-            # Never let a statistics update break a send.
-            _logger.warning(
-                "mail_template_usage_report: could not record usage for templates %s",
-                template_ids, exc_info=True)
-            return
-        # The rows were changed behind the ORM's back.
-        templates = self.browse(template_ids)
-        if hasattr(templates, 'invalidate_recordset'):
-            templates.invalidate_recordset(USAGE_FIELDS)
-        else:  # Odoo 14.0 / 15.0
-            templates.invalidate_cache(list(USAGE_FIELDS), templates.ids)
+        for template_id, count in counts.items():
+            previous = pending.get(template_id, (0, now))
+            pending[template_id] = (previous[0] + count, previous[1], now)
 
     # ------------------------------------------------------------------
     # Send entry points

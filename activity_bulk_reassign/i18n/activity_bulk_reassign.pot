@@ -240,3 +240,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:activity_bulk_reassign.activity_bulk_reassign_view_form
 msgid "open activity(ies) match these filters and will be moved."
 msgstr ""
+
+#. module: activity_bulk_reassign
+#. odoo-python
+#: code:addons/activity_bulk_reassign/wizard/activity_bulk_reassign.py:0
+#, python-format
+msgid ""
+"%(count)s activity(ies) stayed with %(source)s because you are not allowed "
+"to reassign them."
+msgstr ""

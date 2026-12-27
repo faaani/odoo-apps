@@ -2,7 +2,7 @@
 # Part of field_help_editor. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Edit Field Labels and Tooltips',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.0.1',
     'summary': 'Rename any field label and write your own tooltip from a simple admin screen, with one-click reset to the original.',
     'description': """
 Every implementer eventually wants to call a field something else, or to explain
@@ -37,8 +37,8 @@ one, the module refines how Odoo resolves a field's help text. On a server
 hosting several databases in a single process, that refinement applies only to
 the databases where this module is installed.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',
@@ -50,6 +50,7 @@ the databases where this module is installed.
         'views/field_help_editor_menus.xml',
     ],
     'images': ['static/description/banner.png'],
+    'uninstall_hook': 'uninstall_hook',
     'installable': True,
     'application': False,
     'auto_install': False,

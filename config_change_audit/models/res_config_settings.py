@@ -25,7 +25,9 @@ class ResConfigSettings(models.TransientModel):
         string='Mask Keys Containing',
         help='Comma-separated, case-insensitive fragments. A parameter whose key '
              'contains one of them has its values stored as ******** instead of '
-             'the real content. Leave empty to mask nothing.')
+             'the real content. Keys containing passwd, passphrase, pwd, '
+             'credential, private or account_info, and values that hold a password '
+             'or private key, are masked too. Leave empty to mask nothing.')
 
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()

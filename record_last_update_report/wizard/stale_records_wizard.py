@@ -437,16 +437,18 @@ class StaleRecordsLine(models.TransientModel):
             raise UserError(_(
                 'The model of this line is no longer installed.'))
         model = self.env[self.res_model]
-        # exists() is a raw existence check with no ACL behind it: refuse before
-        # probing, so this button can never become a row-existence oracle.
+        # A search, not exists(): exists() ignores record rules, so this button
+        # would tell a hidden record apart from a deleted one.
         if not model_is_readable(model):
             raise AccessError(_(
                 'You are not allowed to read "%s".') % model._description)
-        if not model.browse(self.res_id).exists():
+        if not model.with_context(active_test=False).search(
+                [('id', '=', self.res_id)], limit=1):
             raise UserError(_(
-                'That record has been deleted since the report was run.'))
+                'That record has been deleted, or you may no longer see it.'))
         return {
             'type': 'ir.actions.act_window',
+            'name': self.display_name,
             'res_model': self.res_model,
             'res_id': self.res_id,
             'view_mode': 'form',

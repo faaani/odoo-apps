@@ -58,6 +58,8 @@
                                     <field name="rule_count"/>
                                     <field name="countable"/>
                                     <field name="record_count"/>
+                                    <field name="record_result"/>
+                                    <field name="blocked_by"/>
                                     <field name="capped"/>
                                     <field name="note"/>
                                 </tree>
@@ -78,6 +80,7 @@
                                       create="false" edit="false" delete="false"
                                       decoration-danger="blocks_record">
                                     <field name="kind"/>
+                                    <field name="rule_model" optional="show"/>
                                     <field name="rule_name"/>
                                     <field name="group_names"/>
                                     <field name="domain_force"/>

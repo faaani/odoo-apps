@@ -30,10 +30,11 @@ When a colleague resigns, changes team or simply goes on holiday, every open act
 
 ## Notes
 - Someone who already left the company is usually archived; archived users stay selectable as the source, so their backlog can still be handed over.
+- Activities on a record you are not allowed to edit stay where they are when you hand them to somebody else (Odoo refuses that move); the rest is moved and you are told how many stayed. Records you cannot open, for instance in a company you have not selected, are not counted.
 - From 17.0 on, Odoo keeps completed activities as archived records; the wizard skips them, exactly as it skips the ones older series delete.
 - Up to Odoo 16.0, Odoo itself refuses to assign an activity to someone who cannot open the related document, and it refuses the whole batch. The wizard reports that refusal instead of moving part of the selection; from 17.0 on, Odoo dropped that check.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

@@ -6,7 +6,6 @@ from odoo.exceptions import ValidationError
 
 BYPASS_GROUP = 'sale_duplicate_ref_warning.group_allow_duplicate_ref'
 MAX_LISTED = 5
-SEARCH_CAP = 200
 
 
 class SaleOrder(models.Model):
@@ -44,11 +43,13 @@ class SaleOrder(models.Model):
         origin_id = self._origin.id
         if origin_id:
             domain.append(('id', '!=', origin_id))
-        candidates = self.sudo().search(domain, limit=SEARCH_CAP, order='id')
+        # No limit here: "PO-9" also matches "PO-90", "PO-91", ... and the real
+        # duplicate may come after any number of those. Only one column is read.
+        candidates = self.sudo().search_read(domain, ['client_order_ref'], order='id')
         folded = ref.lower()
-        duplicates = candidates.filtered(
-            lambda o: (o.client_order_ref or '').strip().lower() == folded)
-        return duplicates[:MAX_LISTED + 1]
+        duplicates = [c['id'] for c in candidates
+                      if (c['client_order_ref'] or '').strip().lower() == folded]
+        return self.sudo().browse(duplicates[:MAX_LISTED + 1])
 
     def _format_duplicate_ref_orders(self, duplicates):
         """Name the colliding orders, capped at MAX_LISTED, without leaking
@@ -75,14 +76,15 @@ class SaleOrder(models.Model):
                 'ref': (self.client_order_ref or '').strip(),
                 'orders': self._format_duplicate_ref_orders(duplicates),
             }
-            if self.state in ('draft', 'sent'):
+            if (self.state in ('draft', 'sent')
+                    and not self._skip_duplicate_client_ref_check()):
                 message = _(
                     'Customer reference "%(ref)s" is already used on %(orders)s '
                     'for this customer. You can still save the quotation, but '
                     'confirming it will be blocked.'
                 ) % values
             else:
-                # Past confirmation the reference is still editable; only the
+                # Already confirmed, or this user may confirm duplicates: the
                 # confirmation-will-be-blocked wording would be wrong here.
                 message = _(
                     'Customer reference "%(ref)s" is already used on %(orders)s '

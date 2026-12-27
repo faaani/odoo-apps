@@ -4,49 +4,51 @@
         <p style="margin: 0; font-size: 18px; color: #f0a830;">Report first. Delete only what you confirm.</p>
     </div>
 
-    <p style="font-size: 16px; margin-top: 24px;">The same quotation PDF gets emailed, re-attached and re-uploaded dozens of times, and Odoo keeps every copy as its own attachment. This module groups attachments by the <strong>checksum Odoo already stores</strong> and shows every group of identical files: how many copies exist, the space the redundant copies account for, and which records they are attached to. Clean-up is a second, explicitly confirmed step that <strong>keeps the oldest copy</strong> of every group and removes only the extras.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+    <p style="font-size: 16px; margin-top: 24px;">The same PDF gets attached to the same record again and again, and Odoo keeps every copy as its own attachment. This module groups attachments by the <strong>checksum Odoo already stores</strong> and shows every group of identical files: how many copies exist, how much space the extra copies account for, where they are attached and how many of them are <strong>removable</strong>. Clean-up is a second, explicitly confirmed step that <strong>keeps one copy on every record</strong> that has the file.
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
-        <li><strong>Safe by default</strong> &mdash; out of the box a group is the same file attached several times to the <em>same record</em>, so removing the extras can never leave a record without its file.</li>
-        <li><strong>Database-wide when you ask for it</strong> &mdash; a second, clearly labelled option looks for identical files anywhere, and warns you that only one copy will survive for the whole database.</li>
-        <li><strong>Grouped by checksum</strong> &mdash; an aggregate over the checksum column, not a walk through the attachment table, so it stays fast on large databases.</li>
-        <li><strong>You see the cost</strong> &mdash; copies per group, redundant space per group and for the whole database.</li>
-        <li><strong>You see where they live</strong> &mdash; each group names the record the copies are attached to, or says they are not linked to any record.</li>
-        <li><strong>Nothing is deleted by the scan</strong> &mdash; the report is read-only; the clean-up button is separate and asks for an explicit confirmation.</li>
-        <li><strong>One copy always survives</strong> &mdash; the oldest copy of every group is kept, and the group is recomputed from the live table at the moment of deletion.</li>
-        <li><strong>Group by group</strong> &mdash; untick any group you want to leave alone before cleaning up.</li>
-        <li><strong>Administrators only</strong> &mdash; the whole tool, and the clean-up in particular, is limited to Settings administrators, and deletions still go through Odoo's own attachment access rules.</li>
+        <li><strong>Nothing is deleted by the scan</strong> &mdash; the clean-up is a separate button and asks for an explicit confirmation.</li>
+        <li><strong>One copy stays on every record</strong> &mdash; also with the database-wide scope, which only widens the report.</li>
+        <li><strong>Used files stay</strong> &mdash; a copy sent in a message, set in an email template, held by a field, or linked by its number in a website page, a description or a message body is kept.</li>
+        <li><strong>Compared before deleting</strong> &mdash; the bytes of a copy must equal the bytes of a copy that stays.</li>
+        <li><strong>Group by group</strong> &mdash; untick any group you want to leave alone.</li>
+        <li><strong>Administrators only</strong> &mdash; and deletions go through Odoo's own attachment access rules.</li>
     </ul>
 
     <div style="margin: 24px 0; padding: 18px 20px; background: #fff8e6; border-left: 5px solid #f0a830; border-radius: 6px;">
-        <p style="margin: 0 0 8px; font-size: 15px;"><strong>What is never reported and never deleted</strong></p>
+        <p style="margin: 0 0 8px; font-size: 15px;"><strong>What is never deleted</strong></p>
         <ul style="font-size: 15px; line-height: 1.7; margin: 0;">
-            <li>Attachments that store a binary field of a record (<code>res_field</code> is set) &mdash; deleting one would empty that field on the record.</li>
-            <li>Attachments of the framework models <code>ir.ui.view</code>, <code>ir.asset</code>, <code>ir.actions.report</code> and <code>ir.module.module</code> &mdash; the asset bundles and the module plumbing Odoo keeps for itself.</li>
-            <li>Empty files: there is nothing to reclaim, and a zero-byte row is usually evidence of a failed upload.</li>
-            <li>Unique files. A file is only ever touched when another copy of the exact same bytes exists <em>inside the same group</em>, and only after the oldest copy of that group has been secured.</li>
-            <li>Anything you untick, and everything at all until you tick the confirmation box.</li>
+            <li>The last copy on a record. Copies count as the same only with the same record, company, file name and description.</li>
+            <li>A copy used by a message, a template, a document or any other relational field.</li>
+            <li>A copy whose link (<code>/web/image/&lt;id&gt;</code>, <code>/web/content/&lt;id&gt;</code> and the like) is written in text stored in the database.</li>
+            <li>Public files, files shared by an access link, URL attachments and files that are not attached to a record.</li>
+            <li>Files that store a binary field of a record, attachments of <code>ir.ui.view</code>, <code>ir.asset</code>, <code>ir.actions.report</code> and <code>ir.module.module</code>, and empty files.</li>
         </ul>
-        <p style="margin: 10px 0 0; font-size: 15px;">Two things to know before you delete: a copy that was posted in a chatter message disappears from that message as well, and a link built on an attachment id &mdash; an image pasted into an email template, a website page or a description &mdash; breaks if that particular copy is the one removed. The default same-record scope is the conservative choice for both.</p>
+        <p style="margin: 10px 0 0; font-size: 15px;">So copies that were each sent in their own message are reported but stay. A link to a file saved outside the database (a browser bookmark, another program) cannot be seen by the module: if it points at an extra copy without an access token, it stops working.</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-duplicate-report.png" alt="Duplicate attachment report" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The scan: every group of identical files with its copy count, redundant space, where the copies are attached and the date of the oldest copy. Pick the scope at the top, untick any group you want to leave alone.</p>
+        <img src="screen-1.png" alt="Scanning only reports, it deletes nothing" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Scanning only reports, it deletes nothing</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-database-wide.png" alt="Database-wide scope with its warning" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The database-wide scope merges copies that live on different records &mdash; and says plainly what that means before you clean anything up.</p>
+        <img src="screen-2.png" alt="5 copies, 4 can go. The one linked in a note stays" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">5 copies, 4 can go. The one linked in a note stays</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-confirm-cleanup.png" alt="Clean-up confirmation dialog" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The confirmation: how many groups, how many copies are deleted, how many are kept. Nothing happens until the box is ticked.</p>
+        <img src="screen-3.png" alt="Check the numbers before you confirm" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Check the numbers before you confirm</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-cleanup-result.png" alt="Result after the clean-up" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">After the clean-up: what was removed, and a fresh scan confirming there is nothing left to clean.</p>
+        <img src="screen-4.png" alt="Tick the box, then delete" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the box, then delete</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="One copy stays on every record" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One copy stays on every record</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Installation</h2>
@@ -59,7 +61,7 @@
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Configuration</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
         <li>Nothing to configure. Access is granted to the <strong>Settings / Administration</strong> group only.</li>
-        <li>Choose the scope: <strong>Same record only</strong> (the default, and the one that can never leave a record without its file) or <strong>Anywhere in the database</strong>.</li>
+        <li>Choose the scope: <strong>Same record only</strong> (the default) or <strong>Anywhere in the database</strong>, which also lists identical files on different records.</li>
         <li>Optional: raise <strong>Ignore Files Smaller Than (KB)</strong> to skip small icons and signatures.</li>
         <li>Optional: change <strong>Groups To List</strong> if you want more or fewer groups on screen; the totals always cover the whole database.</li>
         <li>Take a backup before your first clean-up, as you would for any bulk deletion.</li>
@@ -68,19 +70,19 @@
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Usage</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
         <li>Go to <strong>Settings &rarr; Attachments &rarr; Find Duplicate Attachments</strong>.</li>
-        <li>Leave <strong>Look For</strong> on <em>Same record only</em>, or switch it to <em>Anywhere in the database</em> if you accept that a single copy will survive for the whole database.</li>
+        <li>Leave <strong>Look For</strong> on <em>Same record only</em>, or switch it to <em>Anywhere in the database</em> to see where else the same file is.</li>
         <li>Click <strong>Scan for Duplicates</strong>. The result is a report: no attachment is modified.</li>
-        <li>Read the groups: file name, number of copies, redundant space, where the copies belong and the date of the oldest copy.</li>
+        <li>Read the groups: file name, number of copies, how many can be removed, redundant space and where the copies are.</li>
         <li>Untick any group you want to keep as it is.</li>
         <li>Click <strong>Clean Up Ticked Groups...</strong>, check the numbers in the dialog, tick the confirmation box and click <strong>Delete Extra Copies</strong>.</li>
-        <li>The oldest copy of every ticked group stays, the extras are deleted, and the scan is refreshed with a summary of what was removed. A group whose records you are not allowed to write, or that changed while the clean-up was running, is left alone and reported as such.</li>
+        <li>The extra copies that nothing uses are deleted, and the scan is refreshed with a summary. Copies that Odoo does not let you delete, or whose contents cannot be confirmed, stay and are counted in the summary.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Good to know</h2>
-    <p style="font-size: 15px;">Odoo stores one physical file per checksum in the filestore, so the immediate win of a clean-up is a smaller attachment table, shorter attachment lists and lighter database dumps; disk space is reclaimed for attachments stored in the database and once the filestore garbage collector has run. Deletions go through the standard attachment access rules, and a group whose records the administrator may not write is skipped instead of failing the whole run.</p>
+    <p style="font-size: 15px;">Odoo stores one physical file per checksum in the filestore, so the gain is a smaller attachment table and shorter attachment lists; files kept in the database also free their space. To find links, the scan and the clean-up read the text stored in the database, which takes longer on a large one.</p>
 
     <h2 style="border-bottom: 2px solid #f0a830; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0).</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

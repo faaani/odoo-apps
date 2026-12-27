@@ -2,7 +2,7 @@
 # Part of archive_reason_log. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Archive with a Reason',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.0.1',
     'summary': 'Archive records from the Action menu with a reason, keep it on the record and in a searchable log.',
     'description': """
 Archiving hides a record from everyone with one click, and nobody ever records
@@ -24,8 +24,8 @@ archived. Contacts that belong to a user or to a company are excluded from a
 contact selection, so a company can never lose its own contact. Every record is
 archived in its own savepoint: one failure never aborts the batch.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

@@ -64,6 +64,14 @@ class ArchiveReason(models.Model):
             reason.log_count = (
                 Log.search_count([('reason_id', '=', reason.id)]) if reason.id else 0)
 
+    def _allows_model(self, model_name):
+        """Whether this reason is offered on ``model_name``."""
+        self.ensure_one()
+        # sudo(): only Settings administrators may read ir.model, while every
+        # employee has to know which reasons apply to the records at hand
+        models = self.sudo().model_ids
+        return not models or model_name in models.mapped('model')
+
     def action_view_logs(self):
         self.ensure_one()
         return {

@@ -20,9 +20,8 @@ msgstr ""
 #: code:addons/cron_watchdog_alert/models/ir_cron.py:0
 #, python-format
 msgid ""
-"%(count)s scheduled action(s) look stalled: they were due more than %(lag)s "
-"minutes ago and have not run. The scheduler may be stopped, stuck on a long "
-"job, or the action may be failing."
+"%(count)s scheduled action(s) need your attention. They are failing, or were "
+"due more than %(lag)s minutes ago and have not finished."
 msgstr ""
 
 #. module: cron_watchdog_alert
@@ -49,7 +48,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/cron_watchdog_alert/models/ir_cron.py:0
 #, python-format
-msgid "Odoo alert: scheduled actions have stopped running"
+msgid "Odoo alert: scheduled actions are stalled or failing"
 msgstr ""
 
 #. module: cron_watchdog_alert
@@ -65,4 +64,25 @@ msgstr ""
 #. module: cron_watchdog_alert
 #: model:ir.actions.server,name:cron_watchdog_alert.ir_cron_watchdog_ir_actions_server
 msgid "Watchdog: check for stalled scheduled actions"
+msgstr ""
+
+#. module: cron_watchdog_alert
+#. odoo-python
+#: code:addons/cron_watchdog_alert/models/ir_cron.py:0
+#, python-format
+msgid "should have run at %s UTC"
+msgstr ""
+
+#. module: cron_watchdog_alert
+#. odoo-python
+#: code:addons/cron_watchdog_alert/models/ir_cron.py:0
+#, python-format
+msgid "still running, it was due at %s UTC"
+msgstr ""
+
+#. module: cron_watchdog_alert
+#. odoo-python
+#: code:addons/cron_watchdog_alert/models/ir_cron.py:0
+#, python-format
+msgid "the last run failed, see the server log"
 msgstr ""

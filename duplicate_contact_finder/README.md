@@ -2,7 +2,7 @@
 
 Every long-lived Odoo database ends up with the same customer entered more than once: by the salesperson, by the website, by an import. This module adds an administrator scan that finds those contacts and shows them **grouped**, with everything you need to decide which one to keep.
 
-**This module never merges anything.** Merging rewrites foreign keys and deletes records, and Odoo already ships a wizard for it. Nothing here writes to, archives or deletes a contact — every group has a *Merge* button that opens Odoo's own **Merge Contacts** wizard with exactly those contacts pre-selected, where you choose the destination contact and confirm.
+**This module never merges anything.** Merging rewrites foreign keys and deletes records, and Odoo already ships a wizard for it. Nothing here writes to, archives or deletes a contact — every group has a *Merge* button that opens Odoo's own **Merge Contacts** wizard with the group's contacts pre-selected, where you choose the destination contact and confirm. Odoo merges at most 3 contacts at a time: for a larger group the first 3 listed are pre-selected, and you scan again for the rest.
 
 ## What it matches on
 - **Same email** — trimmed and lower-cased, so `Lily.Mitchell@Example.com ` and `lily.mitchell@example.com` are the same address.
@@ -51,13 +51,15 @@ Every long-lived Odoo database ends up with the same customer entered more than 
 - "Most Linked Activity" compares the contacts listed in the group; on a group too large to list in full, only the listed ones are compared.
 - On Odoo 14.0–16.0, private addresses (employee home addresses) are included only for users who hold Odoo's own private-address right — the scan applies the same restriction as the Contacts list.
 - In a multi-company hierarchy the scan stays on the companies your user is assigned to; it never reports a contact the Contacts list would hide from you.
+- Record rules on contacts apply to the scan, and each user can read only their own scan results.
+- A company and its own contact persons are not reported for sharing its name, email or number.
 - Accents are folded with PostgreSQL's `unaccent` extension when installed, and with a built-in Latin fold otherwise. Non-Latin scripts are compared as they are (case and punctuation still ignored).
 - The same contacts can appear in more than one group, once per criterion that matched; the *Matched On* column tells you which.
 - At most 50 contacts are listed inside one group; the group still reports its real size and the *Contacts* button opens all of them.
 - Matching uses the Email, Phone/Mobile and Name fields only — not VAT, address or reference.
 - Odoo 19.0 merged Mobile into Phone: on 19.0 the single Phone field is used, on 14.0–18.0 both are pooled.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

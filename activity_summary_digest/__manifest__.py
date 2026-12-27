@@ -2,7 +2,7 @@
 # Part of activity_summary_digest. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Daily Activity Digest Email',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.0.1',
     'summary': 'One morning email per user listing the activities they must deal with today, grouped by document type, with a link to each record.',
     'description': """
 Odoo activities only nag you inside Odoo. Close the tab and the reminder is
@@ -29,8 +29,8 @@ failure for one user never stops the run for the others.
 
 The digest is read-only: it never modifies, reschedules or closes an activity.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Productivity',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

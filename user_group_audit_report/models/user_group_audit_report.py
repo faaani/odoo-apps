@@ -20,7 +20,7 @@ from odoo import SUPERUSER_ID, fields, models, tools
 #    a domain on it matches ANY login row of the user and it cannot be sorted on.
 #    The never-logged-in flag is therefore derived from one grouped query over
 #    res_users_log (MAX(create_date) per user), joined once.
-REPORT_VIEW_SQL = """
+GROUP_CLOSURE_SQL = """
     WITH RECURSIVE group_closure AS (
              SELECT g.id AS gid, g.id AS eff_gid
                FROM res_groups g
@@ -28,7 +28,20 @@ REPORT_VIEW_SQL = """
              SELECT c.gid, r.hid
                FROM group_closure c
                JOIN res_groups_implied_rel r ON r.gid = c.eff_gid
-         ),
+         )
+"""
+
+# Every group each user holds, assigned or inherited. It is the relation behind
+# all_group_ids: the "Group" search box and "Group by Group" read it, so that a
+# member through an implied group is listed too.
+GROUP_REL = 'user_group_audit_report_group_rel'
+GROUP_REL_SQL = GROUP_CLOSURE_SQL + """
+    SELECT DISTINCT ur.uid AS uid, c.eff_gid AS gid
+      FROM res_groups_users_rel ur
+      JOIN group_closure c ON c.gid = ur.gid
+"""
+
+REPORT_VIEW_SQL = GROUP_CLOSURE_SQL + """,
          -- A missing xmlid yields NULL here, `gid = NULL` is NULL, BOOL_OR
          -- skips it and COALESCE turns it into FALSE: the report degrades to
          -- "no such group" instead of failing. Deliberate - do not turn the
@@ -146,6 +159,11 @@ class UserGroupAuditReport(models.Model):
              'assigned groups only. The flags and counts on this report always use '
              'the effective set (assigned groups plus everything they imply).',
     )
+    all_group_ids = fields.Many2many(
+        'res.groups', 'user_group_audit_report_group_rel', 'uid', 'gid',
+        string='All Groups', readonly=True,
+        help='Assigned groups plus every group they imply, transitively.',
+    )
     user_active = fields.Boolean(
         string='Enabled', readonly=True,
         help='Unticked for archived (deactivated) user accounts.',
@@ -234,6 +252,8 @@ class UserGroupAuditReport(models.Model):
         # %(superuser_id)s placeholder is left untouched by that interpolation and
         # is bound by psycopg2 below. No user input reaches this SQL.
         tools.drop_view_if_exists(self.env.cr, self._table)
+        tools.drop_view_if_exists(self.env.cr, GROUP_REL)
+        self.env.cr.execute('CREATE VIEW %s AS (%s)' % (GROUP_REL, GROUP_REL_SQL))
         self.env.cr.execute(
             'CREATE VIEW %s AS (%s)' % (self._table, REPORT_VIEW_SQL),
             {'superuser_id': SUPERUSER_ID},

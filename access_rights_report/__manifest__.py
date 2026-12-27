@@ -53,8 +53,8 @@ The module never writes to ir.model.access or ir.rule, never creates, edits or
 deletes a rule, and never uses sudo. Every screen is restricted to Settings /
 Administration users.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

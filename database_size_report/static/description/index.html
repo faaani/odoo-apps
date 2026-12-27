@@ -5,7 +5,7 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">When an Odoo database starts filling the disk, nothing in the interface says <strong>what is responsible</strong> &mdash; answering it means opening <code>psql</code> and knowing the right catalog query. This module adds a read-only report for administrators: the size of the database on disk at the top, then every table with its size, its index size, the total it really costs, an estimated row count and the Odoo model stored in it, biggest first.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Database total at the top</strong> &mdash; what PostgreSQL reports for the whole database, next to the total of all its tables.</li>
@@ -21,17 +21,18 @@
     <p style="font-size: 14px; color: #555; background: #f6f6f6; border-left: 4px solid #12223a; padding: 12px 16px;">The sizes cover the whole database, including tables the user has no access to, which is why the report is restricted to the Settings group (Administration: Settings).</p>
 
     <h2 style="border-bottom: 2px solid #2ec4b6; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-report.png" alt="Database size report with the totals on top and the biggest tables underneath" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The database total on top, then the biggest tables with their model, estimated rows, table size, index size, total and share.</p>
+        <img src="screen-1.png" alt="How big is the database?" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">How big is the database?</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-no-model.png" alt="Tables that belong to no Odoo model" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tables that belong to no Odoo model &mdash; many2many relation tables here &mdash; are listed with an empty model rather than hidden.</p>
+        <img src="screen-2.png" alt="The biggest tables come first" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The biggest tables come first</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-full-list.png" alt="The same tables in a filterable list view" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The same tables as a normal list: filter and group them, and read the note on the tables that usually explain a growing database.</p>
+        <img src="screen-3.png" alt="A note explains the usual suspects" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A note explains the usual suspects</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #2ec4b6; padding-bottom: 6px;">Installation</h2>
@@ -51,7 +52,7 @@
     <ol style="font-size: 15px; line-height: 1.7;">
         <li>Go to <strong>Settings &rarr; Database Size &rarr; Size Report</strong>. The report opens already measured.</li>
         <li>Read the top of the form: the database size on disk, when it was measured, how many tables it holds and what they total.</li>
-        <li>Read the list underneath: the biggest tables first, each with its Odoo model, estimated rows, table size, index size, total size and share of the total.</li>
+        <li>Read the list underneath: the biggest tables first, each with its Odoo model, estimated rows, table, index and total size in MB (each column sorts by size) and share of the total.</li>
         <li>Check the <strong>Note</strong> column on the usual suspects to understand what fills them.</li>
         <li>Change <strong>Tables to List</strong> (1 to 2000) and press <strong>Refresh</strong> to list more (or fewer) tables. The totals always cover every table, and the report says so when the list is truncated.</li>
         <li>Press <strong>Open As List</strong> to see the same tables in a normal list view, where you can filter (with or without an Odoo model, over 10 MB, over 100 MB), group them, and export them if your user has export rights.</li>
@@ -59,9 +60,9 @@
 
     <h2 style="border-bottom: 2px solid #2ec4b6; padding-bottom: 6px;">What the figures mean</h2>
     <ul style="font-size: 15px; line-height: 1.7;">
-        <li><strong>Table Size</strong> &mdash; the table itself, including its TOAST overflow storage (<code>pg_table_size</code>).</li>
-        <li><strong>Index Size</strong> &mdash; all of the table's indexes (<code>pg_indexes_size</code>).</li>
-        <li><strong>Total Size</strong> &mdash; the sum of both (<code>pg_total_relation_size</code>).</li>
+        <li><strong>Table (MB)</strong> &mdash; the table itself, including its TOAST overflow storage (<code>pg_table_size</code>).</li>
+        <li><strong>Indexes (MB)</strong> &mdash; all of the table's indexes (<code>pg_indexes_size</code>).</li>
+        <li><strong>Total (MB)</strong> &mdash; the sum of both (<code>pg_total_relation_size</code>).</li>
         <li><strong>Rows (estimate)</strong> &mdash; PostgreSQL's own estimate (<code>reltuples</code>), maintained by ANALYZE and autovacuum. It is deliberately <em>not</em> an exact count: <code>COUNT(*)</code> on every table would read the whole database. A table that has never been analysed shows 0 and is flagged <em>No Statistics</em> (PostgreSQL 14 and above; older versions cannot tell an unanalysed table from an empty one).</li>
         <li><strong>Database on Disk</strong> &mdash; <code>pg_database_size</code>, larger than the total of the tables because it also holds the PostgreSQL catalogs and the free space left behind by deleted rows.</li>
     </ul>
@@ -70,7 +71,7 @@
     <p style="font-size: 15px;">Row counts are estimates, not exact counts. Only real tables, partitioned tables and materialized views are listed &mdash; SQL views have no storage of their own, so they cannot appear. Sizes reflect what is on disk, which is normally larger than the live data because deleted rows keep their space until VACUUM reuses it. The module reports; it does not clean up, compress or delete anything, and it never offers to. The only thing it writes is the report itself, a temporary record Odoo cleans up on its own.</p>
 
     <h2 style="border-bottom: 2px solid #2ec4b6; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 19.0).</p>
+    <p style="font-size: 15px;">Identical behavior on every supported series (14.0 &ndash; 20.0).</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

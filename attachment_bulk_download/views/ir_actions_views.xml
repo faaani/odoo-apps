@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Odoo shows no field for this: without it an administrator cannot offer
+         "Download Attachments" on another model. -->
+    <record id="view_window_action_form_binding" model="ir.ui.view">
+        <field name="name">ir.actions.act_window.form.binding</field>
+        <field name="model">ir.actions.act_window</field>
+        <field name="inherit_id" ref="base.view_window_action_form"/>
+        <field name="arch" type="xml">
+            <field name="res_model" position="after">
+                <field name="binding_model_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>

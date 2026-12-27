@@ -178,3 +178,15 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:followers_bulk_manage.followers_bulk_wizard_view_form
 msgid "selected record(s)."
 msgstr ""
+
+#. module: followers_bulk_manage
+#. odoo-python
+#: code:addons/followers_bulk_manage/wizard/followers_bulk_wizard.py:0
+msgid "You are not allowed to change any of the selected records."
+msgstr ""
+
+#. module: followers_bulk_manage
+#. odoo-python
+#: code:addons/followers_bulk_manage/wizard/followers_bulk_wizard.py:0
+msgid "%s record(s) skipped because you may not change them."
+msgstr ""

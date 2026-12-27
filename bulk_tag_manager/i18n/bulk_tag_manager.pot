@@ -334,3 +334,9 @@ msgid ""
 "selected record(s).\n"
 "                    Tags already on a record that are not listed below are kept."
 msgstr ""
+
+#. module: bulk_tag_manager
+#: code:addons/bulk_tag_manager/wizard/bulk_tag_wizard.py:0
+#, python-format
+msgid "The tag \"%s\" is archived. Unarchive it before adding it to records."
+msgstr ""

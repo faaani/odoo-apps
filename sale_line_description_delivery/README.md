@@ -2,11 +2,13 @@
 
 What you typed on the order is what the warehouse sees.
 
-Engraving texts, packing notes, customer references — you write them on the sale order line, and then the transfer and the delivery slip show only the product description. Core Odoo closed this as "wishlist"; the existing solutions are paid. This module carries the sale line description onto the stock moves the moment the order is confirmed.
+Engraving texts, packing notes, customer references — you write them on the sale order line, and then the transfer and the delivery slip can leave it out. This module copies the text you typed onto the stock moves when the order is confirmed.
 
 * **Zero configuration** — install it and every newly confirmed order does the right thing.
-* **No duplicated product names** — only the extra text you typed is added; language-aware matching for multi-language databases.
+* **No duplicated product names** — only the text under the product name is added; language-aware matching for multi-language databases.
 * **Standard behavior preserved** — lines whose description is just the product name are left untouched.
+* **Product instructions stay** — the product's own delivery or internal transfer instructions are kept above your text.
+* **Every step** — pick, pack and ship each carry the text, and so do backorders.
 * **Prints on the delivery slip** — uses Odoo's own picking-description field, so every report that shows it benefits.
 
 ## Installation
@@ -23,11 +25,13 @@ Engraving texts, packing notes, customer references — you write them on the sa
 3. Print the Delivery Slip — the text appears under the product, exactly as typed.
 
 ## Notes
-Only orders confirmed **after** installation are affected; the module does not rewrite transfers that already exist. Lines whose description is nothing more than the product name are deliberately left alone, so nothing is duplicated on the slip.
+* The text is copied when the order is confirmed. Editing it later does not change the moves already created; a quantity you add afterwards gets the new text, on its own line.
+* Transfers that already exist when you install or update are not rewritten.
+* Lines whose description is just the product name are left alone.
+* Deliveries that a vendor ships directly to your customer (dropshipping) are not covered.
+* Automated tests run on 17.0 to 20.0.
 
-Identical behavior on every supported series (14.0 – 19.0). Internally, 19.0 uses the new computed picking-description mechanism; earlier series use the procurement-values hook.
-
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

@@ -5,6 +5,8 @@ import logging
 from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
+from . import compat
+
 _logger = logging.getLogger(__name__)
 
 # A count is always taken with a LIMIT: "how many orders can this user see?"
@@ -13,6 +15,8 @@ _logger = logging.getLogger(__name__)
 # read as an exact one.
 DEFAULT_COUNT_LIMIT = 10000
 MAX_COUNT_LIMIT = 200000
+# records checked per query when counting writable / deletable ones
+COUNT_BATCH = 1000
 
 OPERATIONS = (
     ('read', 'Read'),
@@ -33,6 +37,41 @@ def model_has_permission(model, operation):
     if hasattr(model, 'has_access'):  # 18.0+
         return model.has_access(operation)
     return model.check_access_rights(operation, raise_exception=False)
+
+
+def record_allowed(records, operation):
+    """Would Odoo let ``records``'s user perform ``operation`` on them?"""
+    try:
+        if hasattr(records, 'has_access'):  # 18.0+
+            if not records.has_access(operation):
+                return False
+        else:
+            records.check_access_rights(operation)
+            records.check_access_rule(operation)
+        if checks_attachment_apart(records):
+            records.check(operation)
+    except AccessError:
+        return False
+    return True
+
+
+def checks_attachment_apart(model):
+    """Up to 18.0 attachments check the linked document in their own method."""
+    return compat.ATTACHMENT_CHECK and model._name == 'ir.attachment'
+
+
+def filter_allowed(records, operation):
+    """The part of ``records`` their user may perform ``operation`` on."""
+    if hasattr(records, '_filtered_access'):  # 18.0+
+        return records._filtered_access(operation)
+    return records._filter_access_rules(operation)
+
+
+def has_own_checks(model):
+    """Models that check more than what the Write / Delete counts apply."""
+    return checks_attachment_apart(model) or (
+        not hasattr(model, 'has_access')
+        and type(model).check_access_rule is not models.BaseModel.check_access_rule)
 
 
 def user_groups(user):
@@ -220,13 +259,18 @@ class RecordRuleTester(models.TransientModel):
             notes.append(str(_(
                 '%s is a wizard (transient) model. Its records are short-lived '
                 'and deleted by the vacuum job.', model._name)))
-        if model._inherits:
+        if compat.parents(model):
             notes.append(str(_(
                 '%(model)s delegates to %(parents)s through _inherits. Odoo '
-                'also applies the record rules of those parent models, and '
-                'this screen lists only the rules defined on %(model)s - run '
-                'the test again on a parent model to see them.',
-                model=model._name, parents=', '.join(sorted(model._inherits)))))
+                'applies the rules of those parent models too, so they are '
+                'listed here with the parent model in the Model column.',
+                model=model._name, parents=', '.join(
+                    sorted(name for name, _field in compat.parents(model))))))
+        if has_own_checks(model):
+            notes.append(str(_(
+                '%s also has access checks of its own in Python. The verdict '
+                'on a Record ID includes them; the Write and Delete counts '
+                'only apply the record rules.', model._name)))
         notes.append(str(_(
             'Rule domains are listed exactly as stored, so expressions such as '
             'user.company_id are not expanded. What matters is the evaluated '
@@ -238,11 +282,34 @@ class RecordRuleTester(models.TransientModel):
         return notes
 
     # ---------------------------------------------------------- evaluation ---
-    def _evaluate_operation(self, target, rule_env, model_name, operation, cap):
+    def _rule_chain(self, target_env, model_name, operation, seen=None):
+        """``[(model, rule id)]`` of the model and of its _inherits parents."""
+        seen = set() if seen is None else seen
+        if model_name in seen:
+            return []
+        seen.add(model_name)
+        result = [(model_name, rule_id) for rule_id in compat.applicable_rules(
+            target_env, model_name, operation)]
+        for parent, _field in compat.parents(target_env[model_name]):
+            result += self._rule_chain(target_env, parent, operation, seen)
+        return result
+
+    def _failing_chain(self, target_env, records, operation):
+        """Ids of the rules, parents included, that refuse ``records``."""
+        ids = list(compat.failing_rules(target_env, records, operation))
+        for parent, field in compat.parents(records):
+            parent_ids = records.sudo().mapped(field).ids
+            if parent_ids:
+                ids += self._failing_chain(
+                    target_env, target_env[parent].browse(parent_ids), operation)
+        return ids
+
+    def _evaluate_operation(self, target, model_name, operation, cap, readable):
         """One operation, as a dict. Never raises: a denied model is a result.
 
         Every evaluation runs inside a savepoint so that a refused query, or a
         record rule whose domain is broken, leaves the cursor usable.
+        ``readable`` is the list of ids the read search returned (or None).
         """
         result = {
             'operation': operation,
@@ -258,11 +325,11 @@ class RecordRuleTester(models.TransientModel):
             with self.env.cr.savepoint():
                 result['acl_allowed'] = model_has_permission(target, operation)
                 result['rule_count'] = len(
-                    rule_env._get_rules(model_name, mode=operation))
+                    self._rule_chain(target.env, model_name, operation))
         except AccessError as error:
             result['countable'] = False
             result['note'] = str(_('No access: %s', error))
-            return result
+            return result, None
 
         if not result['acl_allowed']:
             result['countable'] = False
@@ -270,30 +337,33 @@ class RecordRuleTester(models.TransientModel):
                 'No access control line grants this operation on %s, so the '
                 'user cannot perform it on any record and the record rules '
                 'below never apply to it.', model_name))
-            return result
+            return result, None
 
         if operation == 'create':
             result['note'] = str(_(
                 'Create rules are checked against the values of a NEW record, '
                 'so there is no set of existing records to count.'))
-            return result
+            return result, None
 
+        found = None
         try:
             with self.env.cr.savepoint():
-                domain = []
-                if operation != 'read':
-                    # Odoo's own rule engine, asked for this user and this
-                    # operation. The search below applies the read rules on top
-                    # of it, so the figure is "records the user can both see
-                    # and write/delete".
-                    domain = rule_env._compute_domain(model_name, mode=operation)
-                    if domain is None:
-                        domain = []
-                result['record_count'] = self._capped_count(target, domain, cap)
+                if operation == 'read':
+                    found = target.search([], limit=cap).ids
+                    result['record_count'] = len(found)
+                elif readable is None:
+                    # read is denied: nothing the user can both see and change
+                    result['record_count'] = 0
+                else:
+                    # the same check Odoo makes before writing or deleting
+                    for start in range(0, len(readable), COUNT_BATCH):
+                        batch = target.browse(readable[start:start + COUNT_BATCH])
+                        result['record_count'] += len(
+                            filter_allowed(batch, operation))
         except AccessError as error:
             result['countable'] = False
             result['note'] = str(_('No access: %s', error))
-            return result
+            return result, None
         except Exception as error:  # pylint: disable=broad-except
             # A record rule domain is administrator-authored Python evaluated
             # by safe_eval; a broken one can raise almost anything. Surfacing
@@ -306,21 +376,29 @@ class RecordRuleTester(models.TransientModel):
             result['note'] = str(_(
                 'The count could not be taken: %s. This usually means a record '
                 'rule on this model has an invalid domain.', error))
-            return result
+            return result, None
 
-        result['capped'] = result['record_count'] >= cap
+        seen = found if operation == 'read' else readable
+        result['capped'] = seen is not None and len(seen) >= cap
         if result['capped']:
             result['note'] = str(_(
-                'Capped: there are %s or more such records.', cap))
+                'Capped: only the first %s readable records were counted.', cap))
         elif operation != 'read':
             result['note'] = str(_(
                 'Records the user can both see and %s.', operation))
-        return result
+        return result, found
 
-    def _evaluate_record(self, target, rule_env, model):
-        """Verdict on one record id, plus the ids of the rules that hide it."""
+    def _evaluate_record(self, target, model, op_results):
+        """Verdict on one record id for read, write and delete.
+
+        Fills ``record_result`` and ``blocked_by`` on the operation results and
+        returns the values of the verdict plus the ids of the blocking rules.
+        """
         model_name = model._name
         record_id = self.record_id
+        for result in op_results:
+            result['record_result'] = 'na'
+            result['blocked_by'] = ''
         if record_id <= 0:
             return {
                 'record_verdict': 'not_tested',
@@ -340,102 +418,125 @@ class RecordRuleTester(models.TransientModel):
                     model=model_name, record=record_id)),
             }, []
 
-        try:
-            with self.env.cr.savepoint():
-                if not model_has_permission(target, 'read'):
-                    return {
-                        'record_verdict': 'no_access',
-                        'record_message': str(_(
-                            'No access control line grants read on %s to this '
-                            'user. Record rules are not the reason - the model '
-                            'itself is out of reach.', model_name)),
-                    }, []
-                found = target.search([('id', '=', record_id)], limit=1)
-        except AccessError as error:
+        user = self.user_id
+        env = target.env
+        # The browser starts with only the default company switched on.
+        default_env = None
+        if len(user.sudo().company_ids) > 1 and user.id != SUPERUSER_ID:
+            default_env = self.env(user=user.id, su=False, context=dict(
+                env.context, allowed_company_ids=[user.sudo().company_id.id]))
+        blocking = []
+        answers = {}
+        for result in op_results:
+            operation = result['operation']
+            if operation == 'create':
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    record = target.browse(record_id)
+                    allowed = record_allowed(record, operation)
+                    failing = []
+                    if not allowed and result['acl_allowed']:
+                        failing = self._failing_chain(env, record, operation)
+                    narrower = (
+                        allowed and default_env is not None
+                        and not record_allowed(
+                            default_env[model_name].browse(record_id), operation))
+            except Exception as error:  # pylint: disable=broad-except
+                _logger.warning(
+                    'record_rule_tester: could not test %s on %s#%s: %s',
+                    operation, model_name, record_id, error)
+                result['blocked_by'] = str(_('Could not be tested: %s', error))
+                continue
+            answers[operation] = allowed
+            result['record_result'] = 'yes' if allowed else 'no'
+            if narrower:
+                result['blocked_by'] = str(_(
+                    'Not with only %s switched on: another of their companies '
+                    'must be enabled.', user.sudo().company_id.display_name))
+            elif not allowed:
+                rules = self.env[compat.RULE_MODEL].sudo().browse(failing)
+                blocking += failing
+                if not result['acl_allowed']:
+                    result['blocked_by'] = str(_('No access control line'))
+                elif rules:
+                    result['blocked_by'] = ', '.join(rules.mapped('name'))
+                else:
+                    result['blocked_by'] = str(_('The model\'s own checks'))
+
+        values = {'user': user.display_name, 'model': model_name,
+                  'record': record_id}
+        read = answers.get('read')
+        if read is None:
+            return {
+                'record_verdict': 'not_tested',
+                'record_message': op_results[0]['blocked_by'],
+            }, blocking
+        if not read and not op_results[0]['acl_allowed']:
             return {
                 'record_verdict': 'no_access',
-                'record_message': str(_('No access: %s', error)),
-            }, []
-
-        if found:
-            return {
-                'record_verdict': 'allowed',
                 'record_message': str(_(
-                    '%(user)s can read %(model)s #%(record)s: the record '
-                    'satisfies every record rule that applies to them.',
-                    user=self.user_id.display_name, model=model_name,
-                    record=record_id)),
-            }, []
-
-        failing = self.env['ir.rule'].browse()
-        try:
-            with self.env.cr.savepoint():
-                # _get_failing is Odoo's own blame routine - the one that names
-                # rules in the AccessError messages the server raises.
-                failing = rule_env._get_failing(
-                    target.browse(record_id), mode='read')
-                failing = self.env['ir.rule'].browse(failing.ids)
-        except Exception as error:  # pylint: disable=broad-except
-            _logger.warning(
-                'record_rule_tester: could not attribute the denial on %s#%s: %s',
-                model_name, record_id, error)
-
-        lines = [str(_(
-            '%(user)s cannot read %(model)s #%(record)s.',
-            user=self.user_id.display_name, model=model_name,
-            record=record_id))]
-        global_failing = failing.filtered(lambda rule: not rule.groups)
-        group_failing = failing - global_failing
-        if global_failing:
-            lines.append(str(_(
-                'Excluded by the global rule(s): %s. A global rule is ANDed '
-                'with every other rule, so a single one that does not match is '
-                'enough to hide the record.',
-                ', '.join(global_failing.mapped('name')))))
-        if group_failing:
-            lines.append(str(_(
-                'None of the group rules that apply to this user matched: %s. '
-                'Group rules are ORed, so the record stays hidden until at '
-                'least one of them matches.',
-                ', '.join(group_failing.mapped('name')))))
-        if not failing:
-            lines.append(str(_(
-                'Odoo reports no failing rule on %s itself. The record is '
-                'filtered out for another reason - most often a rule on a '
-                'parent model reached through _inherits, or a company this '
-                'user is not allowed to access.', model_name)))
+                    'No access control line grants read on %s to this user. '
+                    'Record rules are not the reason - the model itself is out '
+                    'of reach.', model_name)),
+            }, blocking
+        if read:
+            lines = [str(_('%(user)s can read %(model)s #%(record)s.', **values))]
+        else:
+            lines = [str(_('%(user)s cannot read %(model)s #%(record)s.', **values))]
+            rules = self.env[compat.RULE_MODEL].sudo().browse(
+                self._failing_chain(env, target.browse(record_id), 'read'))
+            infos = [compat.rule_info(rule) for rule in rules]
+            global_names = [i['name'] for i in infos if not i['groups']]
+            group_names = [i['name'] for i in infos if i['groups']]
+            if global_names:
+                lines.append(str(_(
+                    'Excluded by the global rule(s): %s. A global rule is ANDed '
+                    'with every other rule, so a single one that does not match '
+                    'is enough to hide the record.', ', '.join(global_names))))
+            if group_names:
+                lines.append(str(_(
+                    'None of the group rules that apply to this user matched: '
+                    '%s. Group rules are ORed, so the record stays hidden until '
+                    'at least one of them matches.', ', '.join(group_names))))
+            if not infos:
+                lines.append(str(_(
+                    'No rule is to blame: %s refuses it through access checks '
+                    'of its own (an attachment, for example, follows the '
+                    'document it is attached to).', model_name)))
+        if op_results[0]['blocked_by'] and read:
+            lines.append(op_results[0]['blocked_by'])
         return {
-            'record_verdict': 'denied',
+            'record_verdict': 'allowed' if read else 'denied',
             'record_message': '\n'.join(lines),
-        }, failing.ids
+        }, blocking
 
-    def _build_rule_values(self, rule_env, model_name, user):
-        """One line per record rule Odoo would apply to this user and model."""
-        rule_ids = []
+    def _build_rule_values(self, target_env, model_name, user):
+        """One line per rule Odoo would apply to this user and model."""
+        pairs = set()
         for operation, _label in OPERATIONS:
-            # _get_rules is Odoo's own selector: the model, the operation, the
-            # user's groups and the active flag are all handled by it.
-            rule_ids.extend(rule_env._get_rules(model_name, mode=operation).ids)
-        # re-browse as the operator: these lines are displayed to them, not to
-        # the tested user
-        rules = self.env['ir.rule'].browse(sorted(set(rule_ids)))
+            pairs.update(self._rule_chain(target_env, model_name, operation))
         groups_of_user = user_groups(user)
         values = []
-        for rule in rules:
-            is_global = not rule.groups
-            matching = rule.groups & groups_of_user
+        for rule_model, rule_id in sorted(pairs):
+            # browsed as the operator: the lines are displayed to them
+            info = compat.rule_info(
+                self.env[compat.RULE_MODEL].sudo().browse(rule_id))
+            is_global = not info['groups']
+            matching = info['groups'] & groups_of_user
             values.append({
                 'tester_id': self.id,
                 'sequence': 10 if is_global else 20,
-                'rule_id': rule.id,
-                'rule_name': rule.name,
+                'rule_id': rule_id,
+                'rule_model': rule_model,
+                'rule_name': info['name'],
                 'kind': 'global' if is_global else 'group',
-                'domain_force': rule.domain_force or '[]',
+                'domain_force': info['domain'],
                 'group_names': ', '.join(matching.mapped('display_name')),
-                'perm_read': rule.perm_read,
-                'perm_write': rule.perm_write,
-                'perm_create': rule.perm_create,
-                'perm_unlink': rule.perm_unlink,
+                'perm_read': info['perm_read'],
+                'perm_write': info['perm_write'],
+                'perm_create': info['perm_create'],
+                'perm_unlink': info['perm_unlink'],
             })
         return values
 
@@ -458,18 +559,21 @@ class RecordRuleTester(models.TransientModel):
         # those companies.
         target_env = self.env(user=user.id, context=context, su=False)
         target = target_env[model_name]
-        rule_env = target_env['ir.rule']
 
         self.op_ids.unlink()
         self.rule_ids.unlink()
 
-        rule_values = self._build_rule_values(rule_env, model_name, user)
-        op_results = [
-            self._evaluate_operation(target, rule_env, model_name, operation, cap)
-            for operation, _label in OPERATIONS
-        ]
+        rule_values = self._build_rule_values(target_env, model_name, user)
+        op_results = []
+        readable = None
+        for operation, _label in OPERATIONS:
+            result, found = self._evaluate_operation(
+                target, model_name, operation, cap, readable)
+            if operation == 'read':
+                readable = found
+            op_results.append(result)
         verdict, blocking_rule_ids = self._evaluate_record(
-            target, rule_env, model)
+            target, model, op_results)
         read_result = op_results[0]
 
         try:
@@ -558,6 +662,12 @@ class RecordRuleTesterOp(models.TransientModel):
         string='Capped',
         help='Ticked when the count stopped at the cap: the real number is '
              'that value or more.')
+    record_result = fields.Selection(
+        [('yes', 'Yes'), ('no', 'No'), ('na', '-')], string='This Record',
+        default='na',
+        help='May the user perform this operation on the record of the Record '
+             'ID? Create concerns new records only.')
+    blocked_by = fields.Char(string='Decided By')
     note = fields.Char(string='Note')
 
 
@@ -570,7 +680,9 @@ class RecordRuleTesterRule(models.TransientModel):
         'record.rule.tester', string='Test', required=True, ondelete='cascade',
         index=True)
     sequence = fields.Integer(string='Sequence', default=10)
-    rule_id = fields.Many2one('ir.rule', string='Record Rule', ondelete='cascade')
+    rule_id = fields.Many2one(
+        compat.RULE_MODEL, string='Record Rule', ondelete='cascade')
+    rule_model = fields.Char(string='Model')
     rule_name = fields.Char(string='Rule')
     kind = fields.Selection(
         [('global', 'Global'), ('group', 'Group')], string='Kind',
@@ -588,9 +700,9 @@ class RecordRuleTesterRule(models.TransientModel):
         help="The tested user's groups this rule is attached to. Empty for a "
              'global rule, which applies to everybody.')
     blocks_record = fields.Boolean(
-        string='Hides the Record',
-        help='Ticked when this rule is one of those keeping the tested record '
-             'out of reach, as reported by Odoo itself.')
+        string='Blocks the Record',
+        help='Ticked when this rule is one of those refusing read, write or '
+             'delete on the tested record, as reported by Odoo itself.')
     perm_read = fields.Boolean(string='Read')
     perm_write = fields.Boolean(string='Write')
     perm_create = fields.Boolean(string='Create')

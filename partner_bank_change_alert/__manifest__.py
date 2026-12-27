@@ -2,7 +2,7 @@
 # Part of partner_bank_change_alert. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Partner Bank Change Alert',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.0.1',
     'summary': 'Chatter audit trail and instant notification when a partner bank account is added, changed or removed - the classic invoice-fraud blind spot.',
     'description': """
 Changed-bank-detail invoice fraud is the classic accounts-payable scam: an
@@ -17,8 +17,8 @@ masked to its last 4 characters - and notifies a configurable alert group
 Alerts are best-effort by design: a failure to notify is logged loudly but
 never blocks the underlying operation.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Accounting',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

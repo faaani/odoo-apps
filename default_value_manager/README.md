@@ -10,6 +10,7 @@ Somebody once used **Set Default** in developer mode. Odoo wrote a row in `ir.de
 - Filter by model, field, user, company or status — or search on the readable value itself. Group by model, field, user or company, and export.
 - Delete one entry with a confirmation, or several through the Action menu with a preview of exactly what goes.
 - Add a default without developer mode: the field must exist on the model and the value must be convertible to its type; the entry is written through Odoo's own `ir.default.set()`.
+- Values that cannot work are refused (such as NaN or a half-typed date), and so is one company's record for a default that other companies would get. A default for one company can only be set while working in it.
 - Restricted to the Administration / Settings group, and multi-company aware: an administrator restricted to some companies sees and deletes only those companies' defaults, plus the ones that apply to every company.
 
 ## Installation
@@ -31,9 +32,9 @@ Somebody once used **Set Default** in developer mode. Odoo wrote a row in `ir.de
 6. Group by Model, Field, User or Company (Status is a filter, not a group), or export the list, for a configuration review.
 
 ## Notes
-Deleting a default value only removes the pre-fill: records created earlier keep the value they were given, and no record, field or other setting is modified. The screen covers what Odoo stores in `ir.default`; defaults written in Python code (a field's `default=`) live in the source, not in the database, so they are not listed. The "Set a Default Value" screen accepts text, numbers, dates, booleans, selections and many2one fields — defaults on many2many, one2many, binary or reference fields are listed and can be deleted, but cannot be typed in there. Rendered values longer than 200 characters are shortened; the raw JSON is always available in its own column. Identical behavior on every supported series (14.0 – 19.0).
+Deleting a default value only removes the pre-fill: records created earlier keep the value they were given, and no record, field or other setting is modified. The screen covers what Odoo stores in `ir.default`; defaults written in Python code (a field's `default=`) live in the source, not in the database, so they are not listed. The "Set a Default Value" screen accepts text, numbers, dates, booleans, selections and many2one fields — defaults on many2many, one2many, binary or reference fields are listed and can be deleted, but cannot be typed in there. Rendered values longer than 200 characters are shortened; the raw JSON is always available in its own column.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

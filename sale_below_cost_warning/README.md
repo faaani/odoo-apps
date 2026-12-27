@@ -23,6 +23,8 @@ blocks the confirmation - depending on one setting.
   sells dozens.
 - **Optional zero-price flagging:** also flag lines with a zero unit price on
   products that have no cost configured.
+- **Fine unit prices:** compared with the decimals of the "Product Price" accuracy, not
+  only those of the currency.
 - Section and note lines are always ignored. Automated portal/online confirmations
   are never blocked. No new models.
 

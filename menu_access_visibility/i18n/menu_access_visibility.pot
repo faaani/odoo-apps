@@ -1025,3 +1025,11 @@ msgstr ""
 #, python-format
 msgid "nobody: no access control line grants read on it"
 msgstr ""
+
+#. module: menu_access_visibility
+#: code:addons/menu_access_visibility/wizard/menu_group_update.py:0
+#, python-format
+msgid ""
+"Warning: %s item(s) have no group today, so everybody can see them. After "
+"this change ONLY the members of the groups you picked will still see them."
+msgstr ""

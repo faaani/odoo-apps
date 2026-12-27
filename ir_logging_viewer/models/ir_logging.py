@@ -19,6 +19,8 @@ MAX_RETENTION_DAYS = 3650
 PREVIEW_LENGTH = 150
 # Batch size of the ORM deletion fallback (see _logging_viewer_delete).
 ORM_DELETE_BATCH = 1000
+# Far beyond any real log entry, and small enough for date arithmetic.
+MAX_CUTOFF_DAYS = 100000
 
 # ir_logging.level is a free Char. The database log handler writes the uppercase
 # python level name (INFO, WARNING, ERROR...) while an "Execute Python Code"
@@ -131,6 +133,11 @@ class IrLogging(models.Model):
         return self.env['ir.logging'].search_count(domain)
 
     @api.model
+    def _logging_viewer_cutoff(self, days):
+        """Entries created before this moment are older than ``days`` days."""
+        return fields.Datetime.now() - timedelta(days=min(days, MAX_CUTOFF_DAYS))
+
+    @api.model
     def _logging_viewer_gc(self):
         """Cron entry point: apply the configured retention window."""
         config = self._logging_viewer_retention()
@@ -154,8 +161,7 @@ class IrLogging(models.Model):
             days = 0
         if days < MIN_RETENTION_DAYS:
             raise UserError(_('The retention window must be at least one day.'))
-        cutoff = fields.Datetime.now() - timedelta(days=days)
-        return self._logging_viewer_delete(cutoff=cutoff)
+        return self._logging_viewer_delete(cutoff=self._logging_viewer_cutoff(days))
 
     @api.model
     def _logging_viewer_delete(self, cutoff=None):
