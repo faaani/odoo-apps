@@ -18,8 +18,8 @@
                     </group>
                     <p class="text-muted">
                         The expiry date is empty while the policy is off, for exempt
-                        users, and for the database administrator and portal users,
-                        who are never expired.
+                        users, for the database administrator, the only active administrator
+                        and portal users, who are never expired.
                     </p>
                 </page>
             </xpath>

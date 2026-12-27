@@ -34,8 +34,8 @@
       <li><b>Review everything you changed.</b> A dedicated <i>Customized Labels</i> screen lists
           every field you touched, with the original next to your value. Select rows and revert
           them all from the Actions menu.</li>
-      <li><b>Re-apply after an upgrade.</b> Upgrading the Odoo module that owns a field restores its
-          built-in label; one click puts your version back, because your value is stored too.</li>
+      <li><b>Stays after an upgrade.</b> Updating the Odoo module that owns a field writes its built-in
+          texts again; your label and tooltip are put back when the update finishes.</li>
       <li><b>No technical noise.</b> Bookkeeping columns (<code>create_uid</code>, <code>write_uid</code>,
           <code>create_date</code>, <code>write_date</code>, <code>display_name</code>, <code>id</code>
           and anything starting with an underscore) are hidden by default; removing one filter shows them.</li>
@@ -47,6 +47,7 @@
         <li>A label is <b>shared by every user of the database</b>. There is no per-user labelling.</li>
         <li>Labels and tooltips are <b>translatable</b>. You always edit the language of your own
             user session - the screen shows which one - and the other languages keep their own values.
+            A language with no text of its own shows the English one (on Odoo 14 and 15: the built-in one).
             To change a French label, switch your own user to French and edit it there.</li>
         <li>The screen is restricted to <b>Settings administrators</b> (<code>base.group_system</code>).</li>
         <li>Some views override a label in their own XML (<code>&lt;field name="x" string="..."/&gt;</code>).
@@ -61,31 +62,28 @@
       is read or modified.
     </p>
     <p>
-      Uninstalling removes the module's own table, but the labels you already applied stay applied -
-      uninstalling is not an undo. Reset what you want back to normal <i>before</i> uninstalling.
+      Uninstalling gives every field you changed its original label and tooltip back, then removes
+      the module's own table.
     </p>
 
     <h2 style="font-size: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">Screenshots</h2>
-
-    <p><b>1. The editor - fields of one model, with their label and tooltip</b><br/>
-       Bookkeeping columns are hidden; the customized row is highlighted and offers Reset.</p>
-    <img src="01-field-editor.png" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 6px;"
-         alt="List of Contact fields with editable label and tooltip columns"/>
-
-    <p style="margin-top: 28px;"><b>2. Everything you customized, with the originals</b><br/>
-       Reset or re-apply one row, or select many and use the Actions menu.</p>
-    <img src="02-customized-labels.png" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 6px;"
-         alt="Customized Labels screen listing original and custom labels per language"/>
-
-    <p style="margin-top: 28px;"><b>3. One field in detail</b><br/>
-       The language you are editing, the original values, and the Reset / Re-apply buttons.</p>
-    <img src="03-field-detail.png" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 6px;"
-         alt="Field detail form showing label, tooltip and the stored original values"/>
-
-    <p style="margin-top: 28px;"><b>4. The result, for every user</b><br/>
-       "Job Position" renamed to "Job Title" shows up on the contact form itself.</p>
-    <img src="04-contact-form.png" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 6px;"
-         alt="Contact form showing the renamed Job Title label"/>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Everyone sees the label Odoo ships" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Everyone sees the label Odoo ships</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="In Settings, type your label and tooltip" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">In Settings, type your label and tooltip</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="The form now says it your way" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The form now says it your way</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="Each change is listed. Reset it at any time" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Each change is listed. Reset it at any time</p>
+    </div>
 
     <h2 style="font-size: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">Installation</h2>
     <ol>
@@ -122,9 +120,10 @@
 
     <h2 style="font-size: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">Good to know / limitations</h2>
     <ul>
-      <li>Upgrading the Odoo module that <i>defines</i> a field rewrites that field's label and help
-          from its source code, which undoes your change. Nothing is lost: the customization stays
-          listed and <b>Re-apply</b> puts it back.</li>
+      <li>Updating a module writes its built-in labels again. Your changes are put back once all modules
+          have loaded; <b>Re-apply</b> does the same by hand, for example after reloading translations.</li>
+      <li>Some fields are borrowed from another model (a user's job position is the contact's). Change
+          those on the model that owns them: the editor names it.</li>
       <li>Emptying a tooltip removes your override for the language you are editing; the field then
           shows the tooltip Odoo ships with it. The other languages are never touched.</li>
       <li>Abstract models and models your user cannot read are refused with a clear message
@@ -149,8 +148,8 @@
       <p style="margin: 0;">
         Questions, bug reports or ideas:
         <a href="mailto:f.ashraf.dev1@gmail.com">f.ashraf.dev1@gmail.com</a><br/>
-        <span style="color: #64748b;">Author: Farhan Ashraf &middot; License: LGPL-3 &middot;
-        <a href="https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf">Farhan Ashraf on the Odoo Apps Store</a></span>
+        <span style="color: #64748b;">Author: Adminwell &middot; License: LGPL-3 &middot;
+        <a href="https://apps.odoo.com/apps/modules/browse?author=Adminwell">Adminwell on the Odoo Apps Store</a></span>
       </p>
     </div>
 

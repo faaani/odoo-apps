@@ -2,7 +2,7 @@
 # Part of failed_mail_alert. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Failed Email Alerts',
-    'version': '14.0.1.0.0',
+    'version': '14.0.1.0.1',
     'summary': 'Get warned by email when outgoing messages stop being delivered and pile up in the Odoo mail queue.',
     'description': """
 When SMTP credentials expire, a relay starts rejecting recipients or the mail
@@ -18,8 +18,8 @@ is force-sent in-process, because the mail queue itself is what is broken, and
 it is rate limited to at most one message per 24 hours so a broken relay cannot
 turn into an inbox flood.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

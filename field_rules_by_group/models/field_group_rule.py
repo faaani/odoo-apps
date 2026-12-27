@@ -12,7 +12,8 @@ class FieldGroupRule(models.Model):
     name = fields.Char(string='Rule', compute='_compute_name', store=True)
     model_id = fields.Many2one(
         'ir.model', string='Model', required=True, ondelete='cascade', index=True,
-        help='The rule applies to every form view of this model.')
+        domain="[('transient', '=', False)]",
+        help='The rule applies to the screens of this model.')
     model_name = fields.Char(
         related='model_id.model', string='Model Name', store=True, readonly=True)
     field_id = fields.Many2one(
@@ -28,20 +29,19 @@ class FieldGroupRule(models.Model):
              'Leave empty to apply the rule to every user.')
     readonly = fields.Boolean(
         string='Read-Only',
-        help='The field cannot be edited on the form, and writes by the '
-             'restricted users are also blocked server-side on create and '
-             'write. Writes performed by system/sudo flows (for example a '
-             'user editing their own preferences) are not blocked.')
+        help='The field cannot be edited on forms, lists and kanban cards, '
+             'and the server refuses writes by the restricted users (also '
+             'by import or API). Writes performed by system/sudo flows (for '
+             'example a user editing their own preferences) are not blocked.')
     invisible = fields.Boolean(
         string='Invisible',
-        help='Hides the field on form views only. The value remains '
-             'readable via API calls, exports, list/kanban views and '
-             'embedded subviews. It is a UI convenience, not an access '
-             'control.')
+        help='Hides the field on forms, lists and kanban cards. The value '
+             'remains readable via API calls, exports, search and reports. '
+             'It is a UI convenience, not an access control.')
     required = fields.Boolean(
         string='Required',
-        help='The form cannot be saved while the field is empty. '
-             'Enforced by the form only, not server-side.')
+        help='A form or editable list cannot be saved while the field is '
+             'empty. Not enforced server-side.')
     apply_to_admin = fields.Boolean(
         string='Apply to System Administrators', default=False,
         help='Off by default: administrators stay exempt so they can always '
@@ -79,6 +79,13 @@ class FieldGroupRule(models.Model):
 
     @api.constrains('model_id', 'field_id')
     def _check_field_model(self):
+        for rule in self:
+            model = self.env.get(rule.model_id.model)
+            if model is not None and (model._abstract or model._transient
+                                      or model._name == self._name):
+                raise ValidationError(_(
+                    'Field rules cannot restrict wizards, abstract models or '
+                    'the field rules themselves.'))
         # the view domain cannot stop RPC/CSV writes from pairing a field
         # with a foreign model; such a rule would then match by field NAME
         # on the wrong model
@@ -119,6 +126,25 @@ class FieldGroupRule(models.Model):
             'required': rule.required,
             'apply_to_admin': rule.apply_to_admin,
         } for rule in rules)
+
+    @api.model
+    @tools.ormcache()
+    def _get_ruled_models(self):
+        """Names of the models that have at least one active rule."""
+        return frozenset(self.sudo().search([]).mapped('model_name'))
+
+    @api.model
+    def _get_user_group_ids(self, uid):
+        """All groups of a user, implied ones included, cached."""
+        user = self.env['res.users'].sudo().browse(uid)
+        if hasattr(user, '_get_group_ids'):     # 18.0+
+            return user._get_group_ids()
+        return self._get_legacy_group_ids(uid)
+
+    @api.model
+    @tools.ormcache('uid')
+    def _get_legacy_group_ids(self, uid):
+        return tuple(self.env['res.users'].sudo().browse(uid).groups_id.ids)
 
     def _clear_rules_cache(self):
         registry = self.env.registry

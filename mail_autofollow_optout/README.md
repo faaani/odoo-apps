@@ -17,13 +17,15 @@ Odoo subscribes you as a follower of every record you comment on or get assigned
 
 ## Notes
 The preference suppresses **automatic** following only. If a colleague adds you
-explicitly through **Add Followers**, you really are added as a follower — that
-invitation email reaches you either way, so silently dropping the follow would
-be misleading. Clicking **Follow** yourself always works too.
+explicitly through **Add Followers**, you really are added as a follower.
+Clicking **Follow** yourself always works too.
 
-Identical behavior on every supported series (14.0 – 19.0).
+If you follow a parent record, such as a project, you still follow its new
+tasks. You still get the message telling you that a record was assigned to you.
+The preference covers following when you create, comment or are assigned; an app
+that adds you in a later step of its own may still do so.
 
-Free, LGPL-3, Odoo 14.0 – 19.0.
+Free, LGPL-3, Odoo 14.0 – 20.0.
 
 ## Support
 

@@ -71,18 +71,16 @@ class MailMail(models.Model):
     @api.model
     def _failed_alert_domain(self, config):
         """Messages that should have left the queue by now and have not."""
-        now = fields.Datetime.now()
-        cutoff = now - timedelta(minutes=config['age_minutes'])
+        cutoff = fields.Datetime.now() - timedelta(minutes=config['age_minutes'])
         return [
             ('state', 'in', STUCK_STATES),
             ('failed_alert_notice', '=', False),
             ('create_date', '<', cutoff),
-            # A mail deliberately queued for later is not stuck. This is the
-            # exact exclusion mail.mail.process_email_queue() applies, so the
-            # watchdog and the sender agree on what "due" means. Comparing a
-            # datetime works on both field types (Char <= 15.0, Datetime 16.0+).
+            # A mail queued for later only starts to age on its send date.
+            # Comparing a datetime works on both field types (Char <= 15.0,
+            # Datetime 16.0+).
             '|', ('scheduled_date', '=', False),
-            ('scheduled_date', '<=', now),
+            ('scheduled_date', '<', cutoff),
         ]
 
     @api.model
@@ -123,7 +121,7 @@ class MailMail(models.Model):
             sample = self.sudo().search(domain, order='create_date asc',
                                         limit=MAX_DETAIL_ROWS)
             if not self._failed_alert_notify_admins(count, sample, config):
-                # no alert was even built — do not burn the 24h window on it
+                # nothing left the server: keep the 24h window open and retry
                 return 0
             self.env['ir.config_parameter'].sudo().set_param(
                 PARAM_LAST_ALERT, fields.Datetime.to_string(fields.Datetime.now()))
@@ -141,8 +139,10 @@ class MailMail(models.Model):
         """One escaped HTML table row per stuck message."""
         rows = []
         for mail in sample:
-            recipients = mail.email_to or ', '.join(
-                [email for email in mail.recipient_ids.mapped('email') if email])
+            recipients = ', '.join([
+                email for email in
+                [mail.email_to, mail.email_cc] + mail.recipient_ids.mapped('email')
+                if email])
             reason = (mail.failure_reason or '').strip()
             reason = reason.splitlines()[0] if reason else _('Still queued, never sent')
             rows.append(
@@ -161,9 +161,8 @@ class MailMail(models.Model):
     def _failed_alert_notify_admins(self, count, sample, config):
         """Email every Settings administrator.
 
-        Returns True when an alert message was built and handed to the mail
-        server, False when there was nobody to warn. Delivery of the alert
-        itself can still fail — that is logged, loudly, because it is the one
+        Returns True only when the alert was sent, so the next run tries again
+        otherwise. A failed delivery is logged, loudly, because it is the one
         failure this module cannot report by email.
 
         Wrapped end to end: a notification problem must never propagate out of
@@ -207,13 +206,22 @@ class MailMail(models.Model):
                 self._failed_alert_summary_rows(sample), footer)
             # auto_delete stays False on purpose: this alert is the audit trail
             # of an outage, and force-sending it may well fail too.
-            alert = self.sudo().create({
+            vals = {
                 'subject': _('Odoo alert: outgoing emails are failing'),
                 'email_to': ','.join(admins.mapped('email')),
                 'body_html': html,
                 'auto_delete': False,
                 'failed_alert_notice': True,
-            })
+            }
+            # reuse an alert that never left, so retries do not pile up copies
+            alert = self.sudo().search([
+                ('failed_alert_notice', '=', True),
+                ('state', '!=', 'sent'),
+            ], limit=1)
+            if alert:
+                alert.write(dict(vals, state='outgoing', failure_reason=False))
+            else:
+                alert = alert.create(vals)
             # Force send: the queue cron is exactly what cannot be trusted here,
             # so the alert leaves within this very transaction.
             alert.send(raise_exception=False)
@@ -225,6 +233,7 @@ class MailMail(models.Model):
                     'delivered (%s). Outgoing mail is down — check the mail '
                     'server configuration.',
                     alert.failure_reason or alert.state)
+                return False
             return True
         except Exception:  # noqa: BLE001 — notification failure must not fail the cron
             _logger.exception('Failed email alert notification failed.')

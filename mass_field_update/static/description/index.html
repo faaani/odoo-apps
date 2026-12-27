@@ -5,12 +5,12 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Changing a single field on three hundred records means three hundred clicks &mdash; or an export/import round trip that touches columns you never meant to touch. This module adds an <strong>Update a Field</strong> action to the list view: select the records, pick the field, enter the value, see how many records will really change, confirm, and apply.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">What it does</h2>
     <ul style="font-size: 15px; line-height: 1.7;">
         <li><strong>Works on any model</strong> &mdash; the list of fields is built from the model you are looking at, and the input matches the field: a text box, a number, a date picker, a checkbox, a dropdown for selection fields, a record picker for many2one fields.</li>
-        <li><strong>Preview before you commit</strong> &mdash; the wizard counts the records that will actually change, the ones that already carry the value, the ones you cannot see and the ones that have been deleted meanwhile.</li>
+        <li><strong>Preview before you commit</strong> &mdash; the wizard counts the records that will actually change, the ones you may not edit, the ones that already carry the value, the ones you cannot see and the ones that have been deleted meanwhile.</li>
         <li><strong>An explicit confirmation step</strong> &mdash; the model, the field, its technical name, the new value and the record count are shown on their own screen. Nothing is written before you press Apply, and the server refuses to apply a change that was not confirmed.</li>
         <li><strong>A report you can act on</strong> &mdash; updated / skipped / failed, with the reason for every skip and the error message of every failure, naming the records concerned.</li>
         <li><strong>Clear a field on purpose</strong> &mdash; emptying a field is a separate tick box, never something you can do by leaving an input blank. Required fields are refused.</li>
@@ -21,6 +21,7 @@
         <li><strong>Only writable fields are offered</strong> &mdash; read-only fields, computed fields Odoo itself does not let you edit, non-stored fields, related and delegated fields (they would write on another record than the one you selected) and Odoo's own bookkeeping columns (<code>id</code>, <code>create_uid</code>, <code>create_date</code>, <code>write_uid</code>, <code>write_date</code>) never appear in the list.</li>
         <li><strong>Never the archive flag</strong> &mdash; <code>active</code> is excluded on every model: archiving has its own, reversible tools.</li>
         <li><strong>Never a credential</strong> &mdash; the user login, and any field whose name looks like a password, a secret, a token or an API key, is refused on every model.</li>
+        <li><strong>Only what you confirmed</strong> &mdash; payment and journal entry states are never offered, Apply writes only the field and value shown on the confirmation screen, and dates and times are shown in your own time zone.</li>
         <li><strong>The field is validated again at apply time</strong> &mdash; against the model, against the field catalogue and against your own access rights, so a field name forged over RPC is refused rather than written.</li>
         <li><strong>The target cannot be moved</strong> &mdash; the model and the selected records are captured when the wizard opens and cannot be re-pointed afterwards, so what you confirmed is what gets written. A record chosen as a many2one value must exist and be readable by you.</li>
         <li><strong>Your access rights are respected</strong> &mdash; the update runs as you, never with elevated privileges. Records you may not see are skipped and counted; records you may not write are skipped, named and counted.</li>
@@ -30,21 +31,22 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-actions-menu.png" alt="Update a Field in the Actions menu" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the records, then choose Actions &rarr; Update a Field.</p>
+        <img src="screen-1.png" alt="Tick the records, then Actions, Update a Field" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick the records, then Actions, Update a Field</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-choose-field.png" alt="Choosing the field and the value" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick the field, enter the value, and read how many records will really change.</p>
+        <img src="screen-2.png" alt="Pick a field and a value: see what will change" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick a field and a value: see what will change</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-confirm.png" alt="The confirmation step" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Nothing is written before this screen: model, field, technical name, value and count.</p>
+        <img src="screen-3.png" alt="Confirm the field, the value and the count" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Confirm the field, the value and the count</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-result.png" alt="The result report" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">A real run: two records updated, two skipped because the user may not edit them, one refused by a model constraint &mdash; each with its reason.</p>
+        <img src="screen-4.png" alt="One contact was locked: skipped and named" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">One contact was locked: skipped and named</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Installation</h2>
@@ -56,7 +58,7 @@
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Configuration</h2>
     <ol style="font-size: 15px; line-height: 1.7;">
         <li>None. The action is available immediately on <strong>Contacts</strong>, for users with Settings access.</li>
-        <li>To offer it on another model, a technical user opens <strong>Settings &rarr; Technical &rarr; Actions &rarr; Window Actions</strong>, edits <em>Update a Field</em> and adds that model to the action bindings. The wizard itself already works on any model.</li>
+        <li>To offer it on another model (developer mode), go to Settings &rarr; Technical &rarr; Server Actions &rarr; New, pick the model, choose <em>Execute Code</em>, enter <code>action = env['ir.actions.act_window']._for_xml_id('mass_field_update.action_mass_field_update_wizard')</code>, save, then press <em>Create Contextual Action</em>. The wizard itself already works on any model.</li>
     </ol>
 
     <h2 style="border-bottom: 2px solid #4fc3a1; padding-bottom: 6px;">Usage</h2>

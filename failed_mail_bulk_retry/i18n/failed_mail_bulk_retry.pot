@@ -198,7 +198,6 @@ msgid "Failed Email To Retry"
 msgstr ""
 
 #. module: failed_mail_bulk_retry
-#: model:ir.model.fields,field_description:failed_mail_bulk_retry.field_failed_mail_retry_wizard__failed_total
 #: model:ir.model.fields,field_description:failed_mail_bulk_retry.field_failed_mail_retry_wizard__line_ids
 #: model_terms:ir.ui.view,arch_db:failed_mail_bulk_retry.failed_mail_retry_wizard_view_form
 msgid "Failed Messages"
@@ -596,4 +595,9 @@ msgid ""
 "Your selection was larger than %(cap)s messages: %(dropped)s of them were "
 "left out. Use Settings > Retry Failed Emails to work through the whole queue"
 " instead."
+msgstr ""
+
+#. module: failed_mail_bulk_retry
+#: model:ir.model.fields,field_description:failed_mail_bulk_retry.field_failed_mail_retry_wizard__failed_total
+msgid "Total Failed"
 msgstr ""

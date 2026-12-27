@@ -8,8 +8,7 @@
     </div>
 
     <p style="font-size: 15px; line-height: 1.6; margin-top: 24px;">
-        Automatic lead distribution is an Enterprise-only feature in standard Odoo.
-        This module adds a simple, fair alternative: tick a <b>Round Robin</b> checkbox
+        This module adds a simple, fair way to distribute leads: tick a <b>Round Robin</b> checkbox
         on any sales team and every new lead or opportunity created on that team
         <i>without</i> a salesperson is assigned to the team members in strict rotation
         &mdash; first member, second member, third member, then back to the first.
@@ -22,23 +21,31 @@
         <li><b>Multi-company safe</b> &mdash; rotation only picks members allowed in the lead's company.</li>
         <li><b>Hourly catch-up cron</b> &mdash; sweeps leads that ended up unassigned anyway (capped at 500 per run, a failure on one team never blocks the others).</li>
         <li><b>Respects manual choices</b> &mdash; a lead created with a salesperson is never touched, and nothing is ever <i>re</i>assigned.</li>
-        <li><b>Skips archived users</b> &mdash; deactivated members simply drop out of the rotation.</li>
+        <li><b>Skips archived and paused members</b> &mdash; archived users, and members paused for assignment in Odoo (skip/pause auto assignment or capacity 0, Odoo 15+), get no turn.</li>
         <li>No new models, no extra permissions, depends on <code>crm</code> only.</li>
     </ul>
 
     <h2 style="border-bottom: 2px solid #303f9f; padding-bottom: 6px; font-size: 22px;">Screenshots</h2>
-
-    <div style="text-align: center; margin: 18px 0;">
-        <img src="01-team-round-robin.png" alt="Round Robin checkbox on the sales team form" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-        <p style="color: #555; font-size: 13px;">One checkbox on the sales team form &mdash; the last round-robin assignee is shown next to the team leader.</p>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-1.png" alt="Four leads have no salesperson" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Four leads have no salesperson</p>
     </div>
-    <div style="text-align: center; margin: 18px 0;">
-        <img src="02-leads-before.png" alt="Unassigned leads before the catch-up run" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-        <p style="color: #555; font-size: 13px;">Before: leads arrived with no salesperson.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-2.png" alt="Tick Round Robin on the sales team" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Tick Round Robin on the sales team</p>
     </div>
-    <div style="text-align: center; margin: 18px 0;">
-        <img src="03-leads-after.png" alt="Leads fairly distributed over the team members" style="max-width: 100%; border: 1px solid #ddd; border-radius: 6px;"/>
-        <p style="color: #555; font-size: 13px;">After: the same leads, distributed over the team members in strict rotation.</p>
+    <div style="margin: 18px 0;">
+        <img src="screen-3.png" alt="The hourly job hands them out in turn" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The hourly job hands them out in turn</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-4.png" alt="New leads get the next person at once" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">New leads get the next person at once</p>
+    </div>
+    <div style="margin: 18px 0;">
+        <img src="screen-5.png" alt="The team shows who had the last turn" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The team shows who had the last turn</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #303f9f; padding-bottom: 6px; font-size: 22px;">Installation</h2>
@@ -68,8 +75,7 @@
     <h2 style="border-bottom: 2px solid #303f9f; padding-bottom: 6px; font-size: 22px;">Limitations (honest ones)</h2>
     <ul style="font-size: 15px; line-height: 1.8;">
         <li>This is a <b>simple fair rotation</b> &mdash; not the weighted, capacity-based,
-            domain-filtered assignment of Odoo Enterprise or the probabilistic
-            <i>Rule-Based Assignment</i> built into newer Community versions. It is meant to be
+            domain-filtered <i>Rule-Based Assignment</i> built into Odoo 15 and later. It is meant to be
             predictable and zero-config instead.</li>
         <li>It <b>never reassigns</b> a lead that already has a salesperson &mdash; manual choices always win.</li>
         <li>Rotation order is fixed (member creation order); it is not configurable.</li>
@@ -78,8 +84,7 @@
         <li>If you also enable Odoo's own opt-in Rule-Based Assignment (Community 15.0+) on a team,
             the catch-up cron leaves that team to Odoo to avoid competing assignments;
             creation-time rotation still applies.</li>
-        <li>If the member the pointer references leaves the team, the rotation restarts at the
-            first member.</li>
+        <li>To pause one member, switch on Rule-Based Assignment in the CRM settings (manual is enough) to see the pause setting on the team member; time off is not checked. On a team without a company whose members are allowed in different companies, equal shares are not guaranteed.</li>
         <li>On Odoo 19, email-gateway leads on a round-robin team with <i>no</i> members are
             assigned to the team leader by Odoo itself, not left unassigned.</li>
     </ul>

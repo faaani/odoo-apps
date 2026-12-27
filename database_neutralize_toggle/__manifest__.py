@@ -2,7 +2,7 @@
 # Part of database_neutralize_toggle. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Sandbox Mode - Database Neutralize Toggle',
-    'version': '14.0.1.0.0',
+    'version': '14.0.1.0.1',
     'summary': 'Reversible one-click neutralize: switch off every mail server and scheduled action on a restored copy, with a warning banner.',
     'description': """
 A production database restored for testing keeps sending real emails and
@@ -17,12 +17,11 @@ the web client. Turning it off restores the exact previous active flags -
 servers or crons that were already disabled before stay disabled.
 
 Limitations, stated plainly: it deactivates ALL scheduled actions with no
-exceptions; it cannot block mail sent through a local sendmail binary when
-no outgoing server record is used; it does not touch payment providers,
-webhooks or any other outbound integration.
+exceptions; it does not touch payment providers, webhooks or any other
+outbound integration.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

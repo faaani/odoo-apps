@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of duplicate_attachment_cleaner. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
+import hashlib
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, MissingError, UserError
 
@@ -12,6 +14,18 @@ EXCLUDED_MODELS = ('ir.ui.view', 'ir.asset', 'ir.actions.report', 'ir.module.mod
 MAX_LISTED_GROUPS = 1000
 # Attachments are deleted in slices of this size.
 UNLINK_BATCH = 200
+
+# Ways an attachment id is written inside text (PostgreSQL regular expressions).
+LINK_PATTERN = (
+    r'(?:/web/(?:image|content)/(?:ir\.attachment/)?'
+    r'|/web/(?:image|content)\?[^"\'\s<>\\]*id='
+    r'|/website/image/ir\.attachment/'
+    r'|/(?:web|html)_editor/image_shape/'
+    r'|/mail/(?:attachment|image)/'
+    r'|data-(?:attachment|original)-id=\\?["\']'
+    r'|ir\.attachment,)([0-9]+)')
+LINK_HINT = (r'/web/|/website/|_editor/|/mail/|data-attachment-id|data-original-id'
+             r'|ir\.attachment,')
 
 # Aggregate over the checksum column; the attachment table itself is never
 # browsed. Only the groups that end up on screen are read back.
@@ -90,12 +104,11 @@ class DuplicateAttachmentScan(models.TransientModel):
         [('record', 'Same record only (recommended)'),
          ('global', 'Anywhere in the database')],
         string='Look For', default='record', required=True,
-        help='Same record only: the same file attached several times to the '
-             'same record. Removing the extra copies leaves every record with '
-             'its file.\n'
-             'Anywhere in the database: identical files wherever they are. Only '
-             'one copy survives for the whole database, so the other records '
-             'lose their link to the file.')
+        help='Same record only: groups the same file attached several times to '
+             'the same record.\n'
+             'Anywhere in the database: also shows identical files on different '
+             'records.\n'
+             'With both, clean-up keeps one copy on every record that has the file.')
     min_size_kb = fields.Integer(
         string='Ignore Files Smaller Than (KB)', default=0,
         help='Files below this size are skipped. Leave 0 to look at every attachment.')
@@ -107,9 +120,9 @@ class DuplicateAttachmentScan(models.TransientModel):
         'duplicate.attachment.group', 'scan_id', string='Duplicate Files Found')
     group_count = fields.Integer(string='Duplicate Groups', readonly=True)
     listed_count = fields.Integer(string='Groups Listed', readonly=True)
-    redundant_count = fields.Integer(string='Redundant Copies', readonly=True)
+    redundant_count = fields.Integer(string='Extra Copies Found', readonly=True)
     wasted_bytes = fields.Float(string='Redundant Bytes', digits=(16, 0), readonly=True)
-    wasted_display = fields.Char(string='Space In Redundant Copies', readonly=True)
+    wasted_display = fields.Char(string='Space In Extra Copies', readonly=True)
     cleanup_message = fields.Char(string='Last Clean-up', readonly=True)
 
     # ------------------------------------------------------------------
@@ -203,29 +216,196 @@ class DuplicateAttachmentScan(models.TransientModel):
         for attachment in records:
             group = (attachment.checksum,) + self._group_key(attachment, scope)
             grouped.setdefault(group, []).append(attachment)
+        used = self._used_ids(records)
 
         values = []
         for checksum, res_model, res_id in keys:
             copies = grouped.get((checksum, res_model or '', res_id or 0)) or []
             if len(copies) < 2:
                 continue
-            keeper = copies[0]
+            plan = self._removal_plan(copies, used)
+            removable = sum(len(extra) for _keeper, extra in plan)
+            removed_ids = {a.id for _keeper, extra in plan for a in extra}
+            keeper = next(a for a in copies if a.id not in removed_ids)
             size = keeper.file_size or 0
             values.append({
+                'scope': scope,
                 'checksum': checksum,
                 'res_model': res_model or False,
                 'res_id': res_id or 0,
                 'file_name': keeper.name or _('Unnamed'),
                 'file_size': float(size),
                 'copy_count': len(copies),
+                'removable_count': removable,
                 'wasted_bytes': float(size * (len(copies) - 1)),
                 'wasted_display': format_bytes(size * (len(copies) - 1)),
                 'location_summary': self._location_summary(copies),
                 'keep_attachment_id': keeper.id,
                 'keep_date': keeper.create_date,
-                'selected': True,
+                'selected': bool(removable),
             })
         return values
+
+    # ------------------------------------------------------------------
+    # what may go
+    # ------------------------------------------------------------------
+    @api.model
+    def _flush_all(self):
+        """Pending ORM writes must reach the tables before they are read in SQL."""
+        if hasattr(self.env, 'flush_all'):
+            self.env.flush_all()
+        else:  # 14.0/15.0
+            self.env['base'].flush()
+
+    @api.model
+    def _used_ids(self, attachments):
+        """Ids among ``attachments`` that must stay because something uses them."""
+        attachments = attachments.sudo()
+        ids = tuple(attachments.ids)
+        if not ids:
+            return set()
+        self._flush_all()
+        cr = self.env.cr
+        # not on a record, shared by link or published: we cannot know who uses it
+        used = {a.id for a in attachments
+                if not a.res_model or not a.res_id or a.public or a.access_token
+                or a.url or a.type != 'binary'}
+
+        # every real link: message attachments, mail templates, documents,
+        # main attachment, any Many2one / Many2many of any module
+        cr.execute("""
+            SELECT t.relname, a.attname
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid = c.conrelid
+              JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+             WHERE c.contype = 'f'
+               AND c.confrelid = 'ir_attachment'::regclass
+               AND t.relname NOT LIKE 'duplicate_attachment%%'
+        """)
+        for table, column in cr.fetchall():
+            cr.execute('SELECT "%s" FROM "%s" WHERE "%s" IN %%s' % (column, table, column),
+                       [ids])
+            used.update(row[0] for row in cr.fetchall())
+
+        # records about an attachment, and attachments shipped as module data
+        cr.execute("SELECT res_id FROM ir_attachment "
+                   "WHERE res_model = 'ir.attachment' AND res_id IN %s", [ids])
+        used.update(row[0] for row in cr.fetchall())
+        cr.execute("SELECT res_id FROM ir_model_data "
+                   "WHERE model = 'ir.attachment' AND res_id IN %s", [ids])
+        used.update(row[0] for row in cr.fetchall())
+
+        used.update(self._ids_written_in_text())
+        used.update(self._ids_in_json_fields())
+        return used.intersection(ids)
+
+    @api.model
+    def _ids_written_in_text(self):
+        """Attachment ids written inside text: links and images in website pages,
+        email templates, descriptions and messages, and reference fields."""
+        cr = self.env.cr
+        cr.execute("""
+            SELECT c.table_name, array_agg(c.column_name::text)
+              FROM information_schema.columns c
+              JOIN information_schema.tables t
+                ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+             WHERE c.table_schema = current_schema()
+               AND t.table_type = 'BASE TABLE'
+               AND c.data_type IN ('text', 'character varying', 'json', 'jsonb')
+          GROUP BY c.table_name
+        """)
+        found = set()
+        for table, columns in cr.fetchall():
+            # a PostgreSQL function takes at most 100 arguments
+            for start in range(0, len(columns), 90):
+                text = "concat_ws(' ', %s)" % ', '.join(
+                    '"%s"::text' % col for col in columns[start:start + 90])
+                cr.execute(
+                    'SELECT DISTINCT m[1] FROM "%s" '
+                    'CROSS JOIN LATERAL regexp_matches(%s, %%s, \'g\') AS m '
+                    'WHERE %s ~ %%s' % (table, text, text),
+                    [LINK_PATTERN, LINK_HINT])
+                found.update(int(row[0]) for row in cr.fetchall() if len(row[0]) < 10)
+        return found
+
+    @api.model
+    def _ids_in_json_fields(self):
+        """Links that have no database constraint: company-dependent fields and
+        properties."""
+        columns = []
+        definitions = []
+        properties = []
+        for model_name in self.env.registry:
+            model = self.env[model_name]
+            if model._abstract or not model._auto:
+                continue
+            for field in model._fields.values():
+                if not field.store:
+                    continue
+                column = (model._table, field.name)
+                if field.type == 'many2one' and field.comodel_name == 'ir.attachment' \
+                        and getattr(field, 'company_dependent', False):
+                    columns.append(column)
+                elif field.type == 'properties':
+                    properties.append(column)
+                elif field.type == 'properties_definition':
+                    definitions.append(column)
+        cr = self.env.cr
+        cr.execute("SELECT table_name, column_name FROM information_schema.columns "
+                   "WHERE table_schema = current_schema() AND data_type = 'jsonb'")
+        existing = set(cr.fetchall())
+        for table, column in definitions:
+            if (table, column) in existing:
+                cr.execute('SELECT 1 FROM "%s" WHERE "%s"::text LIKE %%s LIMIT 1'
+                           % (table, column), ['%"ir.attachment"%'])
+                if cr.fetchone():
+                    columns += properties
+                    break
+        found = set()
+        for table, column in columns:
+            if (table, column) in existing:
+                cr.execute(
+                    'SELECT DISTINCT m[1] FROM "%s" CROSS JOIN LATERAL '
+                    'regexp_matches("%s"::text, \'[:, \\[]([0-9]{1,9})\\M\', \'g\') AS m'
+                    % (table, column))
+                found.update(int(row[0]) for row in cr.fetchall())
+        return found
+
+    @api.model
+    def _removal_plan(self, copies, used):
+        """[(copy that stays, copies that may go)] for copies of one checksum.
+
+        Copies are interchangeable only on the same record, for the same company,
+        with the same name and description. Whatever is in ``used`` stays.
+        """
+        same = {}
+        for attachment in copies:
+            if attachment.res_model and attachment.res_id:
+                key = (attachment.res_model, attachment.res_id, attachment.company_id.id,
+                       attachment.name, attachment.description or '')
+                same.setdefault(key, []).append(attachment)
+        plan = []
+        for group in same.values():
+            keeper = next((a for a in group if a.id in used), group[0])
+            extra = [a for a in group if a.id != keeper.id and a.id not in used]
+            if extra:
+                plan.append((keeper, extra))
+        return plan
+
+    @api.model
+    def _file_bytes(self, attachment):
+        """The stored bytes of one attachment, b'' when they cannot be read."""
+        record = self.env['ir.attachment'].sudo().browse(attachment.id)
+        try:
+            data = record.raw
+            data = getattr(data, 'content', data) or b''  # 20.0 wraps the bytes
+        except OSError:
+            return b''
+        if hasattr(record, 'invalidate_recordset'):
+            record.invalidate_recordset(['raw', 'db_datas'])
+        else:  # 14.0/15.0
+            record.invalidate_cache(['raw', 'db_datas'], record.ids)
+        return bytes(data)
 
     @api.model
     def _location_summary(self, copies):
@@ -273,18 +453,20 @@ class DuplicateAttachmentScan(models.TransientModel):
         copies = self.env['ir.attachment'].sudo().search(
             self._attachment_domain() + [('checksum', '=', line.checksum)],
             order='create_date asc, id asc')
+        # the scope the line was scanned with, not what the form says now
         key = (line.res_model or '', line.res_id or 0)
         return copies.filtered(
-            lambda a: self._group_key(a, self.scope) == key
+            lambda a: self._group_key(a, line.scope) == key
             and a.checksum == line.checksum
             and not a.res_field
             and a.res_model not in EXCLUDED_MODELS)
 
     def _perform_cleanup(self):
-        """Remove the redundant copies of the ticked groups, keeping the oldest.
+        """Remove the extra copies of the ticked groups.
 
-        Everything is recomputed from the live table; the scan result only says
-        which groups the user confirmed.
+        Everything is recomputed from the live tables; the scan result only says
+        which groups the user confirmed. A copy goes only when another one with
+        the very same bytes stays on the same record.
         """
         self.ensure_one()
         self._check_cleanup_rights()
@@ -293,48 +475,60 @@ class DuplicateAttachmentScan(models.TransientModel):
             raise UserError(_('Tick at least one duplicate group to clean up.'))
 
         Attachment = self.env['ir.attachment']
-        removed = groups = skipped = vanished = 0
-        freed = 0.0
-        for line in lines:
-            copies = self._group_copies(line)
-            if len(copies) < 2:
-                continue  # already cleaned up, or the file is unique again
-            keeper = copies[0]
-            duplicates = (copies[1:] - keeper).exists()
-            if not duplicates:
-                continue
-            size = keeper.file_size or 0
-            count = len(duplicates)
-            try:
-                with self.env.cr.savepoint():
-                    # no sudo: the standard ir.attachment access checks apply
-                    for index in range(0, count, UNLINK_BATCH):
-                        batch = duplicates.ids[index:index + UNLINK_BATCH]
-                        Attachment.browse(batch).unlink()
-            except AccessError:
-                skipped += 1
-                continue
-            except MissingError:
-                # somebody else deleted a copy while we were working
-                vanished += 1
-                continue
-            if not keeper.exists():
-                raise UserError(_('Aborted: the copy to keep disappeared for "%s".')
-                                % (line.file_name or ''))
-            removed += count
-            freed += size * count
-            groups += 1
+        found = [(line, self._group_copies(line)) for line in lines]
+        everything = Attachment.sudo().browse(
+            [a.id for _line, copies in found for a in copies])
+        used = self._used_ids(everything)
 
-        message = _('%(removed)s duplicate copy(ies) removed from %(groups)s group(s), '
-                    '%(freed)s of redundant data. One copy of every file was kept.') % {
+        removed = groups = skipped = vanished = unverified = 0
+        freed = 0.0
+        for line, copies in found:
+            done = 0
+            for keeper, extra in self._removal_plan(copies.exists(), used):
+                data = self._file_bytes(keeper)
+                if not data or hashlib.sha1(data).hexdigest() != line.checksum:
+                    unverified += len(extra)
+                    continue
+                same = [a.id for a in extra if self._file_bytes(a) == data]
+                unverified += len(extra) - len(same)
+                if not same:
+                    continue
+                size = keeper.file_size or 0
+                try:
+                    with self.env.cr.savepoint():
+                        # no sudo: the standard ir.attachment access checks apply
+                        for index in range(0, len(same), UNLINK_BATCH):
+                            Attachment.browse(same[index:index + UNLINK_BATCH]).unlink()
+                except MissingError:
+                    # somebody else deleted a copy while we were working
+                    vanished += 1
+                    continue
+                except UserError:
+                    # access rights, or a rule such as the accounting audit trail
+                    skipped += 1
+                    continue
+                if not keeper.exists():
+                    raise UserError(_('Aborted: the copy to keep disappeared for "%s".')
+                                    % (line.file_name or ''))
+                done += len(same)
+                freed += size * len(same)
+            removed += done
+            groups += bool(done)
+
+        message = _('%(removed)s extra copy(ies) removed from %(groups)s group(s), '
+                    '%(freed)s of redundant data. One copy stays on every record.') % {
             'removed': removed, 'groups': groups, 'freed': format_bytes(freed)}
         if skipped:
             message += ' ' + _(
-                '%s group(s) were left alone for lack of access rights.') % skipped
+                '%s set(s) of copies were left alone: Odoo did not allow the deletion.') % skipped
         if vanished:
             message += ' ' + _(
-                '%s group(s) changed during the clean-up and were left alone; '
+                '%s set(s) of copies changed during the clean-up and were left alone; '
                 'run the scan again.') % vanished
+        if unverified:
+            message += ' ' + _(
+                '%s copy(ies) were kept because the file contents could not be '
+                'confirmed as identical.') % unverified
         self._run_scan()
         self.cleanup_message = message
         return message
@@ -360,15 +554,17 @@ class DuplicateAttachmentGroup(models.TransientModel):
     scan_id = fields.Many2one(
         'duplicate.attachment.scan', string='Scan', required=True, ondelete='cascade')
     selected = fields.Boolean(string='Clean Up', default=True)
+    scope = fields.Char(string='Scanned As', readonly=True)
     checksum = fields.Char(string='Checksum', readonly=True)
     res_model = fields.Char(string='Model', readonly=True)
     res_id = fields.Integer(string='Record ID', readonly=True)
     file_name = fields.Char(string='File', readonly=True)
     file_size = fields.Float(string='Size Of One Copy', digits=(16, 0), readonly=True)
     copy_count = fields.Integer(string='Copies', readonly=True)
+    removable_count = fields.Integer(string='Remove', readonly=True)
     wasted_bytes = fields.Float(string='Redundant Bytes', digits=(16, 0), readonly=True)
     wasted_display = fields.Char(string='Redundant Space', readonly=True)
     location_summary = fields.Char(string='Attached To', readonly=True)
     keep_attachment_id = fields.Many2one(
         'ir.attachment', string='Copy Kept', readonly=True, ondelete='set null')
-    keep_date = fields.Datetime(string='Oldest Copy', readonly=True)
+    keep_date = fields.Datetime(string='Kept Copy Date', readonly=True)

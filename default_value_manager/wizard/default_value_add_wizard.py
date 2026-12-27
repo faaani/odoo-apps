@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 # Part of default_value_manager. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
+import math
+from datetime import datetime
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -64,6 +67,7 @@ class DefaultValueAddWizard(models.TransientModel):
     )
     company_id = fields.Many2one(
         'res.company', string='Company', ondelete='cascade',
+        domain=lambda self: [('id', 'in', self.env.companies.ids)],
         help='The only company this default will apply to.',
     )
     condition = fields.Char(
@@ -110,12 +114,14 @@ class DefaultValueAddWizard(models.TransientModel):
     def _compute_existing_warning(self):
         for wizard in self:
             wizard.existing_warning = False
-            if not wizard.field_id:
+            company_id = wizard._target_company_id()
+            if not wizard.field_id or (
+                    company_id and company_id not in self.env.companies.ids):
                 continue
             existing = self.env['ir.default'].search([
                 ('field_id', '=', wizard.field_id.id),
                 ('user_id', '=', wizard._target_user_id()),
-                ('company_id', '=', wizard._target_company_id()),
+                ('company_id', '=', company_id),
                 ('condition', '=', wizard.condition or False),
             ], limit=1)
             if existing:
@@ -189,7 +195,7 @@ class DefaultValueAddWizard(models.TransientModel):
             if not record:
                 raise UserError(_('There is no %(model)s record with id %(id)s.',
                                   model=comodel, id=text))
-            return record.id
+            return self._check_target_company(record)
         matches = target.name_search(text, operator='=', limit=MANY2ONE_SUGGESTIONS + 1)
         if not matches:
             matches = target.name_search(text, operator='ilike', limit=MANY2ONE_SUGGESTIONS + 1)
@@ -203,7 +209,20 @@ class DefaultValueAddWizard(models.TransientModel):
                 'Type the exact name, or the database id of the one you want.',
                 model=comodel, value=text,
                 candidates=', '.join(name for _id, name in matches[:MANY2ONE_SUGGESTIONS])))
-        return matches[0][0]
+        return self._check_target_company(target.browse(matches[0][0]))
+
+    def _check_target_company(self, record):
+        """Refuse a record of one company for a default that reaches others."""
+        # the company of a user is only their current one, not a restriction
+        if record._name != 'res.users' and 'company_id' in record._fields:
+            owner = record.sudo().company_id
+            if (owner and owner.id != self._target_company_id()
+                    and self.env['res.company'].sudo().search_count([]) > 1):
+                raise UserError(_(
+                    '"%(record)s" belongs to the company %(company)s. Choose '
+                    '"One company" and pick %(company)s, or another record.',
+                    record=record.display_name, company=owner.display_name))
+        return record.id
 
     def _coerce_value(self, field):
         """The typed value to hand over to ir.default.set()."""
@@ -223,12 +242,16 @@ class DefaultValueAddWizard(models.TransientModel):
                 raise UserError(_('"%s" is not a whole number.', text))
         if ttype in ('float', 'monetary'):
             try:
-                return float(text)
+                number = float(text)
+                if not math.isfinite(number):
+                    raise ValueError(text)
+                return number
             except ValueError:
                 raise UserError(_('"%s" is not a number. Use a dot as decimal separator.', text))
         if ttype == 'date':
             try:
-                return fields.Date.to_string(fields.Date.to_date(text))
+                # Date.to_date() silently cuts off whatever follows the day
+                return fields.Date.to_string(datetime.strptime(text, '%Y-%m-%d').date())
             except (ValueError, TypeError):
                 raise UserError(_('"%s" is not a date. Use the YYYY-MM-DD format.', text))
         if ttype == 'datetime':
@@ -263,6 +286,10 @@ class DefaultValueAddWizard(models.TransientModel):
             raise UserError(_('Pick the user this default applies to.'))
         if self.scope_company == 'company' and not self.company_id:
             raise UserError(_('Pick the company this default applies to.'))
+        if self._target_company_id() and self.company_id not in self.env.companies:
+            raise UserError(_(
+                'You can only set a default for a company you are working in. '
+                'Switch to %s first.', self.company_id.sudo().display_name))
         value = self._coerce_value(field)
         # ir.default.set() is the supported entry point: it re-validates the
         # value against the field, replaces an existing entry for the same

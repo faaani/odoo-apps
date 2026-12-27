@@ -2,7 +2,7 @@
 # Part of external_id_manager. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'External ID Manager',
-    'version': '14.0.1.0.0',
+    'version': '14.0.1.0.1',
     'summary': 'Search external IDs (XML IDs) by module, model, name or target record, and spot broken references.',
     'description': """
 External IDs (ir.model.data) drive imports, data files and env.ref(), but the
@@ -30,8 +30,8 @@ a duplicate record instead of updating the existing one.
 Record names are resolved in bulk, grouped per model - one existence query and
 one name query per model, never one query per line.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Tools',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

@@ -2,7 +2,7 @@
 # Part of sale_duplicate_ref_warning. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Duplicate Customer Reference Check on Sale Orders',
-    'version': '14.0.1.0.0',
+    'version': '14.0.1.0.1',
     'summary': 'Warn while quoting and block confirmation when a customer PO reference is already used on another order of the same customer.',
     'description': """
 The same customer purchase order keyed in twice means duplicate orders,
@@ -18,8 +18,8 @@ order of the same commercial partner (trimmed, case-insensitive):
 
 Checks sale orders only (not invoices). No new models, no configuration.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Sales/Sales',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

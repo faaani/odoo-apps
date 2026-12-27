@@ -5,10 +5,10 @@
     </div>
 
     <p style="font-size: 16px; margin-top: 24px;">Every long-lived database ends up with the same customer entered more than once: by the salesperson, by the website, by an import. This module adds an administrator scan that finds those contacts and shows them <strong>grouped</strong>, with everything you need to decide which one to keep.
-        <strong>Read-only, free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Read-only, free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <div style="margin: 20px 0; padding: 16px 18px; background: #fdf6e6; border-left: 4px solid #f0ad4e; border-radius: 6px; font-size: 15px;">
-        <strong>This module never merges anything.</strong> Merging rewrites foreign keys and deletes records, and Odoo already ships a wizard for it. Nothing here writes to, archives or deletes a contact &mdash; every group simply has a <em>Merge</em> button that opens Odoo&rsquo;s own <strong>Merge Contacts</strong> wizard with exactly those contacts pre-selected, where you choose the destination contact and confirm.
+        <strong>This module never merges anything.</strong> Merging rewrites foreign keys and deletes records, and Odoo already ships a wizard for it. Nothing here writes to, archives or deletes a contact &mdash; every group simply has a <em>Merge</em> button that opens Odoo&rsquo;s own <strong>Merge Contacts</strong> wizard with the group&rsquo;s contacts pre-selected, where you choose the destination contact and confirm. Odoo merges at most 3 contacts at a time: for a larger group the first 3 listed are pre-selected, and you scan again for the rest.
     </div>
 
     <h2 style="border-bottom: 2px solid #f0ad4e; padding-bottom: 6px;">What it matches on</h2>
@@ -36,25 +36,26 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0ad4e; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-scan-criteria.png" alt="Scan criteria" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Pick the criteria and the contacts to scan, then press <em>Scan for Duplicates</em>.</p>
+        <img src="screen-1.png" alt="Choose what makes two contacts the same" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose what makes two contacts the same</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-results.png" alt="Duplicate groups" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One line per duplicate group: what matched, how many contacts, which one carries the most linked records, and the oldest and newest of the group.</p>
+        <img src="screen-2.png" alt="Duplicates come out grouped" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Duplicates come out grouped</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-group-detail.png" alt="Inside a duplicate group" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">Inside a group: every member with its creation date, email, phone, login and number of linked records. The busiest one is ticked.</p>
+        <img src="screen-3.png" alt="See who has the most linked records" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See who has the most linked records</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-merge-handover.png" alt="Hand-over to Odoo's merge wizard" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The <em>Merge</em> button hands the group over to Odoo&rsquo;s standard <strong>Merge Contacts</strong> wizard, pre-selected. Merging stays entirely in Odoo&rsquo;s hands.</p>
+        <img src="screen-4.png" alt="You choose when to merge" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">You choose when to merge</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-truncated.png" alt="Truncated result warning" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">When more duplicate groups exist than the cap, the result says so instead of quietly dropping them.</p>
+        <img src="screen-5.png" alt="Odoo&#x27;s own wizard asks you to confirm" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Odoo&#x27;s own wizard asks you to confirm</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f0ad4e; padding-bottom: 6px;">Installation</h2>
@@ -93,6 +94,8 @@
         <li>&ldquo;Most Linked Activity&rdquo; compares the contacts listed in the group; on a group too large to list in full, only the listed ones are compared.</li>
         <li>On Odoo 14.0&ndash;16.0, private addresses (employee home addresses) are included only for users who hold Odoo&rsquo;s own private-address right &mdash; the scan applies the same restriction as the Contacts list.</li>
         <li>In a multi-company hierarchy the scan stays on the companies your user is assigned to. It never reports a contact the Contacts list would hide from you.</li>
+        <li>Record rules on contacts apply to the scan, and each user can read only their own scan results.</li>
+        <li>A company and its own contact persons are not reported for sharing its name, email or number.</li>
         <li>Accents are folded using PostgreSQL&rsquo;s <code>unaccent</code> extension when it is installed, and a built-in Latin fold otherwise. Non-Latin scripts are compared as they are (case and punctuation still ignored).</li>
         <li>The same contacts can appear in more than one group &mdash; once per criterion that matched. The <em>Matched On</em> column tells you which.</li>
         <li>At most 50 contacts are listed inside one group; the group still reports its real size and the <em>Contacts</em> button opens all of them.</li>
@@ -101,7 +104,7 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f0ad4e; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Same behaviour on every supported series (14.0 &ndash; 19.0), apart from the single Phone field on 19.0 noted above. No external dependency, no third-party library, no configuration.</p>
+    <p style="font-size: 15px;">Same behaviour on every supported series (14.0 &ndash; 20.0), apart from the single Phone field on 19.0 noted above. No external dependency, no third-party library, no configuration.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

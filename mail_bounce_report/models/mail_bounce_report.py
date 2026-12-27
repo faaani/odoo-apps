@@ -100,6 +100,7 @@ class MailBounceReport(models.Model):
 
     partner_id = fields.Many2one(
         'res.partner', string='Contact', readonly=True,
+        context={'active_test': False},
         help='The contact this line reports on. Open it to see the address in context.',
     )
     partner_name = fields.Char(string='Name', readonly=True)

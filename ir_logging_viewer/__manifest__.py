@@ -2,7 +2,7 @@
 # Part of ir_logging_viewer. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 {
     'name': 'Server Log Viewer',
-    'version': '14.0.1.0.0',
+    'version': '14.0.1.0.1',
     'summary': 'Read the log entries Odoo stores in the database - filter by level, logger, date and message text, with a retention cleanup.',
     'description': """
 When something goes wrong, administrators end up opening an SSH session just to
@@ -23,8 +23,8 @@ Important: this screen shows only what Odoo persists to the database. Odoo does
 that when the server runs with the ``log_db`` option; it is not a viewer for the
 server log file.
 """,
-    'author': 'Farhan Ashraf',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf',
+    'author': 'Adminwell',
+    'website': 'https://apps.odoo.com/apps/modules/browse?author=Adminwell',
     'category': 'Technical',
     'license': 'LGPL-3',
     'support': 'f.ashraf.dev1@gmail.com',

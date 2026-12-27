@@ -5,7 +5,7 @@ clicking through every user, one at a time. This module adds a **read-only repor
 one line per user account: the groups on the account, a clear flag for privileged access,
 the user type, whether the account is archived and whether it has ever been used to log in.
 
-Free and open source (LGPL-3), Odoo 14.0 through 19.0.
+Free and open source (LGPL-3), Odoo 14.0 through 20.0.
 
 ## What it gives you
 
@@ -26,14 +26,16 @@ Free and open source (LGPL-3), Odoo 14.0 through 19.0.
 * **Filters** — has system access, internal, portal, public, enabled, archived, never
   logged in, no group assigned, groups via implication.
 * **Group by group** (Odoo 15.0+), access level, user type or company.
+  The *Group* search box and the grouping include members through implied groups.
 * **Export-friendly** — select all and export the whole picture to a spreadsheet.
 * **Read-only** — one SQL view, no loop over users, nothing in your database is
   modified. The effective-group columns are computed across all accounts on every
   page, so past a few thousand user accounts expect a second or so per page.
-* **Admin only, multi-company safe** — visible to the Administration / Settings group,
-  and it ships the same record rule Odoo applies to users, so no account a record rule
-  hides from you can appear here. (Archived accounts, which the standard Users list
-  hides by default, are shown on purpose and flagged.)
+* **Admin only, multi-company aware** — visible to the Administration / Settings group,
+  and it ships the same company rule Odoo applies to users, so portal and public users of
+  companies you are not allowed in are left out. Extra record rules added to users by
+  other apps are not copied. (Archived accounts, which the standard Users list hides by
+  default, are shown on purpose and flagged.)
 
 ## Installation
 
@@ -68,6 +70,9 @@ Groups page of the user form shows. Odoo 14.0 to 18.0 write implied groups into 
 when a user is saved, so on those versions it is already the effective set; Odoo 19.0
 keeps only the groups you assigned directly and works out the rest at runtime.
 
+**All Groups** is that list plus every inherited group; the *Group* search box and
+*Group by Group* use it.
+
 **System Access, Access Level, User Type and Effective Groups always use the effective
 set**: the assigned groups plus every group they imply, transitively. That is computed
 from Odoo's own *Inherited* (implied) groups, so the flags mean the same thing on every
@@ -84,8 +89,7 @@ is expected and normal.
   access rule by design and would only add noise.
 * **Group by Group needs Odoo 15.0 or later.** Odoo 14.0 cannot group a list by a
   many-to-many field, so that grouping is not offered there — on 14.0, filter by group
-  with the *Group* search box instead. Every other filter and column is identical on all
-  six series.
+  with the *Group* search box instead. Every other filter and column is identical on all versions.
 * On **Odoo 19.0** the *Internal User* group itself implies *Technical Features*, so
   every internal account has a non-zero *Groups via Implication* count there. The
   column is informational on 19.0 and the matching filter is not offered; on 14.0 to

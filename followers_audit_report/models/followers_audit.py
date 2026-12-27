@@ -4,7 +4,7 @@ import logging
 from collections import defaultdict
 
 from odoo import _, api, fields, models, release
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -38,6 +38,9 @@ NO_AGGREGATE = ({'aggregator': False} if release.version_info[0] >= 18
 #  * count(id) is the row count, which is what both reports mean by "followers".
 COUNT_ALIAS = 'fa_count'
 COUNT_SPEC = '%s:count(id)' % COUNT_ALIAS
+
+# Followed record ids checked against the access rules per query.
+BATCH_SIZE = 10000
 
 
 def _line_limit(env):
@@ -98,21 +101,107 @@ def _internal_user_by_partner(env, partner_ids):
 def _follower_groups(env, groupby, domain=None, limit=None):
     """One grouped, ranked, LIMITed query over mail.followers, as the current user.
 
-    ``lazy=False`` groups by every key at once. Ordering and truncation stay in
-    SQL: ranking in Python would mean materialising one dict per group first,
-    which is one dict per followed record on the record report.
+    Every key is grouped at once. Ordering and truncation stay in SQL: ranking
+    in Python would mean materialising one dict per group first, which is one
+    dict per followed record on the record report.
 
     Rows without a partner are excluded - 14.0 kept channel followers in this
     table, and a channel subscription notifies no single person.
+
+    Returns one dict per group; ``partner_id`` is a plain id. 20.0 changed the
+    signature of ``read_group``, so 17.0 and later use ``_read_group``.
     """
     full_domain = [('partner_id', '!=', False)] + list(domain or [])
-    groups = env['mail.followers'].read_group(
+    followers = env['mail.followers']
+    if release.version_info[0] >= 17:
+        rows = followers._read_group(
+            full_domain, groupby, ['__count'],
+            order='__count desc', limit=limit or None)
+        return [dict(
+            {name: value.id if name == 'partner_id' else value
+             for name, value in zip(groupby, row)},
+            **{COUNT_ALIAS: row[-1]}) for row in rows]
+    groups = followers.read_group(
         full_domain, [COUNT_SPEC], groupby, lazy=False,
         orderby='%s desc' % COUNT_ALIAS, limit=limit or None)
     for group in groups:
-        # keep one stable key whatever the series names the aggregate
-        group[COUNT_ALIAS] = group.get(COUNT_ALIAS) or group.get('__count') or 0
+        if group.get('partner_id'):
+            group['partner_id'] = group['partner_id'][0]
     return groups
+
+
+def _followed_ids(env, res_model, after):
+    """The next BATCH_SIZE followed record ids of one model, in id order."""
+    domain = [('partner_id', '!=', False), ('res_model', '=', res_model),
+              ('res_id', '>', after)]
+    followers = env['mail.followers']
+    if release.version_info[0] >= 17:
+        rows = followers._read_group(
+            domain, ['res_id'], [], order='res_id', limit=BATCH_SIZE)
+        return [row[0] for row in rows]
+    return [group['res_id'] for group in followers.read_group(
+        domain, ['res_id'], ['res_id'], orderby='res_id', limit=BATCH_SIZE,
+        lazy=False)]
+
+
+def _may_read_model(model):
+    if release.version_info[0] >= 18:
+        return model.has_access('read')
+    return model.check_access_rights('read', raise_exception=False)
+
+
+def _hidden_ids(env, res_model, res_ids):
+    """Those of ``res_ids`` that exist but that the current user may not read."""
+    model = env[res_model].with_context(active_test=False)
+    readable = set(model.search([('id', 'in', res_ids)]).ids)
+    rest = [res_id for res_id in res_ids if res_id not in readable]
+    # sudo only tells a deleted record from a hidden one; nothing of it is shown
+    return model.sudo().search([('id', 'in', rest)]).ids if rest else []
+
+
+def _readable_domain(env):
+    """Domain on mail.followers leaving out the records the user may not read.
+
+    mail.followers carries no record rules of the records it points at, so
+    without this the reports would tell who follows a record that is hidden
+    from the reader. Rows whose record or model is gone are kept: there is
+    nothing left to protect. Anything that cannot be checked is left out.
+    """
+    domain, closed_models = [], []
+    for group in _follower_groups(env, ['res_model']):
+        res_model = group.get('res_model')
+        if not res_model or res_model not in env:
+            continue
+        model = env[res_model]
+        if model._abstract or model._transient:
+            continue
+        try:
+            with env.cr.savepoint():
+                if not _may_read_model(model):
+                    closed_models.append(res_model)
+                    continue
+                hidden, after = [], 0
+                while True:
+                    res_ids = _followed_ids(env, res_model, after)
+                    if not res_ids:
+                        break
+                    hidden += _hidden_ids(env, res_model, res_ids)
+                    after = res_ids[-1]
+        except AccessError:  # an ordinary answer, no reason to fill the log
+            closed_models.append(res_model)
+            continue
+        except Exception:  # pylint: disable=broad-except
+            _logger.warning(
+                'Followers Audit: cannot check access on %s, leaving it out',
+                res_model, exc_info=True)
+            closed_models.append(res_model)
+            continue
+        if hidden:
+            domain += ['|', ('res_model', '!=', res_model),
+                       ('res_id', 'not in', hidden)]
+    if closed_models:
+        domain.append(('res_model', 'not in', closed_models))
+    return domain
 
 
 def _ranked_groups(env, groupby, limit, domain=None):
@@ -168,25 +257,27 @@ class FollowersAuditPartner(models.TransientModel):
     def _fa_build(self):
         """Materialise the report. Returns (lines, followers_kept, truncated)."""
         limit = _line_limit(self.env)
+        # only records and contacts the reader may read
+        partners = self.env['res.partner'].with_context(active_test=False)
+        domain = _readable_domain(self.env) + [
+            ('partner_id', 'in', partners._search([]))]
         # 1. rank the followers themselves - bounded and ordered by the database
-        top, truncated = _ranked_groups(self.env, ['partner_id'], limit)
-        totals, names = {}, {}
-        for group in top:
-            partner = group.get('partner_id')
-            if partner:
-                totals[partner[0]] = group[COUNT_ALIAS]
-                names[partner[0]] = partner[1] or ''
+        top, truncated = _ranked_groups(
+            self.env, ['partner_id'], limit, domain=domain)
+        totals = {group['partner_id']: group[COUNT_ALIAS] for group in top}
         if not totals:
             return self.browse(), 0, False
+        names = {partner.id: partner.display_name or ''
+                 for partner in partners.browse(list(totals))}
 
         # 2. split exactly those followers over the document types they follow,
         #    so every line's partner_total is the true sum of that person's
         #    counts. Bounded by (followers kept x models a person follows).
         rows = [
-            (group['partner_id'][0], group.get('res_model') or '', group[COUNT_ALIAS])
-            for group in _follower_groups(self.env, ['partner_id', 'res_model'],
-                                          domain=[('partner_id', 'in', list(totals))])
-            if group.get('partner_id')
+            (group['partner_id'], group.get('res_model') or '', group[COUNT_ALIAS])
+            for group in _follower_groups(
+                self.env, ['partner_id', 'res_model'],
+                domain=domain + [('partner_id', 'in', list(totals))])
         ]
         # heaviest follower first, then their own biggest document type
         rows.sort(key=lambda row: (-totals.get(row[0], 0),
@@ -254,13 +345,21 @@ class FollowersAuditPartner(models.TransientModel):
         if model._abstract or model._transient:
             raise UserError(_('"%s" does not store records that can be opened.',
                               self.model_label))
+        if not self.env['res.partner'].with_context(active_test=False).search(
+                [('id', '=', self.partner_id.id)]):
+            raise UserError(_('Your access rights do not let you read this contact.'))
         # Bounded like the report itself: a heavy follower is exactly what this
         # report finds, and its id list would otherwise be shipped to the browser.
         limit = _line_limit(self.env)
         rows = self.env['mail.followers'].search_read(
             [('res_model', '=', self.res_model), ('partner_id', '=', self.partner_id.id)],
-            ['res_id'], limit=limit or None)
+            ['res_id'])
         res_ids = [row['res_id'] for row in rows if row.get('res_id')]
+        # ids of records the reader may not read are not sent to the browser
+        hidden = set(_hidden_ids(self.env, self.res_model, res_ids))
+        res_ids = [res_id for res_id in res_ids if res_id not in hidden]
+        if limit:
+            res_ids = res_ids[:limit]
         name = _('%(document)s followed by %(follower)s', **{
             'document': self.model_label or self.res_model,
             'follower': self.partner_name or (self.partner_id.display_name or ''),
@@ -273,6 +372,8 @@ class FollowersAuditPartner(models.TransientModel):
             'res_model': self.res_model,
             'view_mode': '%s,form' % LIST_MODE,
             'domain': [('id', 'in', res_ids)],
+            # archived records are counted by the report, so list them too
+            'context': {'active_test': False},
             'target': 'current',
         }
 
@@ -296,13 +397,11 @@ class FollowersAuditRecord(models.TransientModel):
     record_label = fields.Char(string='Record', readonly=True)
     record_available = fields.Boolean(
         string='Record Exists', readonly=True,
-        help='Unticked when the follower rows outlived the record they point at, '
-             'or when your access rights do not let you read it. Those rows are '
-             'reported, never deleted.')
+        help='Unticked when the follower rows outlived the record they point at. '
+             'Those rows are reported, never deleted.')
     follower_count = fields.Integer(
         string='Followers', readonly=True,
-        help='Number of contacts subscribed to this record. Counted from the '
-             'follower rows themselves, so records you may not read are counted too.')
+        help='Number of contacts subscribed to this record.')
 
     @api.model
     def _fa_resolve_records(self, ids_by_model):
@@ -348,7 +447,9 @@ class FollowersAuditRecord(models.TransientModel):
     def _fa_build(self):
         """Materialise the report. Returns (lines, records_kept, truncated)."""
         limit = _line_limit(self.env)
-        groups, truncated = _ranked_groups(self.env, ['res_model', 'res_id'], limit)
+        groups, truncated = _ranked_groups(
+            self.env, ['res_model', 'res_id'], limit,
+            domain=_readable_domain(self.env))
         # already ranked by the database: keep that order
         raw = [(group.get('res_model') or '', group.get('res_id') or 0,
                 group[COUNT_ALIAS]) for group in groups]

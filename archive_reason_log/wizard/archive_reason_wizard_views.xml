@@ -8,6 +8,7 @@
             <form string="Archive with Reason">
                 <field name="res_model" invisible="1"/>
                 <field name="note_mode" invisible="1"/>
+                <field name="allowed_reason_ids" invisible="1"/>
                 <div class="alert alert-info" role="status">
                     <field name="record_count" class="oe_inline"/> record(s) of
                     <field name="model_label" class="oe_inline"/> will be archived.

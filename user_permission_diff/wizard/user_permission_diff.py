@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of user_permission_diff. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 from odoo import SUPERUSER_ID, _, api, fields, models
+from odoo.models import BaseModel
 from odoo.exceptions import AccessError, UserError
 
 # One row per model and per side in the "what does the difference actually
@@ -29,8 +30,21 @@ def user_groups_field(env):
 
 
 def assigned_group_ids(env, user):
-    """Ids of the groups the user is *directly* assigned."""
-    return set(user[user_groups_field(env)].ids)
+    """Ids of the groups the user is *directly* assigned.
+
+    19.0 stores exactly those. Older series also store every implied group on
+    the user, so there a group is "assigned" when no other group of the user
+    brings it along.
+    """
+    stored = set(user[user_groups_field(env)].ids)
+    if user_groups_field(env) == 'group_ids':
+        return stored
+    closures = {group_id: expand_group_ids(env, [group_id]) for group_id in stored}
+    return {
+        group_id for group_id in stored
+        if not any(group_id in closures[other] and other not in closures[group_id]
+                   for other in stored - {group_id})
+    }
 
 
 def expand_group_ids(env, group_ids):
@@ -62,25 +76,28 @@ def expand_group_ids(env, group_ids):
     return {row[0] for row in env.cr.fetchall()}
 
 
-def access_map(env, group_ids):
-    """{model id: (read, write, create, unlink)} granted to a set of groups.
+def access_map(env, user):
+    """{model name: (read, write, create, unlink)} as Odoo answers for a user.
 
-    Aggregated in one statement rather than by browsing ir.model.access row by
-    row. Access lines that carry no group are granted by Odoo to every user, so
-    they are part of what *both* sides already have and are included on both.
+    Odoo itself is asked, model by model, so access lines, archived lines,
+    global lines and models that add their own checks all count the way they do
+    when that user works.
     """
-    ids = tuple(sorted(set(group_ids))) or (0,)
-    flush(env)
-    env.cr.execute("""
-        SELECT a.model_id,
-               BOOL_OR(a.perm_read), BOOL_OR(a.perm_write),
-               BOOL_OR(a.perm_create), BOOL_OR(a.perm_unlink)
-          FROM ir_model_access a
-         WHERE a.active
-           AND (a.group_id IS NULL OR a.group_id IN %s)
-      GROUP BY a.model_id
-    """, (ids,))
-    return {row[0]: (row[1], row[2], row[3], row[4]) for row in env.cr.fetchall()}
+    # 18.0 replaced check_access_rights() by has_access()
+    modern = hasattr(BaseModel, 'has_access')
+    result = {}
+    for name in env.registry:
+        if env[name]._abstract:
+            continue
+        # empty context: the caller's company selection is not the user's
+        model = env[name].with_user(user).with_context({})
+        perms = tuple(
+            bool(model.has_access(operation)) if modern
+            else bool(model.check_access_rights(operation, raise_exception=False))
+            for operation in ('read', 'write', 'create', 'unlink'))
+        if any(perms):
+            result[name] = perms
+    return result
 
 
 def group_category_name(group):
@@ -104,6 +121,13 @@ def groups_to_grant(env, source_user, target_user):
     missing = assigned_group_ids(env, source_user) - expand_group_ids(
         env, assigned_group_ids(env, target_user))
     return env['res.groups'].browse(sorted(missing)).exists()
+
+
+def implied_by_grant(env, target_user, groups):
+    """The groups the target also gets because the granted ones imply them."""
+    before = expand_group_ids(env, assigned_group_ids(env, target_user))
+    extra = expand_group_ids(env, groups.ids) - before - set(groups.ids)
+    return env['res.groups'].browse(sorted(extra)).exists()
 
 
 def check_actor(env):
@@ -150,7 +174,7 @@ class UserPermissionDiff(models.TransientModel):
         string='Compare', required=True, default='effective',
         help='Effective: every group the user is assigned plus every group '
              'those imply, transitively - this is what Odoo actually checks.\n'
-             'Assigned: only the groups ticked on the user form.')
+             'Assigned: only the groups no other group of the user implies.')
 
     notice = fields.Text(string='Summary', readonly=True)
     only_a_title = fields.Char(readonly=True)
@@ -230,6 +254,8 @@ class UserPermissionDiff(models.TransientModel):
             'source_user_id': self.user_a_id.id,
             'target_user_id': self.user_b_id.id,
             'group_ids': [(6, 0, groups.ids)],
+            'implied_group_ids': [(6, 0, implied_by_grant(
+                self.env, self.user_b_id, groups).ids)],
         })
         return {
             'type': 'ir.actions.act_window',
@@ -271,13 +297,14 @@ class UserPermissionDiff(models.TransientModel):
         a_shown = a_effective if effective else a_assigned
         b_shown = b_effective if effective else b_assigned
 
+        copy_groups = groups_to_grant(self.env, self.user_a_id, self.user_b_id)
         self._create_group_lines(
-            a_shown, b_shown, a_assigned, b_assigned, a_effective, b_effective)
-        truncated = self._create_model_lines(a_effective, b_effective)
+            a_shown, b_shown, a_assigned, b_assigned, a_effective, b_effective,
+            set(copy_groups.ids))
+        truncated = self._create_model_lines()
 
         counts = {side: len(self.line_ids.filtered(lambda l, s=side: l.side == s))
                   for side in ('only_a', 'only_b', 'shared')}
-        copy_groups = groups_to_grant(self.env, self.user_a_id, self.user_b_id)
         mode = _('effective') if effective else _('assigned')
         self.write({
             'computed': True,
@@ -297,7 +324,7 @@ class UserPermissionDiff(models.TransientModel):
         })
 
     def _create_group_lines(self, a_shown, b_shown, a_assigned, b_assigned,
-                            a_effective, b_effective):
+                            a_effective, b_effective, copied):
         def source(group_id, assigned, effective_ids):
             if group_id in assigned:
                 return 'assigned'
@@ -317,45 +344,43 @@ class UserPermissionDiff(models.TransientModel):
                 'side': 'shared' if in_a and in_b else ('only_a' if in_a else 'only_b'),
                 'source_a': source(group.id, a_assigned, a_effective),
                 'source_b': source(group.id, b_assigned, b_effective),
-                'to_copy': in_a and not in_b and group.id in a_assigned,
+                'to_copy': group.id in copied,
             })
         if vals:
             self.env['user.permission.diff.line'].create(vals)
 
-    def _create_model_lines(self, a_effective, b_effective):
+    def _create_model_lines(self):
         """One row per model whose permissions one side has and the other has not.
 
-        Always computed on the *effective* groups: what a user may do is decided
-        by the union of their groups' access lines, whether the group was ticked
-        on the user form or implied by another one.
+        Asked to Odoo for the two users themselves: the Compare mode only
+        changes the group columns.
         """
-        a_access = access_map(self.env, a_effective)
-        b_access = access_map(self.env, b_effective)
+        a_access = access_map(self.env, self.user_a_id)
+        b_access = access_map(self.env, self.user_b_id)
         truncated = False
         vals = []
         for side, mine, theirs, user in (
                 ('only_a', a_access, b_access, self.user_a_id),
                 ('only_b', b_access, a_access, self.user_b_id)):
             gains = []
-            for model_id, perms in mine.items():
-                other = theirs.get(model_id, (False, False, False, False))
+            for name, perms in mine.items():
+                other = theirs.get(name, (False, False, False, False))
                 gain = tuple(bool(p) and not bool(o) for p, o in zip(perms, other))
                 if any(gain):
-                    gains.append((model_id, gain))
-            names = {m.id: m.model for m in
-                     self.env['ir.model'].browse([g[0] for g in gains]).exists()}
-            gains = sorted((g for g in gains if g[0] in names),
-                           key=lambda g: names[g[0]])
+                    gains.append((name, gain))
+            gains.sort()
             if len(gains) > MODEL_LINE_LIMIT:
                 truncated = True
                 gains = gains[:MODEL_LINE_LIMIT]
-            for model_id, gain in gains:
+            ids = {m.model: m.id for m in self.env['ir.model'].sudo().search(
+                [('model', 'in', [g[0] for g in gains])])}
+            for name, gain in gains:
                 vals.append({
                     'diff_id': self.id,
                     'side': side,
                     'side_label': _('%s only') % user.display_name,
-                    'model_id': model_id,
-                    'model_name': names[model_id],
+                    'model_id': ids.get(name),
+                    'model_name': name,
                     'perm_read': gain[0],
                     'perm_write': gain[1],
                     'perm_create': gain[2],
@@ -377,9 +402,9 @@ class UserPermissionDiff(models.TransientModel):
                 'group the user is not assigned directly is marked "Implied".'))
         else:
             lines.append(_(
-                'The three columns show ASSIGNED groups only: the groups ticked '
-                'on the user form. Groups that come from an implied group are '
-                'not listed - switch Compare to "Effective" to see them.'))
+                'The three columns show ASSIGNED groups only: the groups that no '
+                'other group of the user implies. Implied groups are not '
+                'listed - switch Compare to "Effective" to see them.'))
         if not counts['only_a'] and not counts['only_b']:
             lines.append(_(
                 'No difference: %(a)s and %(b)s have exactly the same groups.') % {
@@ -401,9 +426,9 @@ class UserPermissionDiff(models.TransientModel):
                     'count': copy_count, 'a': self.user_a_id.display_name,
                     'b': self.user_b_id.display_name})
         lines.append(_(
-            'The model table below is computed on effective groups and on '
-            'access control lines only - record rules are not taken into '
-            'account.'))
+            'The model table below shows what Odoo allows each user per model. '
+            'Record rules are not compared: a right may cover only some '
+            'records.'))
         if truncated:
             lines.append(_(
                 'The model table is capped at %s rows per side; the difference '

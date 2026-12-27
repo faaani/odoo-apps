@@ -33,6 +33,12 @@ TAG_FIELD_SUFFIXES = ('_tag_ids', '_tags', '_category_ids', '_categ_ids',
                       '_categories', '_label_ids')
 TAG_COMODEL_SUFFIXES = ('.tag', '.tags', '.category', '.categories', '.categ',
                         '.label', '.labels')
+# Tax grids of journal items and tax definitions are named like tag fields, but
+# changing them changes the tax report, also on posted entries.
+EXCLUDED_FIELDS = frozenset({
+    ('account.move.line', 'tax_tag_ids'),
+    ('account.tax.repartition.line', 'tag_ids'),
+})
 # Safety rail for the Action-menu scan: an Odoo database with every app
 # installed still stays well under this.
 MAX_BOUND_MODELS = 120
@@ -95,7 +101,7 @@ class BulkTagWizard(models.TransientModel):
     # selection / detection
     # ------------------------------------------------------------------
     @api.model
-    def _is_tag_field(self, field_name, comodel_name):
+    def _is_tag_field(self, field_name, comodel_name, model_name=None):
         """True for a many2many that really is a tag field.
 
         Either the field is named like one (``tag_ids``, ``category_id``,
@@ -105,9 +111,23 @@ class BulkTagWizard(models.TransientModel):
         is never offered - removing a tax from five hundred products is not
         what "Add / Remove Tags" is allowed to mean.
         """
+        if (model_name, field_name) in EXCLUDED_FIELDS:
+            return False
         return (field_name in TAG_FIELD_NAMES
                 or field_name.endswith(TAG_FIELD_SUFFIXES)
                 or comodel_name.endswith(TAG_COMODEL_SUFFIXES))
+
+    @api.model
+    def _candidate_rank(self, candidate):
+        """Sort key of ``(field_name, label, comodel_name)``. The first field is
+        preselected: plain tags before other tag-like fields, accounting tags
+        (e.g. on products) last.
+        """
+        field_name, label, comodel_name = candidate
+        return (comodel_name == 'account.account.tag',
+                field_name not in TAG_FIELD_NAMES,
+                not comodel_name.endswith(('.tag', '.tags')),
+                label, field_name)
 
     @api.model
     def _can_read_model(self, model):
@@ -159,7 +179,7 @@ class BulkTagWizard(models.TransientModel):
                 continue
             # a tag field, not just any many2many the user happens to be
             # allowed to write
-            if not self._is_tag_field(field_name, comodel_name):
+            if not self._is_tag_field(field_name, comodel_name, model_name):
                 continue
             comodel = self.env[comodel_name]
             if comodel._abstract or comodel._transient:
@@ -170,7 +190,7 @@ class BulkTagWizard(models.TransientModel):
             if not self._can_read_model(comodel):
                 continue
             candidates.append((field_name, description.get('string') or field_name, comodel_name))
-        candidates.sort(key=lambda candidate: (candidate[1], candidate[0]))
+        candidates.sort(key=self._candidate_rank)
         return candidates
 
     @api.model
@@ -282,6 +302,8 @@ class BulkTagWizard(models.TransientModel):
     def _name_matches(self, comodel, name):
         """Tags of ``comodel`` whose name equals ``name``, ignoring case.
 
+        Archived tags are found too; the caller decides what to do with them.
+
         ``=ilike`` is a SQL ILIKE, not an equality: an unescaped ``%`` or ``_``
         typed by the user would match other tags ("100%" would silently resolve
         to "100% Complete"). The pattern is escaped, and the result is then
@@ -289,10 +311,11 @@ class BulkTagWizard(models.TransientModel):
         every series, whatever the database does with accents.
         """
         pattern = name.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-        matches = comodel.search([('name', '=ilike', pattern)], limit=20)
+        matches = comodel.with_context(active_test=False).search(
+            [('name', '=ilike', pattern)], limit=20)
         return matches.filtered(lambda tag: (tag.name or '').strip().lower() == name.lower())
 
-    def _resolve_tags(self, comodel_name, raw, create_missing):
+    def _resolve_tags(self, comodel_name, raw, create_missing, adding=True):
         """Resolve tag names to records of ``comodel_name``.
 
         Everything is resolved *before* any record is written, so a typo can
@@ -303,6 +326,14 @@ class BulkTagWizard(models.TransientModel):
         unknown, ambiguous = [], []
         for name in self._split_names(raw):
             matches = self._name_matches(comodel, name)
+            if 'active' in comodel._fields:
+                active = matches.filtered('active')
+                if matches and not active and adding:
+                    # creating it again would give two tags with one name
+                    raise UserError(_(
+                        'The tag "%s" is archived. Unarchive it before adding '
+                        'it to records.', name))
+                matches = active or matches
             if len(matches) > 1:
                 ambiguous.append(name)
             elif matches:
@@ -378,7 +409,7 @@ class BulkTagWizard(models.TransientModel):
                 'allowed to use it.', field=field_name or '', model=model_name))
 
         tags_to_add = self._resolve_tags(comodel_name, self.add_tag_names, self.create_missing)
-        tags_to_remove = self._resolve_tags(comodel_name, self.remove_tag_names, False)
+        tags_to_remove = self._resolve_tags(comodel_name, self.remove_tag_names, False, adding=False)
         if not tags_to_add and not tags_to_remove:
             raise UserError(_('Enter at least one tag to add or one tag to remove.'))
         both = tags_to_add & tags_to_remove
@@ -397,7 +428,9 @@ class BulkTagWizard(models.TransientModel):
         for record in records:
             try:
                 self._check_write_access(record)
-                before = set(record[field_name].ids)
+                # archived tags stay on records and must be removable
+                tagged = record.with_context(active_test=False)
+                before = set(tagged[field_name].ids)
                 # (4, id) / (3, id) only - NEVER (6, 0, ids), which would
                 # replace the whole tag set and wipe tags this run never
                 # mentioned.
@@ -411,8 +444,8 @@ class BulkTagWizard(models.TransientModel):
                 # one savepoint per written record: a record that refuses the
                 # write must not roll back the ones already done
                 with self.env.cr.savepoint():
-                    record.write({field_name: commands})
-                    after = set(record[field_name].ids)
+                    tagged.write({field_name: commands})
+                    after = set(tagged[field_name].ids)
                 if after != before:
                     changed += 1
                 else:
@@ -458,22 +491,58 @@ class BulkTagWizard(models.TransientModel):
         """Only models that really carry tags get the Action-menu entry."""
         if model_name.startswith(TECHNICAL_MODEL_PREFIXES) or model_name == self._name:
             return False
+        if model_name not in self.env:
+            return False
+        # cheap test on the registry first, this runs at every server start
+        if not any(field.type == 'many2many'
+                   and self._is_tag_field(name, field.comodel_name or '', model_name)
+                   for name, field in self.env[model_name]._fields.items()):
+            return False
         return bool(self._tag_field_candidates(model_name))
+
+    def _register_hook(self):
+        """Refresh the Action menu each time Odoo has loaded all its models.
+
+        That is at server start and after every install or upgrade, so apps
+        installed later get the entry too. It cannot be done from a data file:
+        while this module is installed or upgraded, the models of the apps that
+        load after it do not exist yet.
+        """
+        result = super(BulkTagWizard, self)._register_hook()
+        try:
+            with self.env.cr.savepoint():
+                self._sync_action_bindings()
+        except Exception:
+            # e.g. two workers starting together; never block the server
+            _logger.warning('bulk_tag_manager: could not refresh the Tags '
+                            'action menu', exc_info=True)
+        return result
 
     @api.model
     def _sync_action_bindings(self):
         """Put "Add / Remove Tags" on every installed model that has tags.
 
-        Called from the module's data file, so it runs on install *and* on
-        every upgrade: installing CRM afterwards only needs an upgrade of this
-        module for leads to get the entry too. Each action is registered under
-        this module's external ids, so uninstalling removes them all.
+        Each action is registered under this module's external ids, so
+        uninstalling removes them all.
         """
         if not (self.env.su or self.env.user.has_group('base.group_system')):
             raise AccessError(_('Only administrators can rebuild the Tags action menu.'))
         data = self.env['ir.model.data']
-        existing = set(data.search([('module', '=', MODULE),
-                                    ('model', '=', 'ir.actions.act_window')]).mapped('name'))
+        actions = self.env['ir.actions.act_window']
+        existing = set()
+        for entry in data.search([('module', '=', MODULE),
+                                  ('model', '=', 'ir.actions.act_window')]):
+            action = actions.browse(entry.res_id).exists()
+            model_name = action.binding_model_id.model
+            if action and (model_name not in self.env
+                           or self._is_bindable_model(model_name)):
+                existing.add(entry.name)
+                continue
+            # Left over after the app of the model was uninstalled (the action
+            # went with the model, its external id did not), or a model that no
+            # longer has a tag field: forget it, so it can be bound again.
+            action.unlink()
+            entry.unlink()
         created = 0
         for model in self.env['ir.model'].search([('transient', '=', False)], order='model'):
             if len(existing) + created >= MAX_BOUND_MODELS:
@@ -486,7 +555,7 @@ class BulkTagWizard(models.TransientModel):
             if not self._is_bindable_model(model.model):
                 continue
             action = self.env['ir.actions.act_window'].create({
-                'name': _('Add / Remove Tags'),
+                'name': 'Add / Remove Tags',
                 'res_model': self._name,
                 'view_mode': 'form',
                 'target': 'new',

@@ -3,7 +3,7 @@
 Tag many records at once from the Action menu — without losing the tags that are
 already there.
 
-Odoo lets you tag one record at a time. This module adds an **Add / Remove Tags**
+Tagging records one by one is slow. This module adds an **Add / Remove Tags**
 entry to the Action menu of the list views of every model that has tags: select
 the records, type the tags to add and the tags to remove, and apply the whole
 thing in one step.
@@ -36,9 +36,8 @@ thing in one step.
 
 1. Nothing to configure: on installation the module scans the models of your
    database and adds the Action-menu entry to those that have a tag field.
-2. If you install another app afterwards (CRM, Sales, Project, ...), open *Apps*,
-   find *Add and Remove Tags in Bulk* and click *Upgrade*. The scan runs again and
-   the new models get the entry too.
+2. Apps you install afterwards (CRM, Sales, Project, ...) get the entry too, with
+   nothing to do: the scan runs again each time Odoo has loaded its apps.
 3. Every internal user can use the wizard. What they may actually change is decided
    by their normal access rights on the records and on the tags.
 
@@ -67,6 +66,9 @@ thing in one step.
   even if the request is forged, so this wizard can never become a blind mass
   editor. A custom tag field is picked up automatically as long as it follows one
   of those two naming conventions.
+- The tax grids of journal items are not offered: changing them would change the
+  tax report.
+- An archived tag can be removed from records, but not added: unarchive it first.
 - Nothing is ever deleted: removing a tag from a record does not delete the tag
   itself, and no record is archived or unlinked by this module.
 - Each record is written on its own, so one record refusing the change never rolls
@@ -75,11 +77,11 @@ thing in one step.
 
 ## Supported versions
 
-Odoo 14.0, 15.0, 16.0, 17.0, 18.0 and 19.0 — Community and Enterprise. Depends on
+Odoo 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 and 20.0 — Community and Enterprise. Depends on
 `base` only.
 
 ## Support
 
 - Email: f.ashraf.dev1@gmail.com
-- Author: Farhan Ashraf — https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf
+- Author: Adminwell — https://apps.odoo.com/apps/modules/browse?author=Adminwell
 - License: LGPL-3

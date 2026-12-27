@@ -37,7 +37,8 @@ and record rules of every underlying document, with one query per model.
 
 Rule 1 is the same exception Odoo itself applies to `mail.activity`: an activity
 assigned to you is always visible to you, even when you cannot open the document
-it points at.
+it points at. The document's name is never shown or searchable for someone who
+cannot read the document.
 
 Two consequences worth knowing:
 
@@ -58,8 +59,8 @@ Two consequences worth knowing:
   cancelled never appears: Odoo deletes it, or (on the versions that keep done
   activities) archives it, and the report's database view excludes archived
   rows. There is no "done activities" history here.
-* *Days Overdue* is counted in whole days against the current UTC date, the same
-  reference Odoo uses for activity deadlines.
+* *Days Overdue* is counted in whole days against today in the assignee's time zone,
+  the same reference Odoo uses for activity deadlines.
 * The *Document Name (recorded)* column is the name Odoo stored on the activity
   when it was created and is not refreshed on rename; the *Document* column
   always shows the live name.
@@ -106,5 +107,5 @@ applying on top of whatever you choose.
 
 Questions, bug reports and feature requests: **f.ashraf.dev1@gmail.com**
 
-Author: Farhan Ashraf — <https://apps.odoo.com/apps/modules/browse?author=Farhan+Ashraf
+Author: Adminwell — <https://apps.odoo.com/apps/modules/browse?author=Adminwell
 License: LGPL-3

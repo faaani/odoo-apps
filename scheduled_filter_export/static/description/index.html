@@ -6,10 +6,10 @@
 
     <p style="font-size: 16px; margin-top: 24px;">Every business has that one person who opens the same list every Monday morning, exports it, and emails it to a colleague. Five minutes of clicking, forgotten the week they are on holiday, and Odoo has no built-in way to automate it.
         This module adds <strong>Scheduled Exports</strong>: pick a model, an optional filter, the columns you want, a schedule and the recipients. An hourly scheduled action builds the file and mails it as an attachment.
-        <strong>Free and open source (LGPL-3), Odoo 14.0 through 19.0.</strong></p>
+        <strong>Free and open source (LGPL-3), Odoo 14.0 through 20.0.</strong></p>
 
     <ul style="font-size: 15px; line-height: 1.7;">
-        <li><strong>Any model, any filter</strong> &mdash; contacts, sales orders, tasks, your own models. The filter is the standard Odoo domain editor, so anything you can search you can schedule.</li>
+        <li><strong>Any model, any filter</strong> &mdash; contacts, sales orders, tasks, your own models. The filter is the standard Odoo domain editor. In a filter, <code>uid</code> means the Run As user and <code>context_today()</code> is today in that user's timezone.</li>
         <li><strong>The columns you choose, in the order you choose</strong> &mdash; drag the lines to reorder, and rename a column heading when the technical field label is not what the recipient expects.</li>
         <li><strong>Daily, weekly or monthly</strong> &mdash; plus the hour it should not go out before, read in the timezone of the user the export runs as. A "31st of the month" export still goes out in February.</li>
         <li><strong>CSV always, Excel when the server can</strong> &mdash; XLSX is produced when the <code>xlsxwriter</code> library is installed. When it is not, the file is sent as CSV and the email says so, instead of the export quietly failing.</li>
@@ -30,29 +30,26 @@
     </div>
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Screenshots</h2>
+    <p style="font-size: 14px; color: #555;">The pictures show Odoo 19. Names and data are invented.</p>
     <div style="margin: 18px 0;">
-        <img src="01-export-list.png" alt="List of scheduled exports" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">All the scheduled exports in one list: model, frequency, who they run as, the format, and what the last run did.</p>
+        <img src="screen-1.png" alt="Choose the records and the day" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose the records and the day</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="02-export-form.png" alt="A scheduled export" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One export: the model and its filter, the schedule, the user it runs as and the file format.</p>
+        <img src="screen-2.png" alt="Choose the columns, in your order" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">Choose the columns, in your order</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="03-columns.png" alt="Choosing the columns of the file" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The columns of the file, in order, with an optional heading of your own.</p>
+        <img src="screen-3.png" alt="The file arrives by email" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">The file arrives by email</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="04-email.png" alt="The email that was queued for the recipients" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">The email itself: how many rows the file holds, which user it was read as, and in which format.</p>
+        <img src="screen-4.png" alt="See what was sent and what failed" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">See what was sent and what failed</p>
     </div>
     <div style="margin: 18px 0;">
-        <img src="05-email-file.png" alt="The generated file attached to the email" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">And the file itself, attached and on its way &mdash; here the Excel workbook of the Monday customer list.</p>
-    </div>
-    <div style="margin: 18px 0;">
-        <img src="06-scheduled-action.png" alt="The hourly scheduled action" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
-        <p style="font-size: 14px; color: #555; margin-top: 6px;">One hourly scheduled action decides which exports are due. Change its frequency, or disable it, like any other cron.</p>
+        <img src="screen-5.png" alt="A failed export is tried again the next day" style="max-width: 100%; border: 1px solid #d8d8d8; border-radius: 6px;"/>
+        <p style="font-size: 14px; color: #555; margin-top: 6px;">A failed export is tried again the next day</p>
     </div>
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Installation</h2>
@@ -81,7 +78,7 @@
         <li>Click <strong>Preview Records</strong> to open exactly the records the export currently matches. Nothing is sent and nothing is changed.</li>
         <li>Click <strong>Send Now</strong> to build the file and email it immediately &mdash; the honest way to check what recipients will actually receive.</li>
         <li>Happy with it? Switch <strong>Enabled</strong> on. The hourly scheduled action takes over from there.</li>
-        <li>Come back any time: <strong>Last Run</strong>, <strong>Rows in Last File</strong> and <strong>Last Result</strong> tell you what happened. A failed export shows its error on the record and is retried on its next scheduled slot.</li>
+        <li>Come back any time: <strong>Last Run</strong>, <strong>Rows in Last File</strong> and <strong>Last Result</strong> tell you what happened. A failed export shows its error on the record and is tried again the next day, also when it is weekly or monthly, until a run succeeds.</li>
         <li>To pause an export, switch <strong>Enabled</strong> off; to retire it, archive or delete it.</li>
     </ol>
 
@@ -97,7 +94,7 @@
     </ul>
 
     <h2 style="border-bottom: 2px solid #f5a623; padding-bottom: 6px;">Version notes</h2>
-    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 19.0). The scheduled action is configured per series so it keeps running instead of firing once.</p>
+    <p style="font-size: 15px;">Identical behaviour on every supported series (14.0 &ndash; 20.0). The scheduled action is configured per series so it keeps running instead of firing once.</p>
 
     <div style="margin-top: 28px; padding: 18px; background: #f6f6f6; border-radius: 8px; text-align: center;">
         <p style="margin: 0; font-size: 15px;"><strong>Questions, bugs or feature requests?</strong><br/>

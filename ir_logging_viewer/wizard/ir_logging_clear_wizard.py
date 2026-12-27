@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
 # Part of ir_logging_viewer. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
-from datetime import timedelta
-
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
@@ -44,7 +42,7 @@ class IrLoggingClearWizard(models.TransientModel):
             if wizard.mode == 'all':
                 wizard.match_count = total
             elif wizard.days and wizard.days >= MIN_RETENTION_DAYS:
-                cutoff = fields.Datetime.now() - timedelta(days=wizard.days)
+                cutoff = logs._logging_viewer_cutoff(wizard.days)
                 wizard.match_count = logs._logging_viewer_count(cutoff=cutoff)
             else:
                 wizard.match_count = 0

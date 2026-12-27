@@ -367,7 +367,7 @@ msgstr ""
 #. module: record_last_update_report
 #: code:addons/record_last_update_report/wizard/stale_records_wizard.py:0
 #, python-format
-msgid "That record has been deleted since the report was run."
+msgid "That record has been deleted, or you may no longer see it."
 msgstr ""
 
 #. module: record_last_update_report

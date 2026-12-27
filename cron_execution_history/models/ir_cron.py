@@ -104,6 +104,9 @@ class IrCron(models.Model):
             # Read the identity BEFORE running: a failing action leaves the
             # transaction aborted, and reading a field would then raise.
             cron_ref, cron_name = cron.id, cron.name
+            # Refused because the job is running right now: nothing ran, so
+            # this is not a failure to record. Odoo raises its own message.
+            cron._try_lock()
             started_at = fields.Datetime.now()
             counter = time.monotonic()
             try:

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 # Part of orphan_attachment_cleaner. License: LGPL-3 <https://www.gnu.org/licenses/lgpl-3.0.html>.
 import logging
+import re
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -15,6 +17,22 @@ PROTECTED_MODELS = [
     'ir.actions.report',
     'ir.module.module',
 ]
+
+# Files younger than this are left alone: a form or an import may not have
+# saved or linked them yet.
+GRACE_DAYS = 7
+
+# Ways an attachment id is written inside text (PostgreSQL regular expressions).
+LINK_PATTERN = (
+    r'(?:/web/(?:image|content)/(?:ir\.attachment/)?'
+    r'|/web/(?:image|content)\?[^"\'\s<>\\]*id='
+    r'|/website/image/ir\.attachment/'
+    r'|/(?:web|html)_editor/image_shape/'
+    r'|/mail/(?:attachment|image)/'
+    r'|data-(?:attachment|original)-id=\\?["\']'
+    r'|ir\.attachment,)([0-9]+)')
+LINK_HINT = (r'/web/|/website/|_editor/|/mail/|data-attachment-id|data-original-id'
+             r'|ir\.attachment,')
 
 REASON_MISSING_MODEL = 'missing_model'
 REASON_MISSING_RECORD = 'missing_record'
@@ -72,13 +90,13 @@ class OrphanAttachmentScan(models.TransientModel):
                 ) % scan.inspected_count
 
     @api.model
-    def default_get(self, fields_list):
-        res = super(OrphanAttachmentScan, self).default_get(fields_list)
-        if 'line_ids' in fields_list or 'inspected_count' in fields_list:
-            values, inspected = self._collect_orphans()
-            res['line_ids'] = [(0, 0, vals) for vals in values]
-            res['inspected_count'] = inspected
-        return res
+    def action_open(self):
+        """Menu entry: scan into a saved wizard and open it.
+
+        The lines must exist in the database before the screen opens: the web
+        client does not send their files and read-only values back on save.
+        """
+        return self.create({}).action_scan()
 
     # ------------------------------------------------------------------
     # Scan
@@ -89,95 +107,219 @@ class OrphanAttachmentScan(models.TransientModel):
         return list(PROTECTED_MODELS)
 
     @api.model
-    def _scan_domain(self):
-        """Attachments the scan is allowed to look at.
+    def _flush_all(self):
+        """Pending ORM writes must reach the tables before they are read in SQL."""
+        if hasattr(self.env, 'flush_all'):
+            self.env.flush_all()
+        else:  # 14.0/15.0
+            self.env['base'].flush()
 
-        Excluded on purpose, and never reported nor deleted:
-          * ``res_model`` empty — free-standing files a user uploaded on their own;
-          * ``res_field`` set — the storage behind a binary field, deleting it
-            would blank the field on a perfectly live record;
-          * asset and module-data models — Odoo owns and regenerates those.
-        """
-        return [
-            ('res_model', '!=', False),
-            ('res_field', '=', False),
-            ('res_model', 'not in', self._protected_models()),
-        ]
+    @api.model
+    def _table_exists(self, table):
+        self.env.cr.execute(
+            "SELECT 1 FROM pg_class WHERE oid = to_regclass(%s) AND relkind IN ('r', 'p')",
+            ['"%s"' % table.replace('"', '""')])
+        return bool(self.env.cr.fetchone())
+
+    @api.model
+    def _missing_condition(self, res_model):
+        """``(reason, SQL condition)`` under which a file of ``res_model`` has
+        lost its record, or ``None`` when that cannot be proven."""
+        cr = self.env.cr
+        if res_model in self.env:
+            model = self.env[res_model]
+            # abstract models and SQL views: no table that holds every record
+            if model._abstract or not model._auto or not self._table_exists(model._table):
+                return None
+            return REASON_MISSING_RECORD, (
+                'AND NOT EXISTS (SELECT 1 FROM "%s" t WHERE t.id = a.res_id)' % model._table)
+        # Not loaded is not the same as gone: an app whose code is missing or
+        # fails to load is still listed in ir_model and keeps its table.
+        cr.execute('SELECT 1 FROM ir_model WHERE model = %s', [res_model])
+        if cr.fetchone() or self._table_exists(res_model.replace('.', '_')):
+            return None
+        return REASON_MISSING_MODEL, ''
 
     @api.model
     def _collect_orphans(self):
         """Return ``(line values, number of attachments inspected)``.
 
-        One grouped query lists every model that owns attachments, then each
-        model costs one grouped query for its record ids plus one existence
-        check — attachments are never browsed one by one.
+        One query per model finds the files whose record is gone. Then every
+        file that something still uses is taken out again.
         """
-        attachment = self.env['ir.attachment'].sudo()
-        domain = self._scan_domain()
-        inspected = attachment.search_count(domain)
-        groups = attachment.read_group(domain, ['file_size'], ['res_model'], lazy=False)
+        self._flush_all()
+        cr = self.env.cr
+        domain_sql = """
+               res_model IS NOT NULL AND res_model != ''
+           AND (res_field IS NULL OR res_field = '')
+           AND res_model NOT IN %s
+        """
+        protected = tuple(self._protected_models())
+        cr.execute('SELECT res_model, COUNT(*) FROM ir_attachment WHERE ' + domain_sql
+                   + ' GROUP BY res_model ORDER BY res_model', [protected])
+        groups = cr.fetchall()
+        inspected = sum(count for _model, count in groups)
+        cutoff = fields.Datetime.now() - timedelta(days=GRACE_DAYS)
+        candidates = []
+        for res_model, _count in groups:
+            condition = res_model not in protected and self._missing_condition(res_model)
+            if not condition:
+                continue
+            reason, missing_sql = condition
+            # never: files not on a record yet, public or shared by link, web
+            # addresses and web assets (url), and recent files
+            cr.execute("""
+                SELECT a.id, COALESCE(a.file_size, 0)
+                  FROM ir_attachment a
+                 WHERE a.res_model = %%s
+                   AND (a.res_field IS NULL OR a.res_field = '')
+                   AND a.res_id > 0
+                   AND a.public IS NOT TRUE
+                   AND COALESCE(a.access_token, '') = ''
+                   AND COALESCE(a.url, '') = ''
+                   AND a.type = 'binary'
+                   AND a.create_date < %%s
+                   AND a.write_date < %%s
+                   %s
+            """ % missing_sql, [res_model, cutoff, cutoff])
+            rows = cr.fetchall()
+            if rows:
+                candidates.append((res_model, reason, rows))
+        used = self._used_ids(
+            [row[0] for _model, _reason, rows in candidates for row in rows])
         values = []
-        for group in groups:
-            res_model = group.get('res_model')
-            if not res_model:
-                continue
-            if res_model not in self.env:
-                # the model itself is gone from the registry: every attachment
-                # of that group points into nothing
-                attachments = attachment.search(domain + [('res_model', '=', res_model)])
-                if attachments:
-                    values.append(self._prepare_line(
-                        res_model, REASON_MISSING_MODEL, attachments,
-                        group.get('file_size') or 0.0))
-                continue
-            target = self.env[res_model].sudo()
-            if target._abstract:
-                # an abstract model has no table to check against — never guess
-                continue
-            # res_id <= 0 means "not attached to a record yet" (an upload in
-            # progress), which is not an orphan
-            model_domain = domain + [('res_model', '=', res_model), ('res_id', '>', 0)]
-            # one grouped query per model: the distinct record ids it points at
-            id_groups = attachment.read_group(
-                model_domain, ['file_size'], ['res_id'], lazy=False)
-            sizes = {}
-            for id_group in id_groups:
-                res_id = id_group.get('res_id')
-                if res_id:
-                    sizes[res_id] = id_group.get('file_size') or 0.0
-            if not sizes:
-                continue
-            res_ids = sorted(sizes)
-            try:
-                # exists() is a single "SELECT id FROM <table> WHERE id IN %s".
-                # It ignores record rules and the active flag, so a record that
-                # is merely archived or invisible to the current user is never
-                # mistaken for a deleted one — and an empty model simply
-                # returns nothing rather than raising.
-                existing = set(target.browse(res_ids).exists().ids)
-            except Exception:  # noqa: BLE001 - unqueryable model must not abort the scan
-                _logger.warning(
-                    'Orphaned attachment scan: skipping %s, its records could '
-                    'not be checked.', res_model)
-                continue
-            missing = [res_id for res_id in res_ids if res_id not in existing]
-            if not missing:
-                continue
-            attachments = attachment.search(model_domain + [('res_id', 'in', missing)])
-            if attachments:
+        for res_model, reason, rows in candidates:
+            rows = [row for row in rows if row[0] not in used]
+            if rows:
                 values.append(self._prepare_line(
-                    res_model, REASON_MISSING_RECORD, attachments,
-                    sum(sizes[res_id] for res_id in missing)))
+                    res_model, reason, [row[0] for row in rows],
+                    sum(row[1] for row in rows)))
         return values, inspected
 
+    # ------------------------------------------------------------------
+    # Files that something still uses
+    # ------------------------------------------------------------------
     @api.model
-    def _prepare_line(self, res_model, reason, attachments, total_size):
+    def _used_ids(self, ids):
+        """Ids among ``ids`` that must stay because something uses them."""
+        ids = tuple(ids)
+        if not ids:
+            return set()
+        cr = self.env.cr
+        used = set()
+        # every real link: message attachments, mail templates, documents,
+        # main attachment, any Many2one / Many2many of any module
+        cr.execute("""
+            SELECT t.relname, a.attname
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid = c.conrelid
+              JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+             WHERE c.contype = 'f'
+               AND c.confrelid = 'ir_attachment'::regclass
+               AND t.relname != %s
+        """, [self.env['orphan.attachment.scan.line']._fields['attachment_ids'].relation])
+        for table, column in cr.fetchall():
+            cr.execute('SELECT "%s" FROM "%s" WHERE "%s" IN %%s' % (column, table, column),
+                       [ids])
+            used.update(row[0] for row in cr.fetchall())
+
+        # records about an attachment, and attachments shipped as module data
+        cr.execute("SELECT res_id FROM ir_attachment "
+                   "WHERE res_model = 'ir.attachment' AND res_id IN %s", [ids])
+        used.update(row[0] for row in cr.fetchall())
+        cr.execute("SELECT res_id FROM ir_model_data "
+                   "WHERE model = 'ir.attachment' AND res_id IN %s", [ids])
+        used.update(row[0] for row in cr.fetchall())
+
+        # ids kept as plain numbers: settings and user defaults
+        numbers = []
+        cr.execute("SELECT value FROM ir_config_parameter "
+                   "WHERE value ~ '^[0-9]{1,9}(,[0-9]{1,9})*$'")
+        numbers += [row[0] for row in cr.fetchall()]
+        cr.execute("SELECT d.json_value FROM ir_default d "
+                   "JOIN ir_model_fields f ON f.id = d.field_id "
+                   "WHERE f.relation = 'ir.attachment'")
+        numbers += [row[0] for row in cr.fetchall()]
+        for text in numbers:
+            used.update(int(number) for number in re.findall(r'[0-9]+', text or ''))
+
+        used.update(self._ids_written_in_text())
+        used.update(self._ids_in_json_fields())
+        return used.intersection(ids)
+
+    @api.model
+    def _ids_written_in_text(self):
+        """Attachment ids written inside text: links and images in website pages,
+        email templates, descriptions and messages, and reference fields."""
+        cr = self.env.cr
+        cr.execute("""
+            SELECT c.table_name, array_agg(c.column_name::text)
+              FROM information_schema.columns c
+              JOIN information_schema.tables t
+                ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+             WHERE c.table_schema = current_schema()
+               AND t.table_type = 'BASE TABLE'
+               AND c.data_type IN ('text', 'character varying', 'json', 'jsonb')
+          GROUP BY c.table_name
+        """)
+        found = set()
+        for table, columns in cr.fetchall():
+            # a PostgreSQL function takes at most 100 arguments
+            for start in range(0, len(columns), 90):
+                text = "concat_ws(' ', %s)" % ', '.join(
+                    '"%s"::text' % col for col in columns[start:start + 90])
+                cr.execute(
+                    'SELECT DISTINCT m[1] FROM "%s" '
+                    'CROSS JOIN LATERAL regexp_matches(%s, %%s, \'g\') AS m '
+                    'WHERE %s ~ %%s' % (table, text, text),
+                    [LINK_PATTERN, LINK_HINT])
+                found.update(int(row[0]) for row in cr.fetchall() if len(row[0]) < 10)
+        return found
+
+    @api.model
+    def _ids_in_json_fields(self):
+        """Links that have no database constraint: company-dependent fields and
+        properties. Read from ir_model_fields, so that apps which are not loaded
+        count too."""
+        cr = self.env.cr
+        cr.execute("SELECT table_name, column_name FROM information_schema.columns "
+                   "WHERE table_schema = current_schema() AND data_type = 'jsonb'")
+        existing = set(cr.fetchall())
+        cr.execute("SELECT model, name, ttype FROM ir_model_fields "
+                   "WHERE (ttype = 'many2one' AND relation = 'ir.attachment') "
+                   "OR ttype IN ('properties', 'properties_definition')")
+        columns, definitions, properties = [], [], []
+        for model_name, name, ttype in cr.fetchall():
+            table = (self.env[model_name]._table if model_name in self.env
+                     else model_name.replace('.', '_'))
+            if (table, name) in existing:
+                {'many2one': columns, 'properties': properties,
+                 'properties_definition': definitions}[ttype].append((table, name))
+        for table, column in definitions:
+            cr.execute('SELECT 1 FROM "%s" WHERE "%s"::text LIKE %%s LIMIT 1'
+                       % (table, column), ['%"ir.attachment"%'])
+            if cr.fetchone():
+                columns += properties
+                break
+        found = set()
+        for table, column in columns:
+            cr.execute(
+                'SELECT DISTINCT m[1] FROM "%s" CROSS JOIN LATERAL '
+                'regexp_matches("%s"::text, \'[:, \\[]([0-9]{1,9})\\M\', \'g\') AS m'
+                % (table, column))
+            found.update(int(row[0]) for row in cr.fetchall())
+        return found
+
+    @api.model
+    def _prepare_line(self, res_model, reason, attachment_ids, total_size):
         return {
             'res_model': res_model,
             'reason': reason,
-            'attachment_count': len(attachments),
+            'attachment_count': len(attachment_ids),
             'total_size': total_size,
-            'attachment_ids': [(6, 0, attachments.ids)],
+            'attachment_ids': [(6, 0, attachment_ids)],
+            # a model can also be gone because it was renamed: ask first
+            'to_clean': reason == REASON_MISSING_RECORD,
         }
 
     def action_scan(self):
@@ -185,13 +327,15 @@ class OrphanAttachmentScan(models.TransientModel):
         self.ensure_one()
         self.line_ids.unlink()
         values, inspected = self._collect_orphans()
-        self.write({
+        # sudo: an administrator may not read the files of a deleted record
+        self.sudo().write({
             'line_ids': [(0, 0, vals) for vals in values],
             'inspected_count': inspected,
             'confirmed': False,
         })
         return {
             'type': 'ir.actions.act_window',
+            'name': _('Orphaned Attachments'),
             'res_model': self._name,
             'res_id': self.id,
             'view_mode': 'form',
@@ -214,15 +358,16 @@ class OrphanAttachmentScan(models.TransientModel):
         lines = self.line_ids.filtered(lambda line: line.to_clean)
         if not lines:
             raise UserError(_('Select at least one line to delete.'))
-        attachments = lines.sudo().mapped('attachment_ids')
-        # last safety net: re-apply the exclusions to whatever is still there,
-        # so nothing outside the reported set can ever be removed
-        protected = self._protected_models()
-        attachments = attachments.filtered(
-            lambda att: att.res_model and not att.res_field
-            and att.res_model not in protected)
+        # last safety net: scan again, so that a file which was deleted,
+        # re-linked or used since the report is left alone
+        fresh = set()
+        for values in self._collect_orphans()[0]:
+            fresh.update(values['attachment_ids'][0][2])
+        attachments = lines.sudo().mapped('attachment_ids').filtered(
+            lambda att: att.id in fresh)
         if not attachments:
-            raise UserError(_('The selected attachments no longer exist.'))
+            raise UserError(_(
+                'None of the selected files is still orphaned. Click Rescan.'))
         removed = len(attachments)
         freed = sum(attachments.mapped('file_size'))
         attachments.unlink()
@@ -264,21 +409,3 @@ class OrphanAttachmentScanLine(models.TransientModel):
     def _compute_size_display(self):
         for line in self:
             line.size_display = format_size(line.total_size)
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        # ir.attachment checks access against the record an attachment points
-        # at, so the attachments of a deleted record can be unreadable even for
-        # an administrator. The link is therefore written with elevated rights;
-        # it is never exposed in the interface, and action_cleanup still checks
-        # the user's group before deleting anything.
-        attachments, cleaned = [], []
-        for vals in vals_list:
-            vals = dict(vals)
-            attachments.append(vals.pop('attachment_ids', False))
-            cleaned.append(vals)
-        lines = super(OrphanAttachmentScanLine, self).create(cleaned)
-        for line, commands in zip(lines, attachments):
-            if commands:
-                line.sudo().write({'attachment_ids': commands})
-        return lines
